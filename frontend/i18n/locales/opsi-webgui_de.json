@@ -265,20 +265,33 @@
     "advancedFilters": "Erweiterte Filter"
   },
   "config": {
+    "addValue": "Wert hinzufügen",
+    "addPossibleValue": "Möglichen Wert hinzufügen",
     "attributeHelp": {
       "monitoring": "Steuert die opsiconfd-Gesundheitsprüfung für diesen Client."
     },
     "create": "Konfiguration erstellen",
+    "defaultSelectionHint": "Wählen Sie Werte aus, um sie als Standardwerte festzulegen. Im Mehrfachwertmodus können mehrere Werte ausgewählt werden.",
+    "defaultValueFor": "Als Standard festlegen: {value}",
+    "editValues": "Werte bearbeiten",
     "globalParameters": "Globale Parameter",
     "id": "Konfigurations-ID",
     "idPlaceholder": "z. B. category.subcategory.name",
     "items": "Konfigurationen",
     "multiValue": "Mehrfachwert",
+    "noDefault": "Kein Standardwert",
     "param": "Parameter",
     "params": "Parameter",
     "paramsDefault": "Parameter (Globale Standardwerte)",
+    "possibleValueContent": "Möglicher Wert: {value}",
     "possibleValues": "Mögliche Werte",
+    "possibleValuePlaceholder": "Möglichen Wert eingeben (Zeilenumbrüche sind möglich)",
+    "removePossibleValue": "Möglichen Wert entfernen: {value}",
+    "removeValue": "Wert {number} entfernen",
+    "resolveDefaultsBeforeSingleValue": "Wählen Sie höchstens einen Standardwert, bevor Sie zum Einzelwertmodus wechseln.",
     "selectValues": "Werte auswählen",
+    "valueEntry": "Wert {number}",
+    "valuePlaceholder": "Wert eingeben (Zeilenumbrüche sind möglich)",
     "title": "Konfiguration"
   },
   "dashboard": {

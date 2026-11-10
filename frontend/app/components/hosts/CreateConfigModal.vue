@@ -42,11 +42,22 @@
           </div>
           <div>
             <span class="block text-sm font-medium mb-1">{{ $t('common.type') }}</span>
-            <CoreAppSelectMenu v-model="newConfig.type" :items="configTypeOptions" size="sm" open-on-hover />
+            <CoreAppSelectMenu
+              :model-value="newConfig.type"
+              :items="configTypeOptions"
+              size="sm"
+              open-on-hover
+              @update:model-value="handleConfigTypeChange"
+            />
           </div>
           <div class="flex flex-wrap items-center gap-4">
-            <span class="flex items-center gap-2 text-sm">
-              <CoreAppCheckbox v-model="newConfig.multiValue" size="sm" />
+            <span v-if="newConfig.type === 'UnicodeConfig'" class="flex items-center gap-2 text-sm">
+              <CoreAppCheckbox
+                :model-value="newConfig.multiValue"
+                size="sm"
+                :aria-label="String($t('config.multiValue'))"
+                @update:model-value="handleMultiValueChange"
+              />
               {{ $t('config.multiValue') }}
             </span>
             <span class="flex items-center gap-2 text-sm">
@@ -54,83 +65,118 @@
               {{ $t('common.editable') }}
             </span>
           </div>
+          <CoreAppAlertInline
+            v-if="configurationModeError"
+            color="warning"
+            :title="$t('common.error')"
+            :description="configurationModeError"
+            variant="subtle"
+            closable
+            @close="configurationModeError = null"
+          />
           <div v-if="newConfig.type === 'UnicodeConfig'">
-            <span class="block text-sm font-medium mb-1">{{ $t('config.possibleValues') }}</span>
-            <div v-if="newConfig.possibleValues.length > 0" class="flex flex-wrap gap-1 mb-1">
-              <span
+            <span class="block text-sm font-medium mb-1">{{ $t('common.values') }}</span>
+            <p class="m-0 mb-2 text-xs text-(--color-text-muted)">{{ $t('config.defaultSelectionHint') }}</p>
+            <div v-if="newConfig.multiValue && newConfig.defaultValues.length > 0" class="flex justify-end mb-1">
+              <CoreAppButton
+                type="button"
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                intent="inline"
+                :icon="icons.x"
+                @click="clearMultiDefaults"
+              >
+                {{ $t('common.clearSelection') }}
+              </CoreAppButton>
+            </div>
+            <div
+              v-if="newConfig.possibleValues.length > 0"
+              role="region"
+              tabindex="0"
+              :aria-label="String($t('common.values'))"
+              class="space-y-1 mb-2 max-h-48 overflow-y-auto overscroll-contain rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-1"
+            >
+              <span v-if="!newConfig.multiValue" class="flex items-center gap-2 text-sm">
+                <CoreAppRadio
+                  class="flex-1 min-w-0"
+                  :model-value="singleDefaultValue"
+                  value=""
+                  name="unicode-default-value"
+                  :label="String($t('config.noDefault'))"
+                  @update:model-value="setSingleDefault"
+                />
+              </span>
+              <div
                 v-for="(val, idx) in newConfig.possibleValues"
                 :key="idx"
-                class="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-(--color-primary-soft-bg) text-(--color-primary-soft-text) border border-(--color-primary)/20"
+                class="flex items-center gap-2 py-1 px-2 rounded border border-(--color-border) bg-(--color-surface-elevated) w-full"
               >
-                {{ val }}
+                <CoreAppCheckbox
+                  v-if="newConfig.multiValue"
+                  :model-value="newConfig.defaultValues.includes(val)"
+                  size="sm"
+                  :aria-label="String($t('config.defaultValueFor', { value: val }))"
+                  @update:model-value="(selected: boolean | 'indeterminate') => setMultiDefault(val, selected)"
+                />
+                <CoreAppRadio
+                  v-else
+                  class="flex-1 min-w-0"
+                  :model-value="singleDefaultValue"
+                  :value="val"
+                  name="unicode-default-value"
+                  size="sm"
+                  @update:model-value="setSingleDefault"
+                >
+                  <span
+                    role="region"
+                    tabindex="0"
+                    :aria-label="String($t('config.possibleValueContent', { value: val }))"
+                    class="block flex-1 min-w-0 max-h-24 overflow-y-auto overscroll-contain whitespace-pre-wrap break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-1"
+                  >
+                    {{ val }}
+                  </span>
+                </CoreAppRadio>
+                <div
+                  v-if="newConfig.multiValue"
+                  role="region"
+                  tabindex="0"
+                  :aria-label="String($t('config.possibleValueContent', { value: val }))"
+                  class="flex-1 min-w-0 max-h-24 overflow-y-auto overscroll-contain text-sm whitespace-pre-wrap break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-1"
+                >
+                  {{ val }}
+                </div>
                 <CoreAppButton
                   type="button"
                   variant="ghost"
                   color="neutral"
                   size="xs"
-                  class="p-0! transition-colors"
-                  @click="newConfig.possibleValues.splice(idx, 1)"
+                  class="p-0! transition-colors shrink-0"
+                  :aria-label="String($t('config.removePossibleValue', { value: val }))"
                   :title="String($t('common.remove'))"
+                  @click="removePossibleValue(val)"
                 >
                   <CoreAppIcon :name="icons.x" class="w-3 h-3" />
                 </CoreAppButton>
-              </span>
+              </div>
             </div>
-            <div class="flex gap-1">
-              <CoreAppInput
+            <div class="flex items-end gap-1">
+              <CoreAppTextarea
                 v-model="newPossibleValue"
-                :placeholder="$t('common.pressEnterToAdd')"
+                :placeholder="$t('config.possibleValuePlaceholder')"
+                :aria-label="String($t('config.addPossibleValue'))"
+                :rows="3"
                 size="sm"
                 class="flex-1"
-                @keydown.enter.prevent="addPossibleValue"
               />
               <CoreAppButton
                 size="sm"
                 variant="outline"
                 color="primary"
                 :icon="icons.add"
-                :aria-label="String($t('common.add'))"
+                :aria-label="String($t('config.addPossibleValue'))"
+                :disabled="!newPossibleValue.trim()"
                 @click="addPossibleValue"
-              />
-            </div>
-          </div>
-          <div v-if="newConfig.type === 'UnicodeConfig'">
-            <span class="block text-sm font-medium mb-1">{{ $t('products.defaultValues') }}</span>
-            <div v-if="newConfig.defaultValues.length > 0" class="flex flex-wrap gap-1 mb-1">
-              <span
-                v-for="(val, idx) in newConfig.defaultValues"
-                :key="idx"
-                class="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-(--color-primary-soft-bg) text-(--color-primary-soft-text) border border-(--color-primary)/20"
-              >
-                {{ val }}
-                <CoreAppButton
-                  type="button"
-                  variant="ghost"
-                  color="neutral"
-                  size="xs"
-                  class="p-0! transition-colors"
-                  @click="newConfig.defaultValues.splice(idx, 1)"
-                  :title="String($t('common.remove'))"
-                >
-                  <CoreAppIcon :name="icons.x" class="w-3 h-3" />
-                </CoreAppButton>
-              </span>
-            </div>
-            <div class="flex gap-1">
-              <CoreAppInput
-                v-model="newDefaultValue"
-                :placeholder="$t('common.pressEnterToAdd')"
-                size="sm"
-                class="flex-1"
-                @keydown.enter.prevent="addDefaultValue"
-              />
-              <CoreAppButton
-                size="sm"
-                variant="outline"
-                color="primary"
-                :icon="icons.add"
-                :aria-label="String($t('common.add'))"
-                @click="addDefaultValue"
               />
             </div>
           </div>
@@ -182,8 +228,8 @@
 
   const creatingConfig = ref(false)
   const createConfigError = ref<string | null>(null)
+  const configurationModeError = ref<string | null>(null)
   const newPossibleValue = ref('')
-  const newDefaultValue = ref('')
   const configTypeOptions = [
     { label: 'Unicode', value: 'UnicodeConfig' },
     { label: 'Bool', value: 'BoolConfig' },
@@ -199,25 +245,66 @@
     boolDefault: 'false',
   })
 
+  const singleDefaultValue = computed(() => newConfig.defaultValues[0] ?? '')
+
   function addPossibleValue() {
-    const value = newPossibleValue.value.trim()
-    if (value && !newConfig.possibleValues.includes(value)) {
+    const value = newPossibleValue.value
+    if (value.trim() && !newConfig.possibleValues.includes(value)) {
       newConfig.possibleValues.push(value)
     }
     newPossibleValue.value = ''
   }
 
-  function addDefaultValue() {
-    const value = newDefaultValue.value.trim()
-    if (value && !newConfig.defaultValues.includes(value)) {
-      newConfig.defaultValues.push(value)
+  function removePossibleValue(value: string) {
+    newConfig.possibleValues = newConfig.possibleValues.filter((possibleValue) => possibleValue !== value)
+    newConfig.defaultValues = newConfig.defaultValues.filter((defaultValue) => defaultValue !== value)
+    if (newConfig.defaultValues.length <= 1) configurationModeError.value = null
+  }
+
+  function setSingleDefault(value: unknown) {
+    if (typeof value !== 'string') return
+    newConfig.defaultValues = value ? [value] : []
+    configurationModeError.value = null
+  }
+
+  function setMultiDefault(value: string, selected: boolean | 'indeterminate') {
+    const defaults = new Set(newConfig.defaultValues)
+    if (selected === true) defaults.add(value)
+    else defaults.delete(value)
+    newConfig.defaultValues = [...defaults]
+    if (newConfig.defaultValues.length <= 1) configurationModeError.value = null
+  }
+
+  function clearMultiDefaults() {
+    newConfig.defaultValues = []
+    configurationModeError.value = null
+  }
+
+  function handleMultiValueChange(value: boolean | 'indeterminate') {
+    if (value === 'indeterminate') return
+    if (!value && newConfig.defaultValues.length > 1) {
+      configurationModeError.value = String($t('config.resolveDefaultsBeforeSingleValue'))
+      return
     }
-    newDefaultValue.value = ''
+    newConfig.multiValue = value
+    configurationModeError.value = null
+  }
+
+  function handleConfigTypeChange(value: unknown) {
+    if (value !== 'UnicodeConfig' && value !== 'BoolConfig') return
+    if (value === 'BoolConfig' && newConfig.defaultValues.length > 1) {
+      configurationModeError.value = String($t('config.resolveDefaultsBeforeSingleValue'))
+      return
+    }
+    newConfig.type = value
+    if (value === 'BoolConfig') newConfig.multiValue = false
+    configurationModeError.value = null
   }
 
   function resetState() {
     creatingConfig.value = false
     createConfigError.value = null
+    configurationModeError.value = null
     newConfig.configId = ''
     newConfig.description = ''
     newConfig.type = 'UnicodeConfig'
@@ -227,7 +314,6 @@
     newConfig.defaultValues = []
     newConfig.boolDefault = 'false'
     newPossibleValue.value = ''
-    newDefaultValue.value = ''
   }
 
   function handleClose() {
@@ -238,13 +324,17 @@
   async function handleCreateConfig() {
     createConfigError.value = null
     if (!newConfig.configId.trim()) return
+    if (newConfig.type === 'UnicodeConfig' && !newConfig.multiValue && newConfig.defaultValues.length > 1) {
+      configurationModeError.value = String($t('config.resolveDefaultsBeforeSingleValue'))
+      return
+    }
     creatingConfig.value = true
     try {
       const payload: Parameters<typeof createConfig>[0] = {
         configId: newConfig.configId.trim(),
         type: newConfig.type,
         editable: newConfig.editable,
-        multiValue: newConfig.multiValue,
+        multiValue: newConfig.type === 'UnicodeConfig' && newConfig.multiValue,
         description: newConfig.description,
       }
       if (newConfig.type === 'UnicodeConfig') {

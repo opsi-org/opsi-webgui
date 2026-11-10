@@ -265,20 +265,33 @@
     "advancedFilters": "Filtres avancés"
   },
   "config": {
+    "addValue": "Ajouter une valeur",
+    "addPossibleValue": "Ajouter une valeur possible",
     "attributeHelp": {
       "monitoring": "Contrôle la surveillance de l’état de santé opsiconfd pour ce client."
     },
     "create": "Créer une configuration",
+    "defaultSelectionHint": "Sélectionnez une valeur pour en faire une valeur par défaut. En mode multivaleur, vous pouvez en sélectionner plusieurs.",
+    "defaultValueFor": "Définir comme valeur par défaut : {value}",
+    "editValues": "Modifier les valeurs",
     "globalParameters": "Paramètres globaux",
     "id": "ID de configuration",
     "idPlaceholder": "p. ex. category.subcategory.name",
     "items": "Configurations",
     "multiValue": "Valeur multiple",
+    "noDefault": "Aucune valeur par défaut",
     "param": "Paramètre",
     "params": "Paramètres",
     "paramsDefault": "Paramètres (valeurs par défaut globales)",
+    "possibleValueContent": "Valeur possible : {value}",
     "possibleValues": "Valeurs possibles",
+    "possibleValuePlaceholder": "Saisissez une valeur possible (les retours à la ligne sont acceptés)",
+    "removePossibleValue": "Supprimer la valeur possible : {value}",
+    "removeValue": "Supprimer la valeur {number}",
+    "resolveDefaultsBeforeSingleValue": "Sélectionnez au plus une valeur par défaut avant de passer au mode à valeur unique.",
     "selectValues": "Sélectionner des valeurs",
+    "valueEntry": "Valeur {number}",
+    "valuePlaceholder": "Saisissez une valeur (les retours à la ligne sont acceptés)",
     "title": "Configuration"
   },
   "dashboard": {

@@ -265,20 +265,33 @@
     "advancedFilters": "Advanced Filters"
   },
   "config": {
+    "addValue": "Add value",
+    "addPossibleValue": "Add possible value",
     "attributeHelp": {
       "monitoring": "Controls the opsiconfd health-check monitoring for this client."
     },
     "create": "Create Configuration",
+    "defaultSelectionHint": "Select a value to make it a default. In multi-value mode, you can select more than one.",
+    "defaultValueFor": "Set as default: {value}",
+    "editValues": "Edit values",
     "globalParameters": "Global Parameters",
     "id": "Config ID",
     "idPlaceholder": "e.g. category.subcategory.name",
     "items": "Configurations",
     "multiValue": "Multi Value",
+    "noDefault": "No default",
     "param": "Parameter",
     "params": "Parameters",
     "paramsDefault": "Parameters (Global Defaults)",
+    "possibleValueContent": "Possible value: {value}",
     "possibleValues": "Possible Values",
+    "possibleValuePlaceholder": "Enter a possible value (line breaks are allowed)",
+    "removePossibleValue": "Remove possible value: {value}",
+    "removeValue": "Remove value {number}",
+    "resolveDefaultsBeforeSingleValue": "Choose at most one default before switching to single-value mode.",
     "selectValues": "Select values",
+    "valueEntry": "Value {number}",
+    "valuePlaceholder": "Enter a value (line breaks are allowed)",
     "title": "Configuration"
   },
   "dashboard": {
