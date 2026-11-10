@@ -53,8 +53,8 @@
     <!-- Multi-value with possible values: popover with checkmarks + inline add -->
     <template v-else-if="multiValue && hasPossibleValues">
       <div class="flex-1 min-w-0 group/paramrow">
-        <span class="flex gap-1 min-w-0 items-center shrink-0">
-          <UPopover :ui="{ content: 'p-0 w-72' }">
+        <span class="flex flex-1 flex-wrap gap-1 min-w-0 items-center">
+          <UPopover v-model:open="multiValuePopoverOpen" class="flex-1 basis-40 min-w-0" :ui="{ content: 'p-0 w-72' }">
             <button
               type="button"
               :aria-label="controlAriaLabel"
@@ -107,19 +107,16 @@
                       :disabled="!customInput.trim()"
                       @click="addCustomMultiItem"
                     />
-                  </div>
-                  <div v-if="!disabled && arrayValue.length > 0" class="flex justify-end pt-1">
                     <CoreAppButton
                       size="xs"
                       variant="ghost"
                       color="neutral"
-                      intent="inline"
-                      :icon="icons.x"
-                      :aria-label="String($t('common.clearSelection'))"
-                      @click="clearMultiSelection"
-                    >
-                      {{ $t('common.clearSelection') }}
-                    </CoreAppButton>
+                      :icon="icons.multilineAdd"
+                      class="max-w-full shrink-0"
+                      :title="String($t('config.addMultilineValue'))"
+                      :aria-label="String($t('config.addMultilineValue'))"
+                      @click="openMultilineAddDialog"
+                    />
                   </div>
                 </div>
                 <button
@@ -145,21 +142,11 @@
                   v-if="filteredMultiOptions.length === 0 && customInput.trim()"
                   class="px-3 py-2 text-xs text-(--color-text-muted) text-center"
                 >
-                  {{ $t('common.pressEnterToAdd') }}
+                  {{ $t('config.pressEnterToAdd') }}
                 </div>
               </div>
             </template>
           </UPopover>
-          <CoreAppButton
-            v-if="editable && !disabled"
-            size="xs"
-            variant="ghost"
-            color="neutral"
-            :icon="icons.pencilSquare"
-            :title="String($t('config.editValues'))"
-            :aria-label="String($t('config.editValues'))"
-            @click="openMultilineEditor"
-          />
           <CoreAppButton
             size="xs"
             :icon="clipboard.isCopied(arrayValue.join(', ')) ? icons.check : icons.copy"
@@ -189,6 +176,19 @@
             >
               <span class="min-w-0 truncate" :title="val">{{ formatDisplayValue(val) }}</span>
               <CoreAppButton
+                v-if="editable && !disabled && val.includes('\n')"
+                type="button"
+                variant="ghost"
+                color="neutral"
+                size="xs"
+                class="shrink-0 p-0! transition-colors opacity-60 group-hover/tag:opacity-100"
+                :title="String($t('config.editMultilineValue'))"
+                :aria-label="String($t('config.editMultilineValueNumber', { number: idx + 1 }))"
+                @click="openMultilineMemberEditor(idx)"
+              >
+                <CoreAppIcon :name="icons.pencilSquare" class="w-3 h-3" />
+              </CoreAppButton>
+              <CoreAppButton
                 v-if="!disabled"
                 type="button"
                 variant="ghost"
@@ -196,34 +196,34 @@
                 size="xs"
                 class="shrink-0 p-0! transition-colors opacity-60 group-hover/tag:opacity-100"
                 :title="String($t('common.remove'))"
+                :aria-label="String($t('config.removeValue', { number: idx + 1 }))"
                 @click="removeMultiItem(idx)"
               >
                 <CoreAppIcon :name="icons.x" class="w-3 h-3" />
               </CoreAppButton>
             </span>
-            <CoreAppButton
-              v-if="editable && !disabled"
-              type="button"
-              variant="ghost"
-              color="neutral"
-              size="xs"
-              class="p-0! inline-flex items-center gap-0.5 px-1 py-0.5 text-xs text-(--color-text-muted) hover:text-(--color-primary) transition-colors"
-              @click="openMultilineEditor"
-              :title="String($t('config.editValues'))"
-              :aria-label="String($t('config.editValues'))"
-            >
-              <CoreAppIcon :name="icons.pencilSquare" class="w-3 h-3" />
-            </CoreAppButton>
-            <CoreAppInput
-              v-if="editable && !disabled"
-              v-model="customInput"
-              class="flex-1 basis-24 min-w-0"
-              size="xs"
-              :aria-label="controlAriaLabel"
-              :placeholder="arrayValue.length === 0 ? $t('common.pressEnterToAdd') : ''"
-              @keydown.enter.prevent="addCustomMultiItem"
-              @keydown.backspace="handleTagBackspace"
-            />
+            <span v-if="editable && !disabled" class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+              <CoreAppInput
+                v-model="customInput"
+                class="flex-1 basis-24 min-w-0"
+                size="xs"
+                :aria-label="controlAriaLabel"
+                :placeholder="arrayValue.length === 0 ? $t('config.pressEnterToAdd') : ''"
+                @keydown.enter.prevent="addCustomMultiItem"
+                @keydown.backspace="handleTagBackspace"
+              />
+              <CoreAppButton
+                type="button"
+                variant="ghost"
+                color="neutral"
+                size="xs"
+                :icon="icons.multilineAdd"
+                class="shrink-0"
+                :title="String($t('config.addMultilineValue'))"
+                :aria-label="String($t('config.addMultilineValue'))"
+                @click="openMultilineAddDialog"
+              />
+            </span>
           </div>
           <CoreAppButton
             size="xs"
@@ -419,71 +419,74 @@
       </div>
     </template>
 
-    <!-- Multiline editor modal -->
-    <CoreAppModal v-model:open="showMultilineEditor" :title="multilineEditorTitle" :ui="{ content: 'max-w-sm sm:max-w-xl max-h-[85vh]' }">
+    <!-- Single-value multiline editor modal -->
+    <CoreAppModal
+      v-model:open="showMultilineEditor"
+      :title="String($t('common.editValue'))"
+      :ui="{ content: 'max-w-sm sm:max-w-xl max-h-[85vh]' }"
+    >
       <template #body>
-        <div
-          v-if="multiValue"
-          role="region"
-          tabindex="0"
-          :aria-label="String($t('config.editValues'))"
-          class="space-y-3 max-h-[60vh] overflow-y-auto"
-        >
-          <div v-for="(value, index) in multilineEditValues" :key="index" class="flex items-start gap-2">
-            <CoreAppTextarea
-              v-model="multilineEditValues[index]"
-              :aria-label="String($t('config.valueEntry', { number: index + 1 }))"
-              class="flex-1"
-              :rows="4"
-              :disabled="disabled"
-            />
-            <CoreAppButton
-              v-if="editable && !disabled"
-              type="button"
-              variant="ghost"
-              color="neutral"
-              size="xs"
-              :icon="icons.x"
-              :aria-label="String($t('config.removeValue', { number: index + 1 }))"
-              :title="String($t('common.remove'))"
-              intent="destructive"
-              @click="removeMultilineEditorValue(index)"
-            />
-          </div>
-          <div v-if="editable && !disabled" class="flex items-end gap-2">
-            <CoreAppTextarea
-              v-model="newMultilineValue"
-              :aria-label="String($t('config.addValue'))"
-              :placeholder="String($t('config.valuePlaceholder'))"
-              class="flex-1"
-              :rows="3"
-            />
-            <CoreAppButton
-              type="button"
-              variant="ghost"
-              color="neutral"
-              size="xs"
-              :icon="icons.add"
-              :aria-label="String($t('config.addValue'))"
-              :disabled="!newMultilineValue.trim()"
-              @click="addMultilineEditorValue"
-            />
-          </div>
-        </div>
-        <CoreAppTextarea
-          v-else
-          ref="multilineTextareaRef"
-          v-model="multilineEditValue"
-          :aria-label="controlAriaLabel"
-          class="w-full"
-          :rows="12"
-          :disabled="disabled"
-        />
+        <CoreAppTextarea v-model="multilineEditValue" :aria-label="controlAriaLabel" class="w-full" :rows="12" :disabled="disabled" />
       </template>
       <template #footer>
         <div class="flex gap-2 justify-end">
           <CoreAppButton variant="ghost" color="neutral" @click="showMultilineEditor = false">{{ $t('common.cancel') }} </CoreAppButton>
           <CoreAppButton color="primary" @click="applyMultilineEdit">{{ $t('common.apply') }}</CoreAppButton>
+        </div>
+      </template>
+    </CoreAppModal>
+
+    <!-- Add-only multiline value dialog for multivalue configurations -->
+    <CoreAppModal
+      v-model:open="showMultilineAddDialog"
+      :title="String($t('config.addMultilineValue'))"
+      :ui="{ content: 'max-w-sm sm:max-w-xl max-h-[85vh]' }"
+    >
+      <template #body>
+        <CoreAppTextarea
+          v-model="multilineAddValue"
+          :aria-label="String($t('config.addMultilineValue'))"
+          :placeholder="String($t('config.valuePlaceholder'))"
+          class="w-full"
+          :rows="8"
+        />
+      </template>
+      <template #footer>
+        <div class="flex gap-2 justify-end">
+          <CoreAppButton variant="ghost" color="neutral" @click="showMultilineAddDialog = false">{{ $t('common.cancel') }}</CoreAppButton>
+          <CoreAppButton color="primary" :disabled="!multilineAddValue.trim() || disabled || !editable" @click="addMultilineValue">
+            {{ $t('common.add') }}
+          </CoreAppButton>
+        </div>
+      </template>
+    </CoreAppModal>
+
+    <CoreAppModal
+      v-model:open="showMultilineMemberEditor"
+      :title="String($t('config.editMultilineValue'))"
+      :ui="{ content: 'max-w-sm sm:max-w-xl max-h-[85vh]' }"
+    >
+      <template #body>
+        <CoreAppTextarea
+          v-model="multilineMemberEditValue"
+          :aria-label="String($t('config.editMultilineValue'))"
+          :placeholder="String($t('config.valuePlaceholder'))"
+          class="w-full"
+          :rows="8"
+        />
+      </template>
+      <template #footer>
+        <div class="flex gap-2 justify-end">
+          <CoreAppButton variant="ghost" color="neutral" @click="showMultilineMemberEditor = false">{{
+            $t('common.cancel')
+          }}</CoreAppButton>
+          <CoreAppButton
+            color="primary"
+            :disabled="!multilineMemberEditValue.trim() || disabled || !editable"
+            @click="applyMultilineMemberEdit"
+          >
+            {{ $t('common.apply') }}
+          </CoreAppButton>
         </div>
       </template>
     </CoreAppModal>
@@ -530,15 +533,17 @@
 
   const customInput = ref('')
   const editableSearchInput = ref('')
+  const multiValuePopoverOpen = ref(false)
   const EMPTY_SENTINEL = '__empty__'
 
   // Multiline editor state
   const showMultilineEditor = ref(false)
   const multilineEditValue = ref('')
-  const multilineEditValues = ref<string[]>([])
-  const newMultilineValue = ref('')
-  const multilineTextareaRef = ref<HTMLTextAreaElement | null>(null)
-  const multilineEditorTitle = computed(() => String(props.multiValue ? $t('config.editValues') : $t('common.editValue')))
+  const showMultilineAddDialog = ref(false)
+  const multilineAddValue = ref('')
+  const showMultilineMemberEditor = ref(false)
+  const multilineMemberEditValue = ref('')
+  const multilineMemberEditIndex = ref<number | null>(null)
 
   const boolValue = computed(() => {
     if (props.mixed) return false
@@ -642,10 +647,6 @@
     emit('update:modelValue', current)
   }
 
-  function clearMultiSelection() {
-    emit('update:modelValue', [])
-  }
-
   function removeMultiItem(idx: number) {
     const updated = [...arrayValue.value]
     updated.splice(idx, 1)
@@ -670,37 +671,47 @@
   }
 
   function openMultilineEditor() {
-    if (props.multiValue) {
-      multilineEditValues.value = [...arrayValue.value]
-      newMultilineValue.value = ''
-    } else {
-      multilineEditValue.value = stringValue.value
-    }
+    multilineEditValue.value = stringValue.value
     showMultilineEditor.value = true
-    if (!props.multiValue) {
-      nextTick(() => multilineTextareaRef.value?.focus())
-    }
   }
 
-  function addMultilineEditorValue() {
-    const value = newMultilineValue.value
+  function openMultilineAddDialog() {
+    multiValuePopoverOpen.value = false
+    multilineAddValue.value = ''
+    showMultilineAddDialog.value = true
+  }
+
+  function addMultilineValue() {
+    if (!props.editable || props.disabled) return
+    const value = multilineAddValue.value
     if (!value.trim()) return
-    if (!multilineEditValues.value.includes(value)) {
-      multilineEditValues.value.push(value)
+    if (!arrayValue.value.includes(value)) {
+      emit('update:modelValue', [...arrayValue.value, value])
     }
-    newMultilineValue.value = ''
+    showMultilineAddDialog.value = false
   }
 
-  function removeMultilineEditorValue(index: number) {
-    multilineEditValues.value.splice(index, 1)
+  function openMultilineMemberEditor(index: number) {
+    const value = arrayValue.value[index]
+    if (!props.editable || props.disabled || !value?.includes('\n')) return
+    multilineMemberEditIndex.value = index
+    multilineMemberEditValue.value = value
+    showMultilineMemberEditor.value = true
+  }
+
+  function applyMultilineMemberEdit() {
+    const index = multilineMemberEditIndex.value
+    const value = multilineMemberEditValue.value
+    if (!props.editable || props.disabled || index === null || !value.trim() || index >= arrayValue.value.length) return
+    const updated = [...arrayValue.value]
+    updated[index] = value
+    emit('update:modelValue', updated)
+    showMultilineMemberEditor.value = false
+    multilineMemberEditIndex.value = null
   }
 
   function applyMultilineEdit() {
-    if (props.multiValue) {
-      emit('update:modelValue', [...multilineEditValues.value])
-    } else {
-      emit('update:modelValue', multilineEditValue.value)
-    }
+    emit('update:modelValue', multilineEditValue.value)
     showMultilineEditor.value = false
   }
 </script>

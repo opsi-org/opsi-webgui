@@ -266,7 +266,11 @@
   },
   "config": {
     "addValue": "Wert hinzufügen",
+    "addMultilineValue": "Mehrzeiligen Wert hinzufügen",
     "addPossibleValue": "Möglichen Wert hinzufügen",
+    "editMultilineValue": "Mehrzeiligen Wert bearbeiten",
+    "editMultilineValueNumber": "Mehrzeiligen Wert {number} bearbeiten",
+    "pressEnterToAdd": "Enter drücken zum Hinzufügen eines Einzelwerts",
     "attributeHelp": {
       "monitoring": "Steuert die opsiconfd-Gesundheitsprüfung für diesen Client."
     },

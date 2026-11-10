@@ -266,7 +266,11 @@
   },
   "config": {
     "addValue": "Add value",
+    "addMultilineValue": "Add multiline value",
     "addPossibleValue": "Add possible value",
+    "editMultilineValue": "Edit multiline value",
+    "editMultilineValueNumber": "Edit multiline value {number}",
+    "pressEnterToAdd": "Press Enter to add single-line value",
     "attributeHelp": {
       "monitoring": "Controls the opsiconfd health-check monitoring for this client."
     },

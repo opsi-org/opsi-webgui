@@ -237,7 +237,7 @@ test.describe('Servers', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
 
-  test('multiline configuration values remain distinct and editable by keyboard', async ({ page, baseURL }) => {
+  test('multiline configuration members are added through a dialog and remain distinct', async ({ page, baseURL }) => {
     let submittedValues: unknown
     await page.context().addCookies([
       { name: 'opsiconfd-session', value: 'config-editor-test', url: new URL(baseURL!).origin },
@@ -296,6 +296,16 @@ test.describe('Servers', () => {
               objects: {},
             },
             {
+              configId: 'general.multilineFreeformMulti',
+              description: '',
+              type: 'UnicodeConfig',
+              defaultValues: ['existing\nfree'],
+              possibleValues: [],
+              multiValue: true,
+              editable: true,
+              objects: {},
+            },
+            {
               configId: 'general.multilineSingle',
               description: '',
               type: 'UnicodeConfig',
@@ -316,7 +326,7 @@ test.describe('Servers', () => {
     })
 
     await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
-    await waitForTable(page)
+    await expect(page.getByRole('row', { name: /config\.test\.local/ })).toBeVisible()
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const panel = page.getByTestId('detail-panel')
     await expect(panel).toBeVisible()
@@ -324,39 +334,125 @@ test.describe('Servers', () => {
     const multiValuePicker = panel.getByRole('button', { name: en.common.value, exact: true })
     await multiValuePicker.click()
     const multiValueSearch = page.getByPlaceholder(en.groups.membersSearch)
+    const multiValueAddRow = multiValueSearch.locator('xpath=ancestor::div[contains(@class, "sticky")]')
+    const multiValueAddButton = multiValueAddRow.getByRole('button', { name: en.config.addMultilineValue, exact: true })
+    const customValueAddButton = multiValueAddRow.getByRole('button', { name: en.common.add, exact: true })
     await multiValueSearch.fill('custom-entry')
     await multiValueSearch.press('Enter')
     await expect(multiValuePicker).toContainText('custom-entry')
     const clearSelection = page.getByRole('button', { name: en.common.clearSelection, exact: true })
-    await expect(clearSelection).toBeVisible()
-    await clearSelection.click()
-    await expect(multiValuePicker).toContainText(en.config.selectValues)
+    await expect(clearSelection).toHaveCount(0)
+    await page.getByRole('button', { name: 'custom-entry', exact: true }).click()
+    await expect(multiValuePicker).not.toContainText('custom-entry')
     await expect(page.getByRole('button', { name: 'second', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'first...', exact: true }).click()
     await page.getByRole('button', { name: 'second', exact: true }).click()
+    await expect(multiValuePicker).toContainText('first...')
+    await expect(multiValuePicker).not.toContainText('second')
 
-    const multiEditButton = panel.getByRole('button', { name: en.config.editValues })
-    await expect(multiEditButton).toBeVisible()
-    await multiEditButton.focus()
-    await multiEditButton.press('Enter')
+    await expect(panel.getByRole('button', { name: en.config.editValues, exact: true })).toHaveCount(0)
+    await expect(panel.getByRole('textbox', { name: en.config.valueEntry.replace('{number}', '1') })).toHaveCount(0)
+    await expect(multiValueAddButton).toHaveText('')
+    const predefinedAddPlacement = await Promise.all([
+      customValueAddButton.evaluate((element) => element.getBoundingClientRect()),
+      multiValueAddButton.evaluate((element) => element.getBoundingClientRect()),
+      multiValueAddRow.evaluate((element) => element.getBoundingClientRect()),
+    ])
+    expect(Math.abs(predefinedAddPlacement[0].top - predefinedAddPlacement[1].top)).toBeLessThanOrEqual(2)
+    expect(predefinedAddPlacement[1].left).toBeGreaterThanOrEqual(predefinedAddPlacement[0].right)
+    expect(predefinedAddPlacement[1].right).toBeLessThanOrEqual(predefinedAddPlacement[2].right + 2)
+    await multiValueAddButton.click()
 
-    const multiEditor = page.getByRole('dialog', { name: en.config.editValues })
-    await expect(multiEditor).toBeVisible()
-    const editorRegion = multiEditor.getByRole('region', { name: en.config.editValues })
-    await editorRegion.focus()
-    expect(await editorRegion.evaluate((element) => document.activeElement === element)).toBe(true)
-    await multiEditor.getByRole('textbox', { name: en.config.valueEntry.replace('{number}', '1') }).fill('  first\nembedded  ')
-    await multiEditor.getByRole('textbox', { name: en.config.addValue }).fill('third\nfourth')
-    const addValueButton = multiEditor.getByRole('button', { name: en.config.addValue })
-    await addValueButton.focus()
-    await addValueButton.press('Enter')
-    const removeSecondValueButton = multiEditor.getByRole('button', {
-      name: en.config.removeValue.replace('{number}', '2'),
-    })
-    await removeSecondValueButton.focus()
-    await removeSecondValueButton.press('Enter')
-    await expect(multiEditor.getByRole('textbox', { name: en.config.valueEntry.replace('{number}', '2') })).toHaveValue('third\nfourth')
-    await multiEditor.getByRole('button', { name: en.common.apply }).click()
+    const multiAddDialog = page.getByRole('dialog', { name: en.config.addMultilineValue })
+    await expect(multiAddDialog).toBeVisible()
+    const multiAddInput = multiAddDialog.getByRole('textbox', { name: en.config.addMultilineValue })
+    const multiAddConfirm = multiAddDialog.getByRole('button', { name: en.common.add, exact: true })
+    await expect(multiAddConfirm).toBeDisabled()
+    await multiAddInput.fill(' \n\t')
+    await expect(multiAddConfirm).toBeDisabled()
+    await multiAddInput.fill('first\nline')
+    await multiAddConfirm.click()
+    await expect(multiAddDialog).toBeHidden()
+    await expect(multiValuePicker).toContainText('first...')
+
+    await multiValuePicker.click()
+    await expect(multiValueAddButton).toBeVisible()
+    await multiValueAddButton.click()
+    await multiAddInput.fill('first\nline')
+    await multiAddConfirm.click()
+    await expect(multiValuePicker.getByText('first...', { exact: true })).toHaveCount(1)
+
+    await multiValuePicker.click()
+    await expect(multiValueAddButton).toBeVisible()
+    await multiValueAddButton.click()
+    await multiAddInput.fill('third\nfourth')
+    await multiAddConfirm.click()
+    await expect(multiValuePicker).toContainText('third...')
+
+    const freeformRow = panel.getByText('general.multilineFreeformMulti', { exact: true }).locator('..').locator('..')
+    const freeformInput = freeformRow.getByRole('textbox', { name: en.common.value, exact: true })
+    await freeformInput.fill('free-single')
+    await freeformInput.press('Enter')
+    await expect(freeformRow).toContainText('free-single')
+    const freeformAddButton = freeformRow.getByRole('button', { name: en.config.addMultilineValue, exact: true })
+    await expect(freeformAddButton).toHaveText('')
+    const addControlAlignment = await Promise.all([
+      freeformInput.evaluate((element) => element.getBoundingClientRect()),
+      freeformAddButton.evaluate((element) => element.getBoundingClientRect()),
+    ])
+    const inputCenter = addControlAlignment[0].top + addControlAlignment[0].height / 2
+    const buttonCenter = addControlAlignment[1].top + addControlAlignment[1].height / 2
+    expect(Math.abs(inputCenter - buttonCenter)).toBeLessThanOrEqual(2)
+    expect(addControlAlignment[1].left).toBeGreaterThanOrEqual(addControlAlignment[0].right)
+    const existingFreeValue = freeformRow.getByText('existing...', { exact: true }).locator('..')
+    await existingFreeValue
+      .getByRole('button', {
+        name: en.config.editMultilineValueNumber.replace('{number}', '1'),
+        exact: true,
+      })
+      .click()
+    const freeformEditDialog = page.getByRole('dialog', { name: en.config.editMultilineValue, exact: true })
+    const freeformEditInput = freeformEditDialog.getByRole('textbox', { name: en.config.editMultilineValue, exact: true })
+    await expect(freeformEditDialog).toBeVisible()
+    await expect(freeformEditInput).toHaveValue('existing\nfree')
+    await freeformEditInput.fill('discard\nme')
+    await freeformEditDialog.getByRole('button', { name: en.common.cancel, exact: true }).click()
+    await expect(freeformEditDialog).toBeHidden()
+    await expect(freeformRow).toContainText('existing...')
+    await expect(freeformRow).toContainText('free-single')
+
+    await freeformRow
+      .getByText('existing...', { exact: true })
+      .locator('..')
+      .getByRole('button', {
+        name: en.config.editMultilineValueNumber.replace('{number}', '1'),
+        exact: true,
+      })
+      .click()
+    await expect(freeformEditDialog).toBeVisible()
+    await expect(freeformEditInput).toHaveValue('existing\nfree')
+    await freeformEditInput.fill('updated\nfree')
+    await freeformEditDialog.getByRole('button', { name: en.common.apply, exact: true }).click()
+    await expect(freeformRow).toContainText('updated...')
+    await expect(freeformRow).not.toContainText('existing...')
+    await expect(freeformRow).toContainText('free-single')
+    const freeSingleValue = freeformRow.getByText('free-single', { exact: true }).locator('..')
+    await expect(
+      freeSingleValue.getByRole('button', { name: en.config.editMultilineValueNumber.replace('{number}', '2'), exact: true }),
+    ).toHaveCount(0)
+    await freeSingleValue.getByRole('button', { name: en.config.removeValue.replace('{number}', '2'), exact: true }).click()
+    await expect(freeformRow).not.toContainText('free-single')
+    await expect(freeformRow).toContainText('updated...')
+
+    await freeformAddButton.click()
+    const freeformAddDialog = page.getByRole('dialog', { name: en.config.addMultilineValue })
+    const freeformAddInput = freeformAddDialog.getByRole('textbox', { name: en.config.addMultilineValue })
+    await freeformAddInput.fill('discard\nme')
+    await freeformAddDialog.getByRole('button', { name: en.common.cancel }).click()
+    await expect(freeformAddDialog).toBeHidden()
+    await freeformAddButton.click()
+    await freeformAddInput.fill('free\nentry')
+    await freeformAddDialog.getByRole('button', { name: en.common.add, exact: true }).click()
+    await expect(freeformRow).toContainText('free...')
 
     const singleEditButton = panel.getByRole('button', { name: en.common.editValue, exact: true })
     await singleEditButton.focus()
@@ -371,7 +467,8 @@ test.describe('Servers', () => {
     await expect
       .poll(() => submittedValues)
       .toEqual([
-        { configId: 'general.multilineMulti', value: ['  first\nembedded  ', 'third\nfourth'] },
+        { configId: 'general.multilineMulti', value: ['first\nline', 'third\nfourth'] },
+        { configId: 'general.multilineFreeformMulti', value: ['updated\nfree', 'free\nentry'] },
         { configId: 'general.multilineSingle', value: '  single\nvalue  ' },
       ])
   })

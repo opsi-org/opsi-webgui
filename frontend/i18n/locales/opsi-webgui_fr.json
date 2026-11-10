@@ -266,7 +266,11 @@
   },
   "config": {
     "addValue": "Ajouter une valeur",
+    "addMultilineValue": "Ajouter une valeur multiligne",
     "addPossibleValue": "Ajouter une valeur possible",
+    "editMultilineValue": "Modifier la valeur multiligne",
+    "editMultilineValueNumber": "Modifier la valeur multiligne {number}",
+    "pressEnterToAdd": "Appuyez sur Entrée pour ajouter une valeur unique",
     "attributeHelp": {
       "monitoring": "Contrôle la surveillance de l’état de santé opsiconfd pour ce client."
     },
