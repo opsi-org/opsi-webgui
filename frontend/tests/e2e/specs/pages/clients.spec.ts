@@ -286,7 +286,7 @@ test.describe('Clients', () => {
   })
 
   test('clients navigation opens the list directly without a submenu', async ({ page }) => {
-    await page.goto('/products', { waitUntil: 'networkidle' })
+    await page.goto('/products', { waitUntil: 'domcontentloaded' })
     const clients = page.getByTestId('nav-clients')
     await expect(clients).toHaveAttribute('href', /\/clients$/)
     await expect(page.locator('nav').getByRole('button', { name: /^clients$/i })).toHaveCount(0)
@@ -428,10 +428,11 @@ test.describe('Clients', () => {
     })
 
     test(`clients ${panelType} deep link to a missing client leaves table state intact`, async ({ page }) => {
-      await page.goto('/clients', { waitUntil: 'networkidle' })
+      await page.goto('/clients', { waitUntil: 'domcontentloaded' })
+      await waitForTable(page)
       const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
       await page.goto(`/clients?client=${panelType}-link-missing.example.invalid&view=panel&panelType=${panelType}`, {
-        waitUntil: 'networkidle',
+        waitUntil: 'domcontentloaded',
       })
       await expect(page.getByTestId('detail-panel')).toBeHidden()
       await expect(page.getByText(/no data available|keine daten verfügbar|aucune donnée disponible/i).first()).toBeVisible()

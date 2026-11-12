@@ -20,7 +20,7 @@ test.describe('Servers', () => {
   for (const [locale, messages] of Object.entries({ en, de, fr })) {
     test(`servers navigation translates all labels in ${locale}`, async ({ page, baseURL }) => {
       await page.context().addCookies([{ name: 'opsi-webgui-user-locale', value: locale, url: baseURL! }])
-      await page.goto('/servers', { waitUntil: 'networkidle' })
+      await page.goto('/servers', { waitUntil: 'domcontentloaded' })
       const servers = page.getByTestId('nav-servers')
       if (!(await servers.textContent())?.trim()) {
         await page.getByRole('button', { name: /toggle sidebar|seitenleiste|barre latérale/i }).click()
@@ -40,7 +40,7 @@ test.describe('Servers', () => {
   }
 
   test('servers navigation opens the list directly without a submenu', async ({ page }) => {
-    await page.goto('/products', { waitUntil: 'networkidle' })
+    await page.goto('/products', { waitUntil: 'domcontentloaded' })
     const servers = page.getByTestId('nav-servers')
     await expect(servers).toHaveAttribute('href', /\/servers$/)
     await expect(page.locator('nav').getByRole('button', { name: /^(servers|serveurs)$/i })).toHaveCount(0)
@@ -53,13 +53,14 @@ test.describe('Servers', () => {
   })
 
   test('servers configuration deep link preserves table context and browser history', async ({ page }) => {
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const serverId = await page.locator('tr[id^="servers-row-"]').first().getAttribute('id')
     expect(serverId).toBeTruthy()
     const id = serverId!.replace('servers-row-', '')
     const filter = 'server-panel-no-matching-row'
-    await page.goto(`/servers?filter=${filter}`, { waitUntil: 'networkidle' })
+    await page.goto(`/servers?filter=${filter}`, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main table')).toBeVisible()
     const context = () =>
       page.evaluate(() => ({
         selection: localStorage.getItem('opsi-webgui-selection'),
@@ -78,19 +79,20 @@ test.describe('Servers', () => {
     await expect(panel).toBeHidden()
     await page.goForward()
     await expect(panel).toBeVisible()
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(panel).toBeVisible()
     expect(await context()).toEqual(before)
     await panel.getByRole('button', { name: /^(close|schließen|fermer|back|zurück|retour)$/i }).click()
     await expect(panel).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`filter=${filter}`))
-    await page.goto(`/servers?filter=${filter}&view=panel&server=missing-server.invalid`, { waitUntil: 'networkidle' })
+    await page.goto(`/servers?filter=${filter}&view=panel&server=missing-server.invalid`, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main table')).toBeVisible()
     await expect(panel).toBeHidden()
     expect(await context()).toEqual(before)
   })
 
   test('servers configuration defaults remain available in a panel', async ({ page }) => {
-    await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
+    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
     expect(JSON.parse(selection || '{}').selectedServers.length).toBeGreaterThan(0)
@@ -107,7 +109,7 @@ test.describe('Servers', () => {
     await expect(page.getByRole('button', { name: createConfiguration })).toBeVisible()
     await expect(page).not.toHaveURL(/[?&]server=/)
     expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(panel.getByRole('tablist')).toHaveCount(0)
     expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
     await panel.evaluate((element) => element.setAttribute('data-panel-continuity', 'global-parameters'))
