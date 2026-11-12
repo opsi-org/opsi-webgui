@@ -275,6 +275,7 @@
       "monitoring": "Contrôle la surveillance de l’état de santé opsiconfd pour ce client."
     },
     "create": "Créer une configuration",
+    "edit": "Modifier la configuration",
     "defaultSelectionHint": "Sélectionnez une valeur pour en faire une valeur par défaut. En mode multivaleur, vous pouvez en sélectionner plusieurs.",
     "defaultValueFor": "Définir comme valeur par défaut : {value}",
     "deleteConfiguration": "Supprimer la configuration \"{configId}\"",

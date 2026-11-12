@@ -275,6 +275,7 @@
       "monitoring": "Steuert die opsiconfd-Gesundheitsprüfung für diesen Client."
     },
     "create": "Konfiguration erstellen",
+    "edit": "Konfiguration bearbeiten",
     "defaultSelectionHint": "Wählen Sie Werte aus, um sie als Standardwerte festzulegen. Im Mehrfachwertmodus können mehrere Werte ausgewählt werden.",
     "defaultValueFor": "Als Standard festlegen: {value}",
     "deleteConfiguration": "Konfiguration \"{configId}\" löschen",
