@@ -145,7 +145,6 @@ async def test_permitted_config_states_are_saved(
 	permission_backend.events.assert_called_once()
 
 
-@pytest.mark.parametrize(("registered", "server_write"), [(True, True), (False, False)])
 @pytest.mark.asyncio
 async def test_removing_possible_value_uses_config_update_objects(
 	request_with_user: Request,
@@ -238,6 +237,42 @@ async def test_updating_configuration_uses_config_update_objects(
 
 
 @pytest.mark.asyncio
+async def test_creating_empty_unicode_configuration_does_not_require_value_rows(
+	request_with_user: Request,
+	permission_backend: SimpleNamespace,
+	monkeypatch: pytest.MonkeyPatch,
+) -> None:
+	permission_backend.server_write = True
+	create_unicode = MagicMock()
+	get_objects = MagicMock(return_value=[])
+	monkeypatch.setattr(config_api.backend, "config_getIdents", lambda: [])
+	monkeypatch.setattr(config_api.backend, "config_createUnicode", create_unicode)
+	monkeypatch.setattr(config_api.backend, "config_getObjects", get_objects)
+
+	response = await config_api.create_config(
+		request=request_with_user,
+		config=config_api.ConfigComplete(
+			configId="test.empty.config",
+			type="UnicodeConfig",
+			editable=True,
+			possibleValues=[],
+			defaultValues=[],
+		),
+	)
+
+	assert response.status_code == 201
+	create_unicode.assert_called_once_with(
+		id="test.empty.config",
+		description=None,
+		possibleValues=[],
+		defaultValues=[],
+		multiValue=False,
+		editable=True,
+	)
+	get_objects.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_deleting_configuration_checks_definition_row_and_uses_rpc(
 	request_with_user: Request,
 	permission_backend: SimpleNamespace,
@@ -274,6 +309,7 @@ async def test_deleting_unknown_configuration_does_not_call_rpc(
 	delete_config.assert_not_called()
 
 
+@pytest.mark.parametrize(("registered", "server_write"), [(True, True), (False, False)])
 @pytest.mark.asyncio
 async def test_permitted_server_attributes_are_saved(
 	registered: bool,

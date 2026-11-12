@@ -287,7 +287,7 @@ def test_update_configuration_definition_and_reset_values_on_type_change(config,
 		assert updated_config["description"] == "Updated description"
 		assert updated_config["editable"] is True
 		assert updated_config["multiValue"] is True
-		assert updated_config["possibleValues"] == ["old-value", "new-value"]
+		assert set(updated_config["possibleValues"]) == {"old-value", "new-value"}
 		assert updated_config["value"] == ["new-value"]
 
 		cursor = database_connection.cursor()

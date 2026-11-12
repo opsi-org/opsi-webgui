@@ -27,4 +27,4 @@
 
 ## 4. Integration Verification
 
-- [ ] 4.1 Run focused backend and frontend tests, frontend lint and formatting checks, frontend typecheck, and strict OpenSpec validation.
+- [x] 4.1 Run focused backend and frontend tests, frontend lint and formatting checks, frontend typecheck, and strict OpenSpec validation.

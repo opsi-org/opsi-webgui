@@ -269,7 +269,7 @@ def create_config(  # pylint: disable=invalid-name, too-many-locals, too-many-st
 			)
 
 		headers = {"Location": f"{request.url}/{config.configId}"}
-		logger.warning("Config %s created.", backend.config_getObjects(configId=config.configId)[0])
+		logger.warning("Config %s created.", config)
 		return RESTResponse(
 			data=config.model_dump(mode="json"),
 			http_status=status.HTTP_201_CREATED,
