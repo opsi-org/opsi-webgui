@@ -135,6 +135,18 @@ pnpm exec vitest run tests/unit/performance/
 scripts/dev-e2e.sh
 ```
 
+The dev container loads its port settings from `docker/.env`. Use the wrapper
+instead of invoking Playwright directly: it selects the opsiconfd addon URL from
+`OPSICONFD_PORT` (default `4447`). A direct Playwright run defaults to port
+`3000`, which may not match the dev container. Use `--live` only when the Nuxt
+dev server is running; it targets `ADDON_DEV_PORT` (default `3000`).
+
+Run the full browser/locale/theme matrix with:
+
+```bash
+E2E_PIPELINE_SOURCE=schedule scripts/dev-e2e.sh
+```
+
 Update visual baselines:
 
 ```bash
