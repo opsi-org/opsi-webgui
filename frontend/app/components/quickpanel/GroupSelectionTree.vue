@@ -86,13 +86,10 @@
               v-for="item in visibleClientItems(section)"
               :key="`${section.id}-${item.key}`"
               v-memo="[item.isExpanded, item.hasChildren, getItemSelectionState(item), item.memberCount, isBusyGroup(item.id)]"
-              :style="{
-                paddingLeft: `${item.depth * 14 + 6}px`,
-                marginLeft: item.depth > 0 ? `${(item.depth - 1) * 14 + 10}px` : '0',
-              }"
+              :style="{ paddingLeft: `${(item.depth + 1) * 16 + 4}px` }"
               class="relative flex items-center gap-1 py-0 px-1 rounded text-sm hover:bg-(--color-surface-hover) cursor-pointer"
             >
-              <span v-for="depth in item.depth" :key="depth" class="tree-guide-line" :style="{ left: `${8 + (depth - 1) * 14}px` }" />
+              <span v-for="depth in item.depth + 1" :key="depth" class="tree-guide-line" :style="{ left: `${8 + (depth - 1) * 16}px` }" />
               <CoreAppButton
                 v-if="item.hasChildren && !isBusyGroup(item.id)"
                 :icon="item.isExpanded ? icons.chevronDown : icons.chevronRight"
@@ -187,13 +184,10 @@
               v-for="item in visibleProductItems"
               :key="item.key"
               v-memo="[item.isExpanded, item.hasChildren, getItemSelectionState(item), item.memberCount, isBusyGroup(item.id)]"
-              :style="{
-                paddingLeft: `${item.depth * 14 + 6}px`,
-                marginLeft: item.depth > 0 ? `${(item.depth - 1) * 14 + 10}px` : '0',
-              }"
+              :style="{ paddingLeft: `${(item.depth + 1) * 16 + 4}px` }"
               class="relative flex items-center gap-1 py-0 px-1 rounded text-sm hover:bg-(--color-surface-hover) cursor-pointer"
             >
-              <span v-for="depth in item.depth" :key="depth" class="tree-guide-line" :style="{ left: `${8 + (depth - 1) * 14}px` }" />
+              <span v-for="depth in item.depth + 1" :key="depth" class="tree-guide-line" :style="{ left: `${8 + (depth - 1) * 16}px` }" />
               <CoreAppButton
                 v-if="item.hasChildren && !isBusyGroup(item.id)"
                 :icon="item.isExpanded ? icons.chevronDown : icons.chevronRight"
