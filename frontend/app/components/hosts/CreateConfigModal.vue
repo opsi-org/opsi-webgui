@@ -12,7 +12,15 @@
 <template>
   <CoreAppModal v-model:open="open" :dismissible="true">
     <template #content>
-      <CoreAppCard class="min-w-96">
+      <CoreAppCard
+        class="min-w-96 max-h-[calc(100dvh-2rem)] min-h-0"
+        :ui="{
+          root: 'flex flex-col min-h-0',
+          header: 'shrink-0',
+          body: 'flex-1 min-h-0 overflow-y-auto overscroll-contain',
+          footer: 'shrink-0',
+        }"
+      >
         <template #header>
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
@@ -31,7 +39,7 @@
             />
           </div>
         </template>
-        <div class="space-y-4">
+        <div role="region" tabindex="0" :aria-label="String($t('config.title'))" class="space-y-4 focus-visible:outline-none">
           <div>
             <span class="block text-sm font-medium mb-1">{{ $t('config.id') }} *</span>
             <CoreAppInput

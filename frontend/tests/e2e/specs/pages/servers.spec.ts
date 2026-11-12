@@ -135,7 +135,7 @@ test.describe('Servers', () => {
   })
 
   test('configuration values list scrolls and keeps remove controls aligned on mobile', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
+    await page.setViewportSize({ width: 390, height: 420 })
     await page.goto('/servers', { waitUntil: 'networkidle' })
     await page.keyboard.press('Control+Shift+n')
     const dialog = page.getByRole('dialog')
@@ -148,6 +148,20 @@ test.describe('Servers', () => {
     const multilineValue = Array.from({ length: 12 }, (_, index) => `line-${index}`).join('\n')
     await possibleValueInput.fill(multilineValue)
     await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+
+    const formRegion = dialog.getByRole('region', { name: en.config.title })
+    const modalBody = formRegion.locator('..')
+    await expect(modalBody).toHaveCSS('overflow-y', 'auto')
+    const modalDimensions = await modalBody.evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+    }))
+    expect(modalDimensions.scrollHeight).toBeGreaterThan(modalDimensions.clientHeight)
+    await formRegion.focus()
+    await formRegion.press('PageDown')
+    await expect.poll(() => modalBody.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+    await expect(dialog.getByRole('button', { name: en.common.cancel })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: en.common.create, exact: true })).toBeVisible()
 
     const valuesRegion = dialog.getByRole('region', { name: en.common.values })
     await expect(valuesRegion).toBeVisible()
