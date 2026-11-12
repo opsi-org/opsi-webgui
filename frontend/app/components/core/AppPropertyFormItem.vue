@@ -119,25 +119,38 @@
                     />
                   </div>
                 </div>
-                <button
+                <div
                   v-for="opt in filteredMultiOptions"
                   :key="opt"
-                  type="button"
-                  :aria-pressed="arrayValue.includes(opt)"
-                  class="flex items-center gap-2 w-full px-2.5 text-sm hover:bg-(--color-surface-hover) transition-colors"
-                  :class="[
-                    size === 'xs' ? 'py-0.5 min-h-8' : 'py-1 min-h-10 md:min-h-8',
-                    arrayValue.includes(opt) ? 'bg-(--color-primary-soft-bg) text-(--color-primary-soft-text)' : '',
-                  ]"
-                  @click="toggleMultiItem(opt)"
+                  class="flex items-center w-full hover:bg-(--color-surface-hover) transition-colors"
+                  :class="arrayValue.includes(opt) ? 'bg-(--color-primary-soft-bg) text-(--color-primary-soft-text)' : ''"
+                  ,
                 >
-                  <CoreAppIcon
-                    :name="arrayValue.includes(opt) ? icons.squareCheck : icons.square"
-                    class="w-4 h-4 shrink-0"
-                    :class="arrayValue.includes(opt) ? 'text-(--color-primary-soft-text)' : 'text-(--color-text-muted)'"
+                  <button
+                    type="button"
+                    :aria-pressed="arrayValue.includes(opt)"
+                    class="flex flex-1 items-center gap-2 px-2.5 text-sm text-left"
+                    :class="[size === 'xs' ? 'py-0.5 min-h-8' : 'py-1 min-h-10 md:min-h-8']"
+                    @click="toggleMultiItem(opt)"
+                  >
+                    <CoreAppIcon
+                      :name="arrayValue.includes(opt) ? icons.squareCheck : icons.square"
+                      class="w-4 h-4 shrink-0"
+                      :class="arrayValue.includes(opt) ? 'text-(--color-primary-soft-text)' : 'text-(--color-text-muted)'"
+                    />
+                    <span class="truncate" :title="opt">{{ formatDisplayValue(opt) }}</span>
+                  </button>
+                  <CoreAppButton
+                    v-if="canRemovePossibleValues && !disabled"
+                    size="xs"
+                    variant="ghost"
+                    intent="destructive"
+                    :icon="icons.delete"
+                    :aria-label="String($t('config.removePossibleValue', { value: opt }))"
+                    :title="String($t('config.removePossibleValue', { value: formatConfigValuePreview(opt) }))"
+                    @click.stop="emit('removePossibleValue', opt)"
                   />
-                  <span class="truncate text-left" :title="opt">{{ formatDisplayValue(opt) }}</span>
-                </button>
+                </div>
                 <div
                   v-if="filteredMultiOptions.length === 0 && customInput.trim()"
                   class="px-3 py-2 text-xs text-(--color-text-muted) text-center"
@@ -310,19 +323,33 @@
                 >
                   <span>({{ $t('common.empty') }})</span>
                 </button>
-                <button
+                <div
                   v-for="opt in filteredEditableOptions"
                   :key="opt"
-                  type="button"
-                  class="flex items-center gap-2 w-full px-3 text-sm hover:bg-(--color-surface-hover) transition-colors"
-                  :class="[
-                    size === 'xs' ? 'py-0.5 min-h-8' : 'py-1.5 min-h-10 md:min-h-8',
-                    stringValue === opt ? 'text-(--color-text) font-medium bg-(--color-primary-soft-bg)' : '',
-                  ]"
-                  @click="setEditableValue(opt)"
+                  class="flex items-center w-full hover:bg-(--color-surface-hover) transition-colors"
                 >
-                  <span class="truncate" :title="opt">{{ formatDisplayValue(opt) }}</span>
-                </button>
+                  <button
+                    type="button"
+                    class="flex-1 px-3 text-sm text-left"
+                    :class="[
+                      size === 'xs' ? 'py-0.5 min-h-8' : 'py-1.5 min-h-10 md:min-h-8',
+                      stringValue === opt ? 'text-(--color-text) font-medium bg-(--color-primary-soft-bg)' : '',
+                    ]"
+                    @click="setEditableValue(opt)"
+                  >
+                    <span class="truncate" :title="opt">{{ formatDisplayValue(opt) }}</span>
+                  </button>
+                  <CoreAppButton
+                    v-if="canRemovePossibleValues && !disabled"
+                    size="xs"
+                    variant="ghost"
+                    intent="destructive"
+                    :icon="icons.delete"
+                    :aria-label="String($t('config.removePossibleValue', { value: opt }))"
+                    :title="String($t('config.removePossibleValue', { value: formatConfigValuePreview(opt) }))"
+                    @click.stop="emit('removePossibleValue', opt)"
+                  />
+                </div>
                 <button
                   v-if="editableSearchInput.trim() && !filteredPossibleValueStrings.includes(editableSearchInput.trim())"
                   type="button"
@@ -494,6 +521,8 @@
 </template>
 
 <script setup lang="ts">
+  import { formatConfigValuePreview } from '~/utils/configValuePreview'
+
   interface Props {
     modelValue: unknown
     type?: 'bool' | 'unicode' | 'string'
@@ -501,6 +530,7 @@
     multiValue?: boolean
     editable?: boolean
     disabled?: boolean
+    canRemovePossibleValues?: boolean
     password?: boolean
     mixed?: boolean
     ariaLabel?: string
@@ -514,6 +544,7 @@
     multiValue: false,
     editable: true,
     disabled: false,
+    canRemovePossibleValues: false,
     password: false,
     mixed: false,
     size: 'sm',
@@ -521,6 +552,7 @@
 
   const emit = defineEmits<{
     'update:modelValue': [value: unknown]
+    removePossibleValue: [value: string]
   }>()
 
   const icons = useIcons()

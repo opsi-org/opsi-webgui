@@ -73,13 +73,14 @@ def get_server_config(
 						c.type AS type,
 						GROUP_CONCAT(IF(cv.isDefault, cv.value, NULL) SEPARATOR '|') AS value,
 						GROUP_CONCAT(cv.value SEPARATOR '|') AS possibleValues,
+						COUNT(cv.configId) AS valueCount,
 						c.multiValue AS multiValue,
 						c.editable AS editable
 					"""
 				)
 			)
 			.select_from(table("CONFIG").alias("c"))
-			.join(text("CONFIG_VALUE AS cv"), text("cv.configId=c.configId"))  # type: ignore[arg-type]
+			.outerjoin(text("CONFIG_VALUE AS cv"), text("cv.configId=c.configId"))  # type: ignore[arg-type]
 			.where(where)
 			.group_by(text("c.configId"))
 		)  # pylint: disable=redefined-outer-name
@@ -108,17 +109,26 @@ def get_server_config(
 				if id_prefix not in config_data:
 					id_prefix = "general"
 
-				val = row_dict.get("value", "")
+				has_values = bool(row_dict.pop("valueCount", 0))
+				val = row_dict.get("value") or ""
 				if row_dict.get("type") == "BoolConfig":
-					pos_val_list = [bool_value(value) for value in row_dict.get("possibleValues", "").split("|")]
-					row_dict["value"] = bool_value(val)
+					if has_values:
+						pos_val_list = [bool_value(value) for value in (row_dict.get("possibleValues") or "").split("|")]
+						row_dict["value"] = bool_value(val)
+					else:
+						pos_val_list = []
+						row_dict["value"] = False
 				else:
-					pos_val_list = row_dict.get("possibleValues", "").split("|")
-					row_dict["value"] = unicode_config(
-						val,
-						multi_value=row_dict.get("multiValue", False),
-						delimiter="|",
-					)
+					if has_values:
+						pos_val_list = (row_dict.get("possibleValues") or "").split("|")
+						row_dict["value"] = unicode_config(
+							val,
+							multi_value=row_dict.get("multiValue", False),
+							delimiter="|",
+						)
+					else:
+						pos_val_list = []
+						row_dict["value"] = [] if row_dict.get("multiValue", False) else ""
 
 				row_dict["possibleValues"] = list(dict.fromkeys(pos_val_list))
 
@@ -196,6 +206,11 @@ class Config(BaseModel):  # pylint: disable=too-few-public-methods
 	configId: str
 	description: str | None = None
 	value: str | list[str] | bool | None = None
+
+
+class ConfigValueRemoval(BaseModel):  # pylint: disable=too-few-public-methods
+	configId: str
+	value: str | bool
 
 
 class ConfigStates(BaseModel):  # pylint: disable=too-few-public-methods
@@ -276,6 +291,81 @@ def create_config(  # pylint: disable=invalid-name, too-many-locals, too-many-st
 			http_status=status.HTTP_500_INTERNAL_SERVER_ERROR,
 			error=err,
 		) from err
+
+
+@api_router.put("/api/opsidata/config/{config_id}")
+@rest_api
+@read_only_check
+@opsi_server_write_check
+def update_config(  # pylint: disable=invalid-name, too-many-locals, too-many-statements, too-many-branches, unused-argument
+	request: Request, config_id: str, config: ConfigComplete
+) -> RESTResponse:
+	"""
+	Update a global configuration definition without changing its ID or host-specific states.
+	"""
+	if config.configId != config_id:
+		raise OpsiApiException(
+			message="The configuration ID cannot be changed.",
+			http_status=status.HTTP_400_BAD_REQUEST,
+		)
+
+	possible_values = list(dict.fromkeys(config.possibleValues or []))
+	default_values = list(dict.fromkeys(config.defaultValues or []))
+	if config.type == "UnicodeConfig":
+		if any(value not in possible_values for value in default_values):
+			raise OpsiApiException(
+				message="Default values must be selected from possible values.",
+				http_status=status.HTTP_400_BAD_REQUEST,
+			)
+		if not config.multiValue and len(default_values) > 1:
+			raise OpsiApiException(
+				message="A single-value configuration cannot have multiple defaults.",
+				http_status=status.HTTP_400_BAD_REQUEST,
+			)
+
+	configs = backend.config_getObjects(configId=config_id)
+	if not configs:
+		raise OpsiApiException(
+			message=f"Config '{config_id}' does not exist.",
+			http_status=status.HTTP_404_NOT_FOUND,
+		)
+
+	config_data: dict[str, Any] = {
+		"id": config_id,
+		"type": config.type,
+		"description": config.description,
+		"editable": config.editable,
+	}
+	if config.type == "BoolConfig":
+		config_data["defaultValues"] = [bool_value(default_values[0]) if default_values else False]
+	else:
+		config_data["multiValue"] = config.multiValue
+		config_data["possibleValues"] = possible_values
+		config_data["defaultValues"] = default_values
+
+	backend.config_updateObjects([config_data])
+	return RESTResponse(http_status=status.HTTP_200_OK, data=config.model_dump(mode="json"))
+
+
+@api_router.delete("/api/opsidata/config/{config_id}")
+@rest_api
+@read_only_check
+@opsi_server_write_check
+def delete_config(request: Request, config_id: str) -> RESTResponse:  # pylint: disable=unused-argument
+	"""
+	Delete a global configuration definition and its associated values and states.
+	"""
+	config_table = table("CONFIG", column("configId"))
+	with mysql.session() as session:
+		existing_config = session.execute(select(config_table.c.configId).where(config_table.c.configId == config_id)).first()
+	if not existing_config:
+		raise OpsiApiException(
+			message=f"Config '{config_id}' does not exist.",
+			http_status=status.HTTP_404_NOT_FOUND,
+		)
+
+	backend.config_delete(config_id)
+	return RESTResponse(http_status=status.HTTP_200_OK, data=f"Config '{config_id}' deleted.")
 
 
 @api_router.post("/api/opsidata/config/values")
@@ -434,6 +524,44 @@ def save_config_value(  # pylint: disable=invalid-name, too-many-locals, too-man
 		return RESTErrorResponse(message=message, http_status=status.HTTP_400_BAD_REQUEST, details=errors)
 
 	return RESTResponse(http_status=status.HTTP_200_OK, data=f"Values for {','.join(ids)} changed.")
+
+
+@api_router.post("/api/opsidata/config/values/remove")
+@rest_api
+@read_only_check
+@opsi_server_write_check
+def remove_config_value(request: Request, data: ConfigValueRemoval) -> RESTResponse:  # pylint: disable=unused-argument
+	"""
+	Remove a possible value from an editable server configuration.
+	"""
+	configs = backend.config_getObjects(configId=data.configId)
+	if not configs:
+		raise OpsiApiException(
+			message=f"Config '{data.configId}' does not exist.",
+			http_status=status.HTTP_404_NOT_FOUND,
+		)
+
+	config = configs[0]
+	if not config.editable:
+		raise OpsiApiException(
+			message=f"Config '{data.configId}' is not editable.",
+			http_status=status.HTTP_403_FORBIDDEN,
+		)
+
+	config_data = config.to_hash()
+	value: Any = bool_value(data.value) if config.getType() == "BoolConfig" else data.value
+	possible_values = list(config_data.get("possibleValues") or [])
+	if value not in possible_values:
+		raise OpsiApiException(
+			message=f"Possible value '{data.value}' does not exist for config '{data.configId}'.",
+			http_status=status.HTTP_404_NOT_FOUND,
+		)
+
+	config_data["possibleValues"] = [possible_value for possible_value in possible_values if possible_value != value]
+	config_data["defaultValues"] = [default_value for default_value in (config_data.get("defaultValues") or []) if default_value != value]
+	backend.config_updateObjects([config_data])
+
+	return RESTResponse(data=f"Possible value removed from {data.configId}.")
 
 
 @api_router.post("/api/opsidata/config/values/objects")
