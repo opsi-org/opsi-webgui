@@ -327,13 +327,14 @@
                   v-for="opt in filteredEditableOptions"
                   :key="opt"
                   class="flex items-center w-full hover:bg-(--color-surface-hover) transition-colors"
+                  :class="stringValue === opt ? 'bg-(--color-primary-soft-bg)' : ''"
                 >
                   <button
                     type="button"
                     class="flex-1 px-3 text-sm text-left"
                     :class="[
                       size === 'xs' ? 'py-0.5 min-h-8' : 'py-1.5 min-h-10 md:min-h-8',
-                      stringValue === opt ? 'text-(--color-text) font-medium bg-(--color-primary-soft-bg)' : '',
+                      stringValue === opt ? 'text-(--color-text) font-medium' : '',
                     ]"
                     @click="setEditableValue(opt)"
                   >
