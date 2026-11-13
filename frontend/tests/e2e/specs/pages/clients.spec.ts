@@ -319,7 +319,9 @@ test.describe('Clients', () => {
         },
         { value: filter, selectedId: selectedClientId },
       )
-      await page.goto(`/clients?filter=${filter}`, { waitUntil: 'networkidle' })
+      await page.goto(`/clients?filter=${filter}`, { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('main table tbody')).toBeVisible()
+      await expect(page.locator('main table tbody tr[id]')).toHaveCount(0)
       const before = await page.evaluate(() => ({
         selection: localStorage.getItem('opsi-webgui-selection'),
         filters: localStorage.getItem('opsi-webgui-datatable-filter-queries'),
@@ -379,7 +381,7 @@ test.describe('Clients', () => {
       await expect(page).not.toHaveURL(/configType=/)
       await expect(page).toHaveURL(new RegExp(`filter=${filter}`))
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(before.selection)
-      await page.goto(link, { waitUntil: 'networkidle' })
+      await page.goto(link, { waitUntil: 'domcontentloaded' })
       await expect(panel).toBeVisible()
       await expect(panel).toContainText(clientId)
       if (panelType === 'inventory') {
@@ -388,7 +390,7 @@ test.describe('Clients', () => {
       await expect(page.locator('table tbody')).not.toContainText(clientId)
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(before.selection)
       if (panelType === 'clone') {
-        await page.reload({ waitUntil: 'networkidle' })
+        await page.reload({ waitUntil: 'domcontentloaded' })
         await expect(panel).toContainText(clientId)
         await navigatePanel(selectedClientId)
         await expect(panel).toContainText(selectedClientId)
@@ -403,7 +405,7 @@ test.describe('Clients', () => {
         )
       }
       if (panelType === 'inventory' || panelType === 'config') {
-        await page.reload({ waitUntil: 'networkidle' })
+        await page.reload({ waitUntil: 'domcontentloaded' })
         await expect(panel).toContainText(clientId)
         await expect(page).toHaveURL(new RegExp(`${panelType === 'config' ? 'configType' : 'inventoryTab'}=${firstTab}`))
         await navigatePanel(selectedClientId, secondTab)

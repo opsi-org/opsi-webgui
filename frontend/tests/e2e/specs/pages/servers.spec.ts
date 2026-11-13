@@ -154,7 +154,7 @@ test.describe('Servers', () => {
   }
 
   test('servers configuration protects edits and supports save and discard', async ({ page }) => {
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const rowId = await page.locator('tr[id^="servers-row-"]').first().getAttribute('id')
     const id = rowId!.replace('servers-row-', '')
@@ -215,7 +215,7 @@ test.describe('Servers', () => {
   })
 
   test('servers configuration ignores delayed targets after closing', async ({ page }) => {
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const rowId = await page.locator('tr[id^="servers-row-"]').first().getAttribute('id')
     const id = rowId!.replace('servers-row-', '')
@@ -232,8 +232,14 @@ test.describe('Servers', () => {
     await navigateServerPanel(page, id)
     await expect.poll(() => releaseLookup !== null).toBe(true)
     await navigateServerPanel(page)
+    const lookupResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith('/opsidata/depots') && url.searchParams.get('filterQuery') === JSON.stringify({ id: [id] })
+    })
     releaseLookup!()
-    await page.waitForLoadState('networkidle')
+    const response = await lookupResponse
+    expect(response.ok()).toBe(true)
+    expect(await response.finished()).toBeNull()
     await expect(page.getByTestId('detail-panel')).toBeHidden()
   })
 
