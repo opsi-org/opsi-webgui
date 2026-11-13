@@ -39,11 +39,19 @@
             />
           </div>
         </template>
-        <div role="region" tabindex="0" :aria-label="String($t('config.title'))" class="space-y-4 focus-visible:outline-none">
+        <div
+          role="region"
+          ref="configurationForm"
+          tabindex="0"
+          :aria-label="String($t('config.title'))"
+          class="space-y-4 focus-visible:outline-none"
+          @focusin="ensureFocusedFieldVisible"
+        >
           <div
             v-if="configurationModeError || hasStagedPossibleValueRemovals || createConfigError"
+            ref="configurationAlerts"
             data-testid="configuration-alerts"
-            class="space-y-2"
+            class="sticky top-0 z-20 -mt-3 space-y-2 pb-4 sm:-mt-5"
           >
             <CoreAppAlertInline
               v-if="configurationModeError"
@@ -51,6 +59,7 @@
               :title="$t('common.error')"
               :description="configurationModeError"
               variant="subtle"
+              :style="{ backgroundColor: 'color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-elevated))' }"
               closable
               @close="configurationModeError = null"
             />
@@ -60,6 +69,7 @@
               :title="$t('common.info')"
               :description="$t('config.possibleValueChangesStaged')"
               variant="subtle"
+              :style="{ backgroundColor: 'color-mix(in srgb, var(--color-info) 12%, var(--color-surface-elevated))' }"
             />
             <CoreAppAlertInline
               v-if="createConfigError"
@@ -67,6 +77,7 @@
               :title="$t('common.error')"
               :description="createConfigError"
               variant="subtle"
+              :style="{ backgroundColor: 'color-mix(in srgb, var(--color-error) 12%, var(--color-surface-elevated))' }"
               closable
               @close="createConfigError = null"
             />
@@ -304,6 +315,8 @@
   const creatingConfig = ref(false)
   const createConfigError = ref<string | null>(null)
   const configurationModeError = ref<string | null>(null)
+  const configurationAlerts = ref<HTMLElement | null>(null)
+  const configurationForm = ref<HTMLElement | null>(null)
   const newPossibleValue = ref('')
   const showTypeChangeConfirmation = ref(false)
   const pendingConfigType = ref<'UnicodeConfig' | 'BoolConfig' | null>(null)
@@ -330,6 +343,36 @@
   })
 
   const singleDefaultValue = computed(() => newConfig.defaultValues[0] ?? '')
+
+  function scrollFocusedFieldBelowAlerts(target: HTMLElement) {
+    const alerts = configurationAlerts.value
+    if (!alerts || alerts.contains(target)) return
+
+    requestAnimationFrame(() => {
+      const currentAlerts = configurationAlerts.value
+      if (!currentAlerts) return
+      let scrollContainer = currentAlerts.parentElement
+      while (scrollContainer && !['auto', 'scroll'].includes(getComputedStyle(scrollContainer).overflowY)) {
+        scrollContainer = scrollContainer.parentElement
+      }
+      if (!scrollContainer) return
+
+      const overlap = currentAlerts.getBoundingClientRect().bottom + 8 - target.getBoundingClientRect().top
+      if (overlap > 0) scrollContainer.scrollBy({ top: -overlap, behavior: 'auto' })
+    })
+  }
+
+  function ensureFocusedFieldVisible(event: FocusEvent) {
+    if (event.target instanceof HTMLElement) scrollFocusedFieldBelowAlerts(event.target)
+  }
+
+  watch([configurationModeError, hasStagedPossibleValueRemovals, createConfigError], async () => {
+    await nextTick()
+    const activeElement = document.activeElement
+    if (activeElement instanceof HTMLElement && configurationForm.value?.contains(activeElement)) {
+      scrollFocusedFieldBelowAlerts(activeElement)
+    }
+  })
 
   function addPossibleValue() {
     if (!canEditPossibleValues.value) return

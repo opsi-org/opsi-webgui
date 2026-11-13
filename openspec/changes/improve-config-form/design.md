@@ -62,11 +62,16 @@ In the Unicode creation form's multivalue mode, show a translated, accessible cl
 
 Render configuration-mode warnings, staged possible-value change information, and create/update submission errors in one shared alert stack immediately below the modal header and before the form fields. Keep alert text specific enough to identify its context; when multiple messages apply, stack them in the same area rather than placing some beside individual controls or at the end of the form. This keeps feedback in a predictable location in both create and edit modes.
 
+### Persistent alert overlay during scrolling
+
+Keep the shared alert stack sticky at the top of the card's scrollable body, immediately below the fixed modal header, with an opaque surface and stacking order above the fields. The form fields continue to scroll underneath the stack, and all active alerts remain displayed. Account for the stack's height when scrolling keyboard-focused fields so focus is not hidden behind the overlay. A separate non-scrolling alert shelf was considered, but it would permanently reduce the form's viewport rather than overlaying the content as requested.
+
 ## Risks / Trade-offs
 
 - [Multiline entries are harder to scan in compact value lists] -> Show a first-line preview and provide a clear edit affordance while retaining the complete value as its accessible title.
 - [Users may be surprised that multivalue cannot be switched off with several defaults selected] -> Explain the constraint beside the control and let them resolve it in the current selection list.
 - [Exact-string preservation changes the current trimming behavior for newly added values] -> Reject whitespace-only entries but preserve intentional leading, trailing, and embedded whitespace.
+- [The sticky alert stack can cover a large part of the form on short viewports, especially when several alerts are active] -> Keep it compact and opaque, preserve keyboard access to fields underneath, and verify scrolling at small viewport heights.
 
 ## Migration Plan
 

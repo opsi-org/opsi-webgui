@@ -16,14 +16,52 @@ import en from '../../../../i18n/locales/opsi-webgui_en.json' with { type: 'json
 import de from '../../../../i18n/locales/opsi-webgui_de.json' with { type: 'json' }
 import fr from '../../../../i18n/locales/opsi-webgui_fr.json' with { type: 'json' }
 
-async function expectConfigurationAlertAboveFields(dialog: Locator) {
+async function expectConfigurationAlertBelowHeader(dialog: Locator) {
   const alerts = dialog.getByTestId('configuration-alerts')
   await expect(alerts).toBeVisible()
-  const [alertBounds, configIdBounds] = await Promise.all([
-    alerts.boundingBox(),
-    dialog.getByPlaceholder(en.config.idPlaceholder).boundingBox(),
+  const [alertBounds, headingBounds] = await Promise.all([alerts.boundingBox(), dialog.getByRole('heading').first().boundingBox()])
+  expect(alertBounds?.y ?? Number.NEGATIVE_INFINITY).toBeGreaterThanOrEqual((headingBounds?.y ?? 0) + (headingBounds?.height ?? 0))
+  const [stackStyle, alertColors] = await Promise.all([
+    alerts.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        position: style.position,
+        backgroundColor: style.backgroundColor,
+        paddingTop: style.paddingTop,
+        paddingBottom: style.paddingBottom,
+      }
+    }),
+    alerts
+      .locator(':scope > *')
+      .first()
+      .evaluate((element) => {
+        const getRgba = (color: string) => {
+          const canvas = document.createElement('canvas')
+          canvas.width = 1
+          canvas.height = 1
+          const context = canvas.getContext('2d')
+          if (!context) throw new Error('Canvas 2D context is unavailable')
+          context.fillStyle = color
+          context.fillRect(0, 0, 1, 1)
+          return Array.from(context.getImageData(0, 0, 1, 1).data)
+        }
+        const surfaceProbe = document.createElement('div')
+        surfaceProbe.style.backgroundColor = 'var(--color-surface-elevated)'
+        document.body.append(surfaceProbe)
+        const surface = getComputedStyle(surfaceProbe).backgroundColor
+        surfaceProbe.remove()
+        return {
+          alert: getRgba(getComputedStyle(element).backgroundColor),
+          surface: getRgba(surface),
+        }
+      }),
   ])
-  expect(alertBounds?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(configIdBounds?.y ?? Number.NEGATIVE_INFINITY)
+  expect(stackStyle.position).toBe('sticky')
+  expect(stackStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  expect(stackStyle.paddingTop).toBe('0px')
+  expect(stackStyle.paddingBottom).toBe('16px')
+  expect(alertColors.alert[3]).toBe(255)
+  expect(alertColors.alert.slice(0, 3)).not.toEqual(alertColors.surface.slice(0, 3))
 }
 
 test.describe('Servers', () => {
@@ -57,6 +95,7 @@ test.describe('Servers', () => {
   })
 
   test('configuration feedback uses one alert area and keeps dismissible alerts closable', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 520 })
     await page.route('**/opsidata/config', async (route) => {
       if (route.request().method() !== 'POST') return route.continue()
       await route.fulfill({ status: 500, json: { message: 'Create test failure' } })
@@ -70,7 +109,7 @@ test.describe('Servers', () => {
     await multiValue.click()
 
     const possibleValueInput = dialog.getByRole('textbox', { name: en.config.addPossibleValue })
-    for (const value of ['first', 'second']) {
+    for (const value of ['first', 'second', ...Array.from({ length: 12 }, (_, index) => `value-${index}`)]) {
       await possibleValueInput.fill(value)
       await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
     }
@@ -80,7 +119,26 @@ test.describe('Servers', () => {
 
     let alerts = dialog.getByTestId('configuration-alerts')
     await expect(alerts).toContainText(en.config.resolveDefaultsBeforeSingleValue)
-    await expectConfigurationAlertAboveFields(dialog)
+    await expectConfigurationAlertBelowHeader(dialog)
+    const scrollContainer = dialog.locator('.overflow-y-auto').first()
+    const initialAlertY = (await alerts.boundingBox())?.y
+    await scrollContainer.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    await expect.poll(() => scrollContainer.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+    await expect.poll(async () => (await alerts.boundingBox())?.y).toBe(initialAlertY)
+
+    await dialog.getByPlaceholder(en.config.idPlaceholder).focus()
+    await expect
+      .poll(async () => {
+        const [alertBounds, inputBounds] = await Promise.all([
+          alerts.boundingBox(),
+          dialog.getByPlaceholder(en.config.idPlaceholder).boundingBox(),
+        ])
+        return (inputBounds?.y ?? 0) >= (alertBounds?.y ?? 0) + (alertBounds?.height ?? 0)
+      })
+      .toBe(true)
+
     await alerts.getByRole('button').click()
     await expect(dialog.getByTestId('configuration-alerts')).toHaveCount(0)
     await expect(multiValue).toBeChecked()
@@ -89,7 +147,7 @@ test.describe('Servers', () => {
     alerts = dialog.getByTestId('configuration-alerts')
     await expect(alerts).toContainText(en.common.error)
     await expect(alerts).toContainText('Create test failure')
-    await expectConfigurationAlertAboveFields(dialog)
+    await expectConfigurationAlertBelowHeader(dialog)
     await alerts.getByRole('button').click()
     await expect(dialog.getByTestId('configuration-alerts')).toHaveCount(0)
   })
@@ -397,6 +455,7 @@ test.describe('Servers', () => {
   })
 
   test('global possible value removal is confirmed and configuration editing resets values on type change', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 420 })
     const inlineMultilineValue = `${'inline-preview-'.repeat(7)}\nsecond line`
     const editMultilineValue = 'staged multiline value\nsecond line'
     let configuration: {
@@ -626,8 +685,29 @@ test.describe('Servers', () => {
 
     const removeThirdLabel = en.config.removePossibleValue.replace('{value}', 'third')
     await editor.getByRole('button', { name: removeThirdLabel }).click()
-    await expect(editor.getByTestId('configuration-alerts')).toContainText(en.config.possibleValueChangesStaged)
-    await expectConfigurationAlertAboveFields(editor)
+    const stagedAlerts = editor.getByTestId('configuration-alerts')
+    await expect(stagedAlerts).toContainText(en.config.possibleValueChangesStaged)
+    await expectConfigurationAlertBelowHeader(editor)
+    const editorScrollContainer = editor.locator('.overflow-y-auto').first()
+    const scrollMetrics = await editorScrollContainer.evaluate((element) => ({
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+    }))
+    expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight)
+    const stagedAlertY = (await stagedAlerts.boundingBox())?.y
+    await editorScrollContainer.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    await expect.poll(() => editorScrollContainer.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+    await expect.poll(async () => (await stagedAlerts.boundingBox())?.y).toBe(stagedAlertY)
+    const descriptionInput = editor.getByRole('textbox', { name: en.common.description })
+    await descriptionInput.focus()
+    await expect
+      .poll(async () => {
+        const [alertBounds, inputBounds] = await Promise.all([stagedAlerts.boundingBox(), descriptionInput.boundingBox()])
+        return (inputBounds?.y ?? 0) >= (alertBounds?.y ?? 0) + (alertBounds?.height ?? 0)
+      })
+      .toBe(true)
     await expect(page.getByRole('dialog')).toHaveCount(1)
     expect(configuration.possibleValues).toContain('third')
     await editor.getByRole('button', { name: en.common.cancel, exact: true }).click()

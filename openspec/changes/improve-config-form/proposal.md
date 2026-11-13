@@ -2,7 +2,7 @@
 
 ## Why
 
-The configuration creation dialog lets users define Unicode possible values and defaults in separate lists, making them duplicate nearly identical entries. It also exposes a multivalue setting for Bool configurations and only accepts single-line values, while the existing value editor cannot reliably preserve a newline inside one member of a multivalue value. In the shared create/edit dialog, warnings, staged-change information, and submission errors also appear in different locations, making feedback inconsistent.
+The configuration creation dialog lets users define Unicode possible values and defaults in separate lists, making them duplicate nearly identical entries. It also exposes a multivalue setting for Bool configurations and only accepts single-line values, while the existing value editor cannot reliably preserve a newline inside one member of a multivalue value. In the shared create/edit dialog, warnings, staged-change information, and submission errors can scroll out of view with the form, making important feedback easy to miss.
 
 ## What Changes
 
@@ -15,7 +15,7 @@ The configuration creation dialog lets users define Unicode possible values and 
 - In single-value mode, let each multiline value preview's scrollable area use the available row width between its selector and remove control.
 - In the Unicode creation form's multivalue mode, provide a translated, accessible clear-all action when one or more defaults are selected; clearing defaults does not remove possible values.
 - Offer a clear-selection action in the existing configuration multivalue picker, including for manually added values.
-- Show configuration mode warnings, staged-change information, and submit errors in one shared alert area below the modal header and before the form fields, in both create and edit modes.
+- Keep all active configuration warnings, staged-change information, and submit errors in a sticky alert area below the modal header while the form fields scroll behind it in both create and edit modes; preserve keyboard access to fields.
 - Keep value-row controls and text vertically centered, constrain multiline value content to its own scrollable area, and show the default-selection hint without a separate heading even when the list is empty.
 - Keep the existing API payload shape and allow no default value.
 

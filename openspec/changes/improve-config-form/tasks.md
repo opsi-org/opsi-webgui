@@ -42,3 +42,7 @@
 ## 9. Shared Configuration Feedback
 
 - [x] 9.1 Render mode warnings, staged-change information, and submission errors in one alert area below the modal header in create and edit modes; verify each alert type appears in the shared location and retains its dismissal and visibility behavior.
+
+## 10. Persistent Configuration Feedback
+
+- [x] 10.1 Keep all active alerts in a sticky, opaque stack below the modal header while form fields scroll underneath; verify alert visibility, keyboard focus and scroll access to fields, and behavior at short viewport heights in create and edit modes.

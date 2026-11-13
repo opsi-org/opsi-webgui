@@ -100,8 +100,10 @@ The form and configuration value editor SHALL preserve newlines within each Unic
 - **THEN** each value remains a distinct item and its complete content is preserved when the edit is applied
 
 ### Requirement: Configuration feedback uses a consistent alert location
-The create and edit configuration dialogs SHALL display mode warnings, staged-change information, and submission errors in the same alert area below the dialog header and before the form fields.
+The create and edit configuration dialogs SHALL keep all active mode warnings, staged-change notices, and submission errors visible in a sticky alert area below the dialog header while form fields scroll behind it.
 
-#### Scenario: Display configuration feedback
-- **WHEN** a mode warning, staged-change notice, or submission error is shown in either dialog mode
-- **THEN** it appears in the shared alert area before the form fields, regardless of its trigger or alert type
+#### Scenario: Keep configuration feedback visible while scrolling
+- **WHEN** a user scrolls the form while one or more alerts are active
+- **THEN** all active alerts remain visible in the sticky area below the header
+- **AND** the alert area remains legible above the scrolling fields
+- **AND** keyboard users can focus and reach fields without them being obscured by the alert area
