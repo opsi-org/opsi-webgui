@@ -872,6 +872,8 @@ test.describe('Servers', () => {
 
   test('multiline configuration members are added through a dialog and remain distinct', async ({ page, baseURL }) => {
     let submittedValues: unknown
+    const longPossibleValue = 'very-long-possible-value-without-breaks-'.repeat(5)
+    const longPossibleValuePreview = `${longPossibleValue.slice(0, 79)}…`
     await page.context().addCookies([
       { name: 'opsiconfd-session', value: 'config-editor-test', url: new URL(baseURL!).origin },
       { name: 'opsi-webgui-user-locale', value: 'en', url: new URL(baseURL!).origin },
@@ -948,6 +950,36 @@ test.describe('Servers', () => {
               editable: true,
               objects: {},
             },
+            {
+              configId: 'general.longSingle',
+              description: '',
+              type: 'UnicodeConfig',
+              defaultValues: [longPossibleValue],
+              possibleValues: [longPossibleValue],
+              multiValue: false,
+              editable: true,
+              objects: {},
+            },
+            {
+              configId: 'general.longReadOnlySingle',
+              description: '',
+              type: 'UnicodeConfig',
+              defaultValues: [longPossibleValue],
+              possibleValues: [longPossibleValue],
+              multiValue: false,
+              editable: false,
+              objects: {},
+            },
+            {
+              configId: 'general.longMulti',
+              description: '',
+              type: 'UnicodeConfig',
+              defaultValues: [longPossibleValue],
+              possibleValues: [longPossibleValue],
+              multiValue: true,
+              editable: true,
+              objects: {},
+            },
           ],
         },
       })
@@ -964,7 +996,96 @@ test.describe('Servers', () => {
     const panel = page.getByTestId('detail-panel')
     await expect(panel).toBeVisible()
 
-    const multiValuePicker = panel.getByRole('button', { name: en.common.value, exact: true })
+    const longValueRow = panel.getByText('general.longSingle', { exact: true }).locator('..').locator('..')
+    const longValuePicker = longValueRow.getByRole('button', { name: en.common.value, exact: true })
+    const selectedValueLabel = longValuePicker.locator('[title]')
+    await expect(selectedValueLabel).toHaveAttribute('title', longPossibleValue)
+    await expect(selectedValueLabel).toHaveText(longPossibleValuePreview)
+    await expect(longValuePicker).toHaveAttribute('aria-description', longPossibleValue)
+    const selectedValueLayout = await Promise.all([
+      longValuePicker.evaluate((element) => element.getBoundingClientRect()),
+      longValueRow.evaluate((element) => element.getBoundingClientRect()),
+    ])
+    expect(selectedValueLayout[0].right).toBeLessThanOrEqual(selectedValueLayout[1].right)
+
+    await longValuePicker.click()
+    const longValueOption = page.getByRole('button', { name: longPossibleValue, exact: true })
+    const longValueOptionLabel = longValueOption.locator('[title]')
+    await expect(longValueOptionLabel).toHaveAttribute('title', longPossibleValue)
+    await expect(longValueOptionLabel).toHaveText(longPossibleValuePreview)
+    const optionRow = longValueOption.locator('xpath=..')
+    const optionList = longValueOption.locator('xpath=../..')
+    const optionLayout = await Promise.all([
+      optionRow.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        selected: element.classList.contains('bg-(--color-primary-soft-bg)'),
+      })),
+      optionList.evaluate((element) => ({ width: element.clientWidth, scrollWidth: element.scrollWidth })),
+    ])
+    expect(optionLayout[0].width).toBe(optionLayout[1].width)
+    expect(optionLayout[1].scrollWidth).toBeLessThanOrEqual(optionLayout[1].width)
+    expect(optionLayout[0].selected).toBe(true)
+    await page.keyboard.press('Escape')
+
+    const readOnlyValueRow = panel.getByText('general.longReadOnlySingle', { exact: true }).locator('..').locator('..')
+    const readOnlyValuePicker = readOnlyValueRow.getByRole('button', { name: en.common.value, exact: true })
+    await expect(readOnlyValuePicker).toHaveAttribute('title', longPossibleValue)
+    await expect(readOnlyValuePicker).toContainText(longPossibleValuePreview)
+    await expect(readOnlyValuePicker).toHaveAttribute('aria-description', longPossibleValue)
+    const readOnlyPickerLayout = await Promise.all([
+      readOnlyValuePicker.evaluate((element) => element.getBoundingClientRect()),
+      readOnlyValueRow.evaluate((element) => element.getBoundingClientRect()),
+    ])
+    expect(readOnlyPickerLayout[0].right).toBeLessThanOrEqual(readOnlyPickerLayout[1].right)
+    await readOnlyValuePicker.click()
+    const readOnlyOption = page.getByRole('option', { name: longPossibleValue, exact: true })
+    const readOnlyOptionLabel = readOnlyOption.locator('[title]')
+    await expect(readOnlyOptionLabel).toHaveAttribute('title', longPossibleValue)
+    await expect(readOnlyOptionLabel).toHaveText(longPossibleValuePreview)
+    const readOnlyOptionLayout = await Promise.all([
+      readOnlyOption.evaluate((element) => element.getBoundingClientRect().width),
+      page
+        .locator('[data-slot="content"]')
+        .filter({ has: readOnlyOption })
+        .evaluate((element) => ({ width: element.clientWidth, scrollWidth: element.scrollWidth })),
+    ])
+    expect(readOnlyOptionLayout[0]).toBeLessThanOrEqual(readOnlyOptionLayout[1].width)
+    expect(readOnlyOptionLayout[1].scrollWidth).toBeLessThanOrEqual(readOnlyOptionLayout[1].width)
+    await page.keyboard.press('Escape')
+
+    const longMultiValueRow = panel.getByText('general.longMulti', { exact: true }).locator('..').locator('..')
+    const longMultiValuePicker = longMultiValueRow.getByRole('button', { name: en.common.value, exact: true })
+    const longMultiValueChip = longMultiValuePicker.locator('[title]')
+    await expect(longMultiValueChip).toHaveAttribute('title', longPossibleValue)
+    await expect(longMultiValueChip).toHaveText(longPossibleValuePreview)
+    await expect(longMultiValuePicker).toHaveAttribute('aria-description', longPossibleValue)
+    const longMultiPickerLayout = await Promise.all([
+      longMultiValuePicker.evaluate((element) => element.getBoundingClientRect()),
+      longMultiValueRow.evaluate((element) => element.getBoundingClientRect()),
+    ])
+    expect(longMultiPickerLayout[0].right).toBeLessThanOrEqual(longMultiPickerLayout[1].right)
+    await longMultiValuePicker.click()
+    const longMultiOption = page.getByRole('button', { name: longPossibleValue, exact: true })
+    await expect(longMultiOption).toHaveAttribute('aria-pressed', 'true')
+    const longMultiOptionLabel = longMultiOption.locator('[title]')
+    await expect(longMultiOptionLabel).toHaveAttribute('title', longPossibleValue)
+    await expect(longMultiOptionLabel).toHaveText(longPossibleValuePreview)
+    const longMultiOptionRow = longMultiOption.locator('xpath=..')
+    const longMultiOptionList = longMultiOption.locator('xpath=../..')
+    const longMultiOptionLayout = await Promise.all([
+      longMultiOptionRow.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        selected: element.classList.contains('bg-(--color-primary-soft-bg)'),
+      })),
+      longMultiOptionList.evaluate((element) => ({ width: element.clientWidth, scrollWidth: element.scrollWidth })),
+    ])
+    expect(longMultiOptionLayout[0].width).toBe(longMultiOptionLayout[1].width)
+    expect(longMultiOptionLayout[1].scrollWidth).toBeLessThanOrEqual(longMultiOptionLayout[1].width)
+    expect(longMultiOptionLayout[0].selected).toBe(true)
+    await page.keyboard.press('Escape')
+
+    const multiValueRow = panel.getByText('general.multilineMulti', { exact: true }).locator('..').locator('..')
+    const multiValuePicker = multiValueRow.getByRole('button', { name: en.common.value, exact: true })
     await multiValuePicker.click()
     const multiValueSearch = page.getByPlaceholder(en.groups.membersSearch)
     const multiValueAddRow = multiValueSearch.locator('xpath=ancestor::div[contains(@class, "sticky")]')
