@@ -131,6 +131,7 @@ export interface ElementShot {
 export interface UITestCheckpoint {
   name: string
   run: (page: Page) => Promise<void>
+  afterChecks?: (page: Page) => Promise<void>
   reset: (page: Page) => Promise<void>
   vrMask?: string[]
   skipKeyboardWalk?: boolean
@@ -361,6 +362,7 @@ export async function runUITest(page: Page, config: UITestConfig): Promise<void>
       colorBlind: true,
       screenReader: true,
     })
+    await checkpoint.afterChecks?.(page)
 
     if (isNightly) {
       await switchTheme(page, 'dark')

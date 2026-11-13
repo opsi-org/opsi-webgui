@@ -261,6 +261,11 @@ test.describe('Quick Actions', () => {
             await firstAction.click()
             await expect(p.locator('[role="dialog"]').first()).toBeVisible({ timeout: 5000 })
           },
+          afterChecks: async (p) => {
+            const dialog = p.locator('[role="dialog"]').first()
+            await p.keyboard.press('Escape')
+            await expect(dialog).toBeHidden()
+          },
           reset: reopenClientQuickActionsMenu,
           vrMask: ['[data-testid="session-timer"]', '[class*="timestamp"]'],
           skipKeyboardWalk: true,
@@ -270,6 +275,11 @@ test.describe('Quick Actions', () => {
           run: async (p) => {
             await mockClientActionResponse(p)
             await openProductQuickActions(p)
+          },
+          afterChecks: async (p) => {
+            const dialog = p.locator('[role="dialog"]').first()
+            await p.keyboard.press('Escape')
+            await expect(dialog).toBeHidden()
           },
           reset: reopenClientQuickActionsMenu,
           skipKeyboardWalk: false,
