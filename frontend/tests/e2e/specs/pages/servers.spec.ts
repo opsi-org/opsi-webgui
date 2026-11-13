@@ -9,12 +9,22 @@
  */
 
 import { test, expect } from '../../fixtures'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { runUITest } from '../../runner/runUITest'
 import { ensureQuickPanelOpen, waitForTable, getTableRowCount } from '../../utils/ui'
 import en from '../../../../i18n/locales/opsi-webgui_en.json' with { type: 'json' }
 import de from '../../../../i18n/locales/opsi-webgui_de.json' with { type: 'json' }
 import fr from '../../../../i18n/locales/opsi-webgui_fr.json' with { type: 'json' }
+
+async function expectConfigurationAlertAboveFields(dialog: Locator) {
+  const alerts = dialog.getByTestId('configuration-alerts')
+  await expect(alerts).toBeVisible()
+  const [alertBounds, configIdBounds] = await Promise.all([
+    alerts.boundingBox(),
+    dialog.getByPlaceholder(en.config.idPlaceholder).boundingBox(),
+  ])
+  expect(alertBounds?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(configIdBounds?.y ?? Number.NEGATIVE_INFINITY)
+}
 
 test.describe('Servers', () => {
   test('Bool configuration creation hides multivalue and submits one boolean default', async ({ page }) => {
@@ -44,6 +54,44 @@ test.describe('Servers', () => {
       description: '',
       defaultValues: ['true'],
     })
+  })
+
+  test('configuration feedback uses one alert area and keeps dismissible alerts closable', async ({ page }) => {
+    await page.route('**/opsidata/config', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      await route.fulfill({ status: 500, json: { message: 'Create test failure' } })
+    })
+
+    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.getByRole('button', { name: en.config.create, exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByPlaceholder(en.config.idPlaceholder).fill('test.feedback.config')
+    const multiValue = dialog.getByRole('checkbox', { name: en.config.multiValue })
+    await multiValue.click()
+
+    const possibleValueInput = dialog.getByRole('textbox', { name: en.config.addPossibleValue })
+    for (const value of ['first', 'second']) {
+      await possibleValueInput.fill(value)
+      await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+    }
+    await dialog.getByRole('checkbox', { name: en.config.defaultValueFor.replace('{value}', 'first') }).click()
+    await dialog.getByRole('checkbox', { name: en.config.defaultValueFor.replace('{value}', 'second') }).click()
+    await multiValue.click()
+
+    let alerts = dialog.getByTestId('configuration-alerts')
+    await expect(alerts).toContainText(en.config.resolveDefaultsBeforeSingleValue)
+    await expectConfigurationAlertAboveFields(dialog)
+    await alerts.getByRole('button').click()
+    await expect(dialog.getByTestId('configuration-alerts')).toHaveCount(0)
+    await expect(multiValue).toBeChecked()
+
+    await dialog.getByRole('button', { name: en.common.create, exact: true }).click()
+    alerts = dialog.getByTestId('configuration-alerts')
+    await expect(alerts).toContainText(en.common.error)
+    await expect(alerts).toContainText('Create test failure')
+    await expectConfigurationAlertAboveFields(dialog)
+    await alerts.getByRole('button').click()
+    await expect(dialog.getByTestId('configuration-alerts')).toHaveCount(0)
   })
 
   test('Unicode configuration creation submits one multiline value list and selected defaults', async ({ page }) => {
@@ -578,7 +626,8 @@ test.describe('Servers', () => {
 
     const removeThirdLabel = en.config.removePossibleValue.replace('{value}', 'third')
     await editor.getByRole('button', { name: removeThirdLabel }).click()
-    await expect(editor).toContainText(en.config.possibleValueChangesStaged)
+    await expect(editor.getByTestId('configuration-alerts')).toContainText(en.config.possibleValueChangesStaged)
+    await expectConfigurationAlertAboveFields(editor)
     await expect(page.getByRole('dialog')).toHaveCount(1)
     expect(configuration.possibleValues).toContain('third')
     await editor.getByRole('button', { name: en.common.cancel, exact: true }).click()

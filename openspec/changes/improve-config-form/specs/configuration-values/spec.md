@@ -98,3 +98,10 @@ The form and configuration value editor SHALL preserve newlines within each Unic
 #### Scenario: Edit multiline values in a multivalue configuration
 - **WHEN** a user edits a multivalue configuration containing one or more values with line breaks
 - **THEN** each value remains a distinct item and its complete content is preserved when the edit is applied
+
+### Requirement: Configuration feedback uses a consistent alert location
+The create and edit configuration dialogs SHALL display mode warnings, staged-change information, and submission errors in the same alert area below the dialog header and before the form fields.
+
+#### Scenario: Display configuration feedback
+- **WHEN** a mode warning, staged-change notice, or submission error is shown in either dialog mode
+- **THEN** it appears in the shared alert area before the form fields, regardless of its trigger or alert type

@@ -38,3 +38,7 @@
 - [x] 8.1 Make the single-value multiline preview's scrollable area use the available row width between its radio selector and remove control; verify horizontal fill, keyboard scrolling, and no dialog overflow.
 - [x] 8.2 Add a translated, accessible clear-all action to the creation form's multivalue default list, shown only when defaults are selected; verify it clears defaults without changing possible values or multivalue mode and submits no defaults.
 - [x] 8.3 Run focused layout, selection, and values-list tests, frontend lint and formatting checks, and strict OpenSpec validation.
+
+## 9. Shared Configuration Feedback
+
+- [x] 9.1 Render mode warnings, staged-change information, and submission errors in one alert area below the modal header in create and edit modes; verify each alert type appears in the shared location and retains its dismissal and visibility behavior.

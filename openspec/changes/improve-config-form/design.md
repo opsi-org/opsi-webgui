@@ -58,6 +58,10 @@ Add a translated, accessible clear-selection action to the existing-configuratio
 
 In the Unicode creation form's multivalue mode, show a translated, accessible clear-all action when at least one default is selected. It clears all selected defaults while leaving the possible-values list and multivalue mode unchanged, allowing the configuration to be created without defaults. Keep this action distinct from the existing-configuration picker action above.
 
+### Shared configuration alert placement
+
+Render configuration-mode warnings, staged possible-value change information, and create/update submission errors in one shared alert stack immediately below the modal header and before the form fields. Keep alert text specific enough to identify its context; when multiple messages apply, stack them in the same area rather than placing some beside individual controls or at the end of the form. This keeps feedback in a predictable location in both create and edit modes.
+
 ## Risks / Trade-offs
 
 - [Multiline entries are harder to scan in compact value lists] -> Show a first-line preview and provide a clear edit affordance while retaining the complete value as its accessible title.

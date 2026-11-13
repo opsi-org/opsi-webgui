@@ -40,6 +40,37 @@
           </div>
         </template>
         <div role="region" tabindex="0" :aria-label="String($t('config.title'))" class="space-y-4 focus-visible:outline-none">
+          <div
+            v-if="configurationModeError || hasStagedPossibleValueRemovals || createConfigError"
+            data-testid="configuration-alerts"
+            class="space-y-2"
+          >
+            <CoreAppAlertInline
+              v-if="configurationModeError"
+              color="warning"
+              :title="$t('common.error')"
+              :description="configurationModeError"
+              variant="subtle"
+              closable
+              @close="configurationModeError = null"
+            />
+            <CoreAppAlertInline
+              v-if="hasStagedPossibleValueRemovals"
+              color="info"
+              :title="$t('common.info')"
+              :description="$t('config.possibleValueChangesStaged')"
+              variant="subtle"
+            />
+            <CoreAppAlertInline
+              v-if="createConfigError"
+              color="error"
+              :title="$t('common.error')"
+              :description="createConfigError"
+              variant="subtle"
+              closable
+              @close="createConfigError = null"
+            />
+          </div>
           <div>
             <span class="block text-sm font-medium mb-1">{{ $t('config.id') }} *</span>
             <CoreAppInput
@@ -80,26 +111,9 @@
               {{ $t('common.editable') }}
             </span>
           </div>
-          <CoreAppAlertInline
-            v-if="configurationModeError"
-            color="warning"
-            :title="$t('common.error')"
-            :description="configurationModeError"
-            variant="subtle"
-            closable
-            @close="configurationModeError = null"
-          />
           <div v-if="newConfig.type === 'UnicodeConfig'">
             <span class="block text-sm font-medium mb-1">{{ $t('common.values') }}</span>
             <p class="m-0 mb-2 text-xs text-(--color-text-muted)">{{ $t('config.defaultSelectionHint') }}</p>
-            <CoreAppAlertInline
-              v-if="hasStagedPossibleValueRemovals"
-              color="info"
-              :title="$t('common.info')"
-              :description="$t('config.possibleValueChangesStaged')"
-              variant="subtle"
-              class="mb-2"
-            />
             <div v-if="newConfig.multiValue && newConfig.defaultValues.length > 0" class="flex justify-end mb-1">
               <CoreAppButton
                 type="button"
@@ -216,15 +230,6 @@
               size="sm"
             />
           </div>
-          <CoreAppAlertInline
-            v-if="createConfigError"
-            color="error"
-            :title="$t('common.error')"
-            :description="createConfigError"
-            variant="subtle"
-            closable
-            @close="createConfigError = null"
-          />
         </div>
         <template #footer>
           <div class="flex gap-2 justify-end">
