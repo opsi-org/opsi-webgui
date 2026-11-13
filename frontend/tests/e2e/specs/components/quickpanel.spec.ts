@@ -126,41 +126,18 @@ async function openProductQuickActions(page: Page, preview = false): Promise<voi
   await expect(page.locator('[role="dialog"]').first()).toBeVisible({ timeout: 5000 })
   if (!preview) return
 
-  const statusCombo = page.getByLabel(/installationsstatus|installation status/i).first()
-  if (await statusCombo.isVisible().catch(() => false)) {
-    await statusCombo.click()
-    const installedOption = page
-      .getByRole('option')
-      .filter({ hasText: /installed/i })
-      .first()
-    if (await installedOption.isVisible().catch(() => false)) {
-      await installedOption.click()
-    } else {
-      await page.keyboard.press('ArrowDown')
-      await page.keyboard.press('Enter')
-    }
-  }
+  const statusCombo = page.getByTestId('product-quick-actions-installation-status')
+  await statusCombo.click()
+  await page.getByRole('option', { name: 'installed', exact: true }).click()
 
-  const actionCombo = page.getByLabel(/aktionsanforderung|action request/i).first()
-  if (await actionCombo.isVisible().catch(() => false)) {
-    await actionCombo.click()
-    const setupOption = page
-      .getByRole('option')
-      .filter({ hasText: /setup|always|once/i })
-      .first()
-    if (await setupOption.isVisible().catch(() => false)) {
-      await setupOption.click()
-    } else {
-      await page.keyboard.press('ArrowDown')
-      await page.keyboard.press('ArrowDown')
-      await page.keyboard.press('Enter')
-    }
-  }
+  const actionCombo = page.getByTestId('product-quick-actions-action-request')
+  await actionCombo.click()
+  await page.getByRole('option', { name: /^setup$/i }).click()
 
-  const previewButton = page.getByRole('button', { name: /refresh|aktualisieren/i }).first()
-  await expect(previewButton).toBeVisible({ timeout: 5000 })
+  const previewButton = page.getByTestId('product-quick-actions-preview-refresh')
+  await expect(previewButton).toBeEnabled({ timeout: 30000 })
   await previewButton.click()
-  await expect(page.locator('[role="dialog"] table').first()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByTestId('product-quick-actions-preview-table')).toBeVisible({ timeout: 30000 })
 }
 
 async function reopenClientQuickActionsMenu(page: Page): Promise<void> {

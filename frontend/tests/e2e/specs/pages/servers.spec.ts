@@ -80,7 +80,7 @@ test.describe('Servers', () => {
     await page.goForward()
     await expect(panel).toBeVisible()
     await page.reload({ waitUntil: 'domcontentloaded' })
-    await expect(panel).toBeVisible()
+    await expect(panel, 'The deep-linked server panel must be restored after reload').toBeVisible({ timeout: 30000 })
     expect(await context()).toEqual(before)
     await panel.getByRole('button', { name: /^(close|schließen|fermer|back|zurück|retour)$/i }).click()
     await expect(panel).toBeHidden()

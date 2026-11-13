@@ -75,6 +75,7 @@ function marketingPath(name: string, locale: Locale, theme: Theme): string {
 // docs set (a single representative page, flagged with `docDarkMode`).
 // Cropped element images (buttons, dropdowns, menus) are produced from test ids
 // via `elementShots` so nothing has to be cropped by hand.
+// Element-shot failures fail the test; cleanup also runs when preparation fails.
 // ---------------------------------------------------------------------------
 
 function docElementPath(shotName: string, locale: Locale, theme: Theme): string {
@@ -90,31 +91,17 @@ function shotSelector(testId?: string, selector?: string): string {
 async function captureElement(page: Page, shot: ElementShot, path: string): Promise<void> {
   try {
     if (shot.before) await shot.before(page)
-  } catch {
-    // before hook failed (e.g. button not found) ; skip this element shot
-    return
-  }
-  const sel = shot.captureTestId
-    ? shotSelector(shot.captureTestId)
-    : shot.captureSelector
-      ? shot.captureSelector
-      : shotSelector(shot.testId, shot.selector)
-  const loc = page.locator(sel).first()
-  try {
+    const sel = shot.captureTestId
+      ? shotSelector(shot.captureTestId)
+      : shot.captureSelector
+        ? shot.captureSelector
+        : shotSelector(shot.testId, shot.selector)
+    const loc = page.locator(sel).first()
     await loc.waitFor({ state: 'visible', timeout: 5000 })
     await loc.scrollIntoViewIfNeeded()
     await loc.screenshot({ path })
-  } catch {
-    // element not visible within timeout; skip this shot gracefully
   } finally {
-    // always run after (e.g. close dialog / press Escape) even if screenshot failed
-    if (shot.after) {
-      try {
-        await shot.after(page)
-      } catch {
-        /* best-effort cleanup */
-      }
-    }
+    await shot.after?.(page)
   }
 }
 

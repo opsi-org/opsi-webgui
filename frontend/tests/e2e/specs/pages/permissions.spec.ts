@@ -88,7 +88,7 @@ test.describe('User permissions', () => {
       await expect(terminal).toBeDisabled()
       await expect(terminal).not.toHaveAttribute('href')
       await terminal.scrollIntoViewIfNeeded()
-      await page.keyboard.press('Tab')
+      await page.mouse.move(0, 0)
       await page.getByTestId('nav-admin-diagnostics').focus()
       await page.keyboard.press('Shift+Tab')
       await expect(terminal).toBeFocused()

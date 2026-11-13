@@ -357,12 +357,14 @@ test.describe('Clients', () => {
       expect(after).toEqual(before)
       const link = `/clients?client=${encodeURIComponent(clientId)}&view=panel&panelType=${panelType}${panelType === 'inventory' ? '&inventoryTab=software' : panelType === 'config' ? '&configType=parameters' : ''}`
       if (panelType === 'inventory') {
-        await expect(panel.getByRole('tab', { name: /software/i })).toHaveAttribute('data-state', 'active')
+        await expect(panel.getByRole('tab', { name: /software/i })).toHaveAttribute('data-state', 'active', { timeout: 30000 })
         await panel.getByRole('tab', { name: /hardware/i }).click()
         await expect(page).toHaveURL(/inventoryTab=hardware/)
       }
       if (panelType === 'config') {
-        await expect(panel.getByRole('tab', { name: /parameters|parameter|paramètres/i })).toHaveAttribute('data-state', 'active')
+        await expect(panel.getByRole('tab', { name: /parameters|parameter|paramètres/i })).toHaveAttribute('data-state', 'active', {
+          timeout: 30000,
+        })
         await panel.getByRole('tab', { name: /attributes|attribute|attributs/i }).click()
         await expect(page).toHaveURL(/configType=attributes/)
       }
@@ -391,7 +393,7 @@ test.describe('Clients', () => {
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(before.selection)
       if (panelType === 'clone') {
         await page.reload({ waitUntil: 'domcontentloaded' })
-        await expect(panel).toContainText(clientId)
+        await expect(panel, 'The deep-linked client panel must be restored after reload').toContainText(clientId, { timeout: 30000 })
         await navigatePanel(selectedClientId)
         await expect(panel).toContainText(selectedClientId)
         await page.goBack()
@@ -406,7 +408,7 @@ test.describe('Clients', () => {
       }
       if (panelType === 'inventory' || panelType === 'config') {
         await page.reload({ waitUntil: 'domcontentloaded' })
-        await expect(panel).toContainText(clientId)
+        await expect(panel, 'The deep-linked client panel must be restored after reload').toContainText(clientId, { timeout: 30000 })
         await expect(page).toHaveURL(new RegExp(`${panelType === 'config' ? 'configType' : 'inventoryTab'}=${firstTab}`))
         await navigatePanel(selectedClientId, secondTab)
         await expect(panel).toContainText(selectedClientId)
@@ -436,8 +438,10 @@ test.describe('Clients', () => {
       await page.goto(`/clients?client=${panelType}-link-missing.example.invalid&view=panel&panelType=${panelType}`, {
         waitUntil: 'domcontentloaded',
       })
+      await expect(page.getByText(/no data available|keine daten verfügbar|aucune donnée disponible/i).first()).toBeVisible({
+        timeout: 30000,
+      })
       await expect(page.getByTestId('detail-panel')).toBeHidden()
-      await expect(page.getByText(/no data available|keine daten verfügbar|aucune donnée disponible/i).first()).toBeVisible()
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
     })
   }

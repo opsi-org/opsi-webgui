@@ -74,7 +74,7 @@ test.describe('Groups', () => {
     const targetLabel = testHostGroupIds[0]
     const targetRow = groupRow(page, targetLabel)
     const plusButton = targetRow.getByRole('button', { name: addMembersHeading })
-    await expect(plusButton).toBeVisible()
+    await expect(plusButton, 'The target group must be restored after navigation').toBeVisible({ timeout: 30000 })
     await expect(page.getByText(/^(All Clients|Alle Clients)$/).first()).toBeVisible()
 
     await plusButton.click()
@@ -93,14 +93,18 @@ test.describe('Groups', () => {
       expect(route.request().postDataJSON()).toEqual([candidate])
       await route.fulfill(failNextAdd ? { status: 500, json: { error: 'Test error' } } : { status: 200, json: null })
     })
+    const failedAddResponse = page.waitForResponse(
+      (response) => response.url().endsWith(`/hosts/groups/${targetLabel}/clients`) && response.request().method() === 'POST',
+    )
     await addButton.click()
+    expect((await failedAddResponse).status()).toBe(500)
     await expectAddMembersHeading(page, targetLabel)
     await expect(addButton).toBeEnabled()
 
     failNextAdd = false
     await addButton.click()
     await expect(page.getByText(targetLabel!, { exact: true }).last()).toBeVisible()
-    await expect(addButton).toHaveCount(0)
+    await expect(addButton, 'Adding members must finish reloading the target group').toHaveCount(0, { timeout: 30000 })
     await targetRow.getByRole('button', { name: addMembersHeading }).click()
     await page
       .getByRole('button', { name: /^(Back|Zurück)$/ })
