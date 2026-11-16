@@ -261,6 +261,36 @@ test.describe('Quick Panel - tabs', () => {
 })
 
 test.describe('Quick Actions', () => {
+  test('deployment starts on Enter in the password field only with complete credentials', async ({ page }) => {
+    let requests = 0
+    let requestData: unknown
+    await page.route('**/opsidata/clients/deploy', (route) => {
+      requests++
+      requestData = route.request().postDataJSON()
+      return route.fulfill({ json: 'Keyboard deployment output' })
+    })
+    await page.goto('/clients')
+    await openClientQuickActionDialog(page, /deploy|agent/i)
+    const confirmation = page.getByRole('dialog').filter({ has: page.locator('input[type="password"]') })
+    const password = confirmation.locator('input[type="password"]')
+
+    await password.press('Enter')
+    await expect(confirmation).toBeVisible()
+    expect(requests).toBe(0)
+
+    await password.fill('preview-password')
+    await password.press('Enter')
+    await expect(confirmation).toBeVisible()
+    expect(requests).toBe(0)
+
+    await confirmation.getByRole('textbox').first().fill('preview-user')
+    await password.press('Enter')
+    await expect(confirmation).toBeHidden()
+    await expect(page.getByRole('dialog').getByRole('region')).toHaveText('Keyboard deployment output')
+    expect(requests).toBe(1)
+    expect(requestData).toMatchObject({ username: 'preview-user', password: 'preview-password', type: 'windows' })
+  })
+
   test('deployment results remain accessible without blocking navigation dialogs', async ({ page }) => {
     await page.route('**/opsidata/clients/deploy', (route) => route.fulfill({ json: 'Deployment preview output' }))
     await page.goto('/support')

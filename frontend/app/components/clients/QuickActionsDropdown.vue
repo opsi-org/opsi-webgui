@@ -208,6 +208,7 @@
               :placeholder="$t('auth.enterPassword')"
               size="sm"
               class="w-full"
+              @keydown.enter.prevent="executeAction"
             />
           </div>
         </div>
