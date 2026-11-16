@@ -129,16 +129,19 @@ export interface ProductRow {
   description?: string
   advice?: string
   modificationTime?: string | null
+  modificationTimeDetails?: string[]
   priority?: number
   installationStatus?: string
   installationStatusDetails?: string[]
   actionRequest?: string
   actionRequestDetails?: string[]
   actionProgress?: string
+  actionProgressDetails?: string[]
   actionResult?: string
   actionResultDetails?: string[]
   actionSequence?: number
   lastAction?: string
+  lastActionDetails?: string[]
   client_version_outdated?: boolean
   depot_version_diff?: boolean
   not_on_all_depots?: boolean

@@ -24,6 +24,10 @@
 
 Manage clients, deploy software, configure servers, inspect logs and perform administration tasks directly from your browser without installing additional software.
 
+When viewing products for multiple clients, differing client-specific values are marked as mixed, including modification times and action requests. Changing the client selection refreshes these values.
+Clients without a ProductOnClient entry are included in this comparison with empty values (for example, no action request and no modification time).
+Mixed modification-time, action-progress and last-action tooltips list the values for each client, using `-` for empty values.
+
 ![OPSI-WebGUI clients overview](./screenshots/readme/opsi-webgui-clients.png)
 
 ## Install

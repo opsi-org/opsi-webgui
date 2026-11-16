@@ -272,7 +272,16 @@
       </template>
 
       <template #cell-actionProgress="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).actionProgress === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'actionProgress')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{ (row as ProductRow).actionProgress || '-' }}
         </span>
       </template>
@@ -288,7 +297,16 @@
       </template>
 
       <template #cell-lastAction="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).lastAction === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'lastAction')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{ (row as ProductRow).lastAction || '-' }}
         </span>
       </template>
@@ -315,7 +333,16 @@
       </template>
 
       <template #cell-modificationTime="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).modificationTime === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'modificationTime')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{ formatModificationTime((row as ProductRow).modificationTime) }}
         </span>
       </template>
@@ -855,6 +882,19 @@
     } catch {
       return value
     }
+  }
+
+  function getClientProductTooltipRows(
+    row: ProductRow,
+    field: 'actionProgress' | 'lastAction' | 'modificationTime',
+  ): { key: string; value: string }[] {
+    return (row.selectedClients || []).map((client, index) => {
+      const value = row[`${field}Details`]?.[index]
+      return {
+        key: client,
+        value: field === 'modificationTime' ? formatModificationTime(value) : value || '-',
+      }
+    })
   }
 
   function closePanel() {
