@@ -247,6 +247,78 @@ def test_products_client_values(config: Any, database_connection: Any, second_cl
 			assert "lastActionDetails" not in product
 
 
+@pytest.mark.parametrize(
+	"clients", [[], ["pytest-client-1.domain.local"], ["pytest-client-1.domain.local", "pytest-client-4.domain.local"]]
+)
+def test_products_action_sequence(config: Any, clients: list[str]) -> None:
+	sequences: dict[str, dict[str, int]] = {}
+	if clients:
+		rpc = requests.post(
+			f"{config.external_url}/rpc",
+			auth=(ADMIN_USER, ADMIN_PASS),
+			verify=False,
+			json={
+				"id": 1,
+				"method": "productOnClient_getObjectsWithSequence",
+				"params": [[], {"clientId": clients, "productType": "LocalbootProduct"}],
+			},
+		)
+		assert rpc.status_code == 200
+		assert not rpc.json().get("error")
+		for poc in rpc.json()["result"]:
+			sequences.setdefault(poc["productId"], {})[poc["clientId"]] = poc["actionSequence"]
+
+	params: dict[str, Any] = {
+		"selectedClients": clients,
+		"selectedDepots": [FQDN],
+		"includeActionSequence": True,
+		"sortBy": "actionSequence",
+		"sortDesc": False,
+		"perPage": 90,
+	}
+
+	def get_products(overrides: dict[str, Any]) -> list[dict[str, Any]]:
+		res = requests.get(
+			f"{config.external_url}{API_ROOT}/products",
+			auth=(ADMIN_USER, ADMIN_PASS),
+			verify=False,
+			params={**params, **overrides},
+		)
+		assert res.status_code == 200
+		return res.json()
+
+	def sequence_result(product: dict[str, Any]) -> tuple[str, int | str, dict[str, int]]:
+		details = dict(zip(product.get("selectedClients") or [], product.get("actionSequenceDetails") or []))
+		return product["productId"], product["actionSequence"], details
+
+	products = get_products({})
+	assert products
+	for product in products:
+		expected = {client: sequences.get(product["productId"], {}).get(client, -1) for client in clients}
+		values = set(expected.values()) or {-1}
+		if len(values) > 1:
+			assert product["actionSequence"] == "mixed"
+			assert dict(zip(product["selectedClients"], product["actionSequenceDetails"])) == expected
+		else:
+			assert product["actionSequence"] == values.pop()
+			assert "actionSequenceDetails" not in product
+
+	for descending in (False, True):
+		ordered = get_products({"sortDesc": descending})
+		ranks = [-2 if product["actionSequence"] == "mixed" else product["actionSequence"] for product in ordered]
+		assert ranks == sorted(ranks, reverse=descending)
+		page = get_products({"sortDesc": descending, "perPage": 2, "pageNumber": 2})
+		assert [sequence_result(product) for product in page] == [sequence_result(product) for product in ordered[2:4]]
+		for product in ordered:
+			filtered = get_products({"filterQuery": json.dumps({"id": [product["productId"]]}), "sortDesc": descending})
+			assert [sequence_result(result) for result in filtered] == [sequence_result(product)]
+
+	assert [sequence_result(product) for product in get_products({"includeActionSequence": False})] == [
+		sequence_result(product) for product in products
+	]
+	assert all("actionSequence" not in product for product in get_products({"includeActionSequence": False, "sortBy": "productId"}))
+
+
 @pytest.mark.asyncio
 async def test_product_groups_dynamic_returns_children_and_products(config):
 	parent_group = "pytest-prod-lazy-parent"

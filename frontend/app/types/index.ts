@@ -139,7 +139,8 @@ export interface ProductRow {
   actionProgressDetails?: string[]
   actionResult?: string
   actionResultDetails?: string[]
-  actionSequence?: number
+  actionSequence?: number | 'mixed'
+  actionSequenceDetails?: number[]
   lastAction?: string
   lastActionDetails?: string[]
   client_version_outdated?: boolean

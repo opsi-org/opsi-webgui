@@ -287,7 +287,16 @@
       </template>
 
       <template #cell-actionSequence="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).actionSequence === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'actionSequence')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{
             (row as ProductRow).actionSequence !== undefined && (row as ProductRow).actionSequence !== -1
               ? (row as ProductRow).actionSequence
@@ -886,9 +895,13 @@
 
   function getClientProductTooltipRows(
     row: ProductRow,
-    field: 'actionProgress' | 'lastAction' | 'modificationTime',
+    field: 'actionProgress' | 'lastAction' | 'modificationTime' | 'actionSequence',
   ): { key: string; value: string }[] {
     return (row.selectedClients || []).map((client, index) => {
+      if (field === 'actionSequence') {
+        const sequence = row.actionSequenceDetails?.[index]
+        return { key: client, value: sequence === undefined || sequence === -1 ? '-' : String(sequence) }
+      }
       const value = row[`${field}Details`]?.[index]
       return {
         key: client,
@@ -1290,6 +1303,7 @@
         type: props.productType,
         selectedDepots: selectionStore.selectedServersParam,
       }
+      if (tableSettings.value.isColumnVisible('actionSequence', columns)) p.includeActionSequence = true
       if (selectionStore.selectedClients.length > 0) p.selectedClients = `[${selectionStore.selectedClients.join(',')}]`
       if ((selectionSortActive || effectiveParams?.onlySelected) && selectionStore.selectedProducts.length > 0) {
         p.selected = `[${selectionStore.selectedProducts.join(',')}]`
@@ -1339,6 +1353,13 @@
       }
     }
   }
+
+  watch(
+    () => tableSettings.value.isColumnVisible('actionSequence', columns),
+    (visible) => {
+      if (visible) fetchProducts()
+    },
+  )
 
   watch(
     () => props.productType,

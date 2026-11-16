@@ -27,6 +27,7 @@ Manage clients, deploy software, configure servers, inspect logs and perform adm
 When viewing products for multiple clients, differing client-specific values are marked as mixed, including modification times and action requests. Changing the client selection refreshes these values.
 Clients without a ProductOnClient entry are included in this comparison with empty values (for example, no action request and no modification time).
 Mixed modification-time, action-progress and last-action tooltips list the values for each client, using `-` for empty values.
+The optional action-sequence column shows OPSI's calculated execution order (starting at 0), with `-` for unscheduled actions and a per-client tooltip for mixed values. Sequences are calculated across the complete client plan, independently of table filters and pagination, when the column is displayed or used for sorting (`includeActionSequence=true` in the products API).
 
 ![OPSI-WebGUI clients overview](./screenshots/readme/opsi-webgui-clients.png)
 
