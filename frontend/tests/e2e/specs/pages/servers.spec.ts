@@ -294,29 +294,19 @@ test.describe('Servers', () => {
       elementShots: [
         {
           name: 'opsi-webgui-server-create-configuration-button',
-          captureSelector:
-            'button:has-text("Neu"), button:has-text("New"), button:has-text("Hinzufügen"), button:has-text("Add"), button:has-text("Create")',
+          captureTestId: 'servers-create-configuration',
         },
         // New-config / add-config dialog
         {
           name: 'opsi-webgui-servers-new-config-dialog',
           captureSelector: '[role="dialog"]',
           before: async (p) => {
-            const addBtn = p
-              .locator(
-                'button:has-text("Neu"), button:has-text("New"), button:has-text("Hinzufügen"), ' +
-                  'button:has-text("Add"), button:has-text("Create"), ' +
-                  '[aria-label*="add" i], [aria-label*="create" i], [aria-label*="neu" i]',
-              )
-              .first()
-            if (await addBtn.isVisible().catch(() => false)) {
-              await addBtn.click()
-              await p.waitForTimeout(800)
-            }
+            await p.getByTestId('servers-create-configuration').click()
+            await expect(p.getByRole('dialog')).toBeVisible()
           },
           after: async (p) => {
             await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await expect(p.getByRole('dialog')).toBeHidden()
           },
         },
       ],

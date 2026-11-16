@@ -159,10 +159,7 @@ test.describe('Admin', () => {
       elementShots: [
         {
           name: 'opsi-webgui-admin-maintenance-app-state',
-          captureSelector: 'main .opsi-card, main [class*="card"]',
-          before: async (p) => {
-            await p.waitForTimeout(500)
-          },
+          captureTestId: 'admin-maintenance-app-state',
         },
       ],
     })

@@ -773,6 +773,13 @@ test.describe('Clients', () => {
   })
 
   test('clients overview and key actions', async ({ page }) => {
+    await page.addInitScript(() => {
+      const key = 'opsi-webgui-datatable-settings'
+      const settings = JSON.parse(localStorage.getItem(key) || '{}')
+      settings.clients = { ...settings.clients, showAllRowActions: true }
+      localStorage.setItem(key, JSON.stringify(settings))
+    })
+
     await runUITest(page, {
       name: 'clients',
       route: '/clients',
@@ -853,25 +860,13 @@ test.describe('Clients', () => {
           expect(await getTableRowCount(p)).toBeGreaterThan(0)
         }
 
-        // Open row-actions menu and verify core action categories exist
-        const rowActionBtn = p
-          .locator(
-            'table tbody tr:first-child [aria-label*="aktion" i], ' +
-              'table tbody tr:first-child [aria-label*="action" i], ' +
-              'table tbody tr:first-child [class*="row-action"]',
-          )
-          .first()
-        if (await rowActionBtn.isVisible().catch(() => false)) {
-          await rowActionBtn.click()
-          await p.waitForTimeout(400)
-
-          const menu = p.locator('[role="menu"]').first()
-          if (await menu.isVisible().catch(() => false)) {
-            const actionItems = menu.locator('[role="menuitem"]')
-            expect(await actionItems.count()).toBeGreaterThan(0)
-          }
-          await p.keyboard.press('Escape')
-        }
+        // Row actions use a hover-open select, with listbox/option semantics.
+        await firstRow.getByTestId('client-quick-actions-trigger-inline').hover()
+        const actions = p.getByRole('listbox')
+        await expect(actions).toBeVisible()
+        expect(await actions.getByRole('option').count()).toBeGreaterThan(0)
+        await p.keyboard.press('Escape')
+        await expect(actions).toBeHidden()
 
         // Ensure quickpanel is open and tabs are available
         const panel = p.getByTestId('quickpanel')
@@ -886,17 +881,14 @@ test.describe('Clients', () => {
         // Table-settings popup (column chooser)
         {
           name: 'opsi-webgui-table-settings-popup',
-          captureSelector: '[role="dialog"]',
+          captureSelector: '[role="dialog"][aria-label]',
           before: async (p) => {
-            const btn = p.getByTestId('table-settings')
-            if (await btn.isVisible().catch(() => false)) {
-              await btn.click()
-              await p.waitForTimeout(400)
-            }
+            await p.getByTestId('table-settings').hover()
+            await expect(p.locator('[role="dialog"][aria-label]')).toBeVisible()
           },
           after: async (p) => {
             await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await expect(p.locator('[role="dialog"][aria-label]')).toBeHidden()
           },
         },
         {
@@ -916,23 +908,15 @@ test.describe('Clients', () => {
         // Row-level actions dropdown
         {
           name: 'opsi-webgui-client-row-actions-menu',
-          captureSelector: '[role="menu"]',
+          captureSelector: '[role="listbox"]',
           before: async (p) => {
-            const rowBtn = p
-              .locator(
-                'table tbody tr:first-child [aria-label*="aktion" i], ' +
-                  'table tbody tr:first-child [aria-label*="action" i], ' +
-                  'table tbody tr:first-child [class*="row-action"]',
-              )
-              .first()
-            if (await rowBtn.isVisible().catch(() => false)) {
-              await rowBtn.click()
-              await p.waitForTimeout(400)
-            }
+            await waitForTable(p)
+            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-quick-actions-trigger-inline').hover()
+            await expect(p.getByRole('listbox')).toBeVisible()
           },
           after: async (p) => {
             await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await expect(p.getByRole('listbox')).toBeHidden()
           },
         },
         // Clone button element in selected-client context
@@ -948,42 +932,24 @@ test.describe('Clients', () => {
             }
           },
         },
-        // Clone dialog popup
+        // Clone detail panel
         {
-          name: 'opsi-webgui-client-clone-dialog',
-          captureSelector: '[role="dialog"]',
+          name: 'opsi-webgui-client-clone-panel',
+          captureTestId: 'detail-panel',
           before: async (p) => {
             await waitForTable(p)
-            const firstRow = p.locator('table tbody tr').first()
-            if (await firstRow.isVisible().catch(() => false)) {
-              await firstRow.click()
-              await p.waitForTimeout(400)
-            }
-            const rowActionBtn = p
-              .locator(
-                'table tbody tr:first-child [aria-label*="aktion" i], ' +
-                  'table tbody tr:first-child [aria-label*="action" i], ' +
-                  'table tbody tr:first-child [class*="row-action"]',
-              )
-              .first()
-            if (await rowActionBtn.isVisible().catch(() => false)) {
-              await rowActionBtn.click()
-              await p.waitForTimeout(300)
-              const cloneItem = p
-                .locator('[role="menuitem"]')
-                .filter({ hasText: /clone|klon/i })
-                .first()
-              if (await cloneItem.isVisible().catch(() => false)) {
-                await cloneItem.click()
-                await p.waitForTimeout(500)
-              } else {
-                await p.keyboard.press('Escape')
-              }
-            }
+            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-row-action-clone').click()
+            const panel = p.getByTestId('detail-panel')
+            await expect(panel).toBeVisible()
+            await expect(panel.getByRole('button', { name: /clone|klonen|cloner/i }).last()).toBeVisible()
+            await expect(panel.getByRole('checkbox')).toHaveCount(3)
           },
           after: async (p) => {
-            await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await p
+              .getByTestId('detail-panel')
+              .getByRole('button', { name: /^(close|schließen|fermer)$/i })
+              .click()
+            await expect(p.getByTestId('detail-panel')).toBeHidden()
           },
         },
       ],

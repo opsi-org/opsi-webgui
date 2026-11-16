@@ -311,39 +311,31 @@ test.describe('Groups', () => {
       vrMask: ['[class*="timestamp"]'],
       elementShots: [
         {
-          name: 'opsi-webgui-groups-create-subgroup-dialog',
-          captureSelector: '[role="dialog"]',
+          name: 'opsi-webgui-groups-create-subgroup-panel',
+          captureTestId: 'group-detail-panel',
           before: async (p) => {
-            const createBtn = p
-              .locator(
-                'button:has-text("Create"), button:has-text("Erstellen"), button:has-text("Untergruppe"), [aria-label*="create" i], [aria-label*="neu" i]',
-              )
-              .first()
-            if (await createBtn.isVisible().catch(() => false)) {
-              await createBtn.click()
-              await p.waitForTimeout(500)
-            }
+            await groupRow(p, testHostGroupIds[0]!)
+              .getByRole('button', { name: /^(Add Subgroup|Untergruppe hinzufügen|Ajouter un sous-groupe)$/ })
+              .click()
+            await expect(p.getByTestId('group-create-form')).toBeVisible()
           },
           after: async (p) => {
-            await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await p.getByTestId('group-detail-panel').getByRole('button', { name: /^(Back|Zurück|Retour)$/ }).click()
+            await expect(p.getByTestId('group-create-form')).toBeHidden()
           },
         },
         {
-          name: 'opsi-webgui-groups-edit-group-dialog',
-          captureSelector: '[role="dialog"]',
+          name: 'opsi-webgui-groups-edit-group-panel',
+          captureTestId: 'group-detail-panel',
           before: async (p) => {
-            const editBtn = p
-              .locator('button:has-text("Edit"), button:has-text("Bearbeiten"), [aria-label*="edit" i], [aria-label*="bearbeit" i]')
-              .first()
-            if (await editBtn.isVisible().catch(() => false)) {
-              await editBtn.click()
-              await p.waitForTimeout(500)
-            }
+            await groupRow(p, testHostGroupIds[0]!)
+              .getByRole('button', { name: /^(Edit|Bearbeiten|Modifier)$/ })
+              .click()
+            await expect(p.getByTestId('group-edit-form')).toBeVisible()
           },
           after: async (p) => {
-            await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await p.getByTestId('group-detail-panel').getByRole('button', { name: /^(Back|Zurück|Retour)$/ }).click()
+            await expect(p.getByTestId('group-edit-form')).toBeHidden()
           },
         },
       ],
