@@ -122,6 +122,8 @@ test.describe('Groups', () => {
     await page.route('**/opsidata/depots/clients*', (route) => route.fulfill({ json: [candidate] }))
     await page.goto('/groups')
     const [firstLabel, secondLabel] = testHostGroupIds
+    await expect(page.getByRole('button', { name: firstLabel, exact: true })).toBeVisible({ timeout: 30000 })
+    await expect(page.getByRole('button', { name: secondLabel, exact: true })).toBeVisible({ timeout: 30000 })
     const rowOf = (label: string) =>
       page.locator('.group-tree-node > div:first-child').filter({ has: page.getByRole('button', { name: label, exact: true }) })
     const firstRow = rowOf(firstLabel!)

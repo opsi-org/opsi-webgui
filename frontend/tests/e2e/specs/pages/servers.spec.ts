@@ -159,12 +159,6 @@ test.describe('Servers', () => {
     const rowId = await page.locator('tr[id^="servers-row-"]').first().getAttribute('id')
     const id = rowId!.replace('servers-row-', '')
     const writes: unknown[] = []
-    await page
-      .locator(`tr[id="servers-row-${id}"]`)
-      .getByRole('button', { name: /configuration|konfiguration/i })
-      .click()
-    await expect(page).toHaveURL(/\/servers\?/)
-    await expect(page.getByTestId('detail-panel')).toBeVisible()
     await page.route('**/opsidata/servers?**', async (route) => {
       await route.fulfill({ json: [{ id, description: 'Original description' }] })
     })
@@ -173,12 +167,19 @@ test.describe('Servers', () => {
       writes.push(route.request().postDataJSON())
       await route.fulfill({ json: {} })
     })
-    await navigateServerPanel(page)
+    const serverResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith('/opsidata/servers') && url.searchParams.get('servers') === `[${id}]`
+    })
     await page
       .locator(`tr[id="servers-row-${id}"]`)
       .getByRole('button', { name: /configuration|konfiguration/i })
       .click()
+    const response = await serverResponse
+    expect(response.ok()).toBe(true)
+    await expect(page).toHaveURL(/\/servers\?/)
     const panel = page.getByTestId('detail-panel')
+    await expect(panel).toBeVisible()
     const description = panel.getByRole('textbox', { name: /description|beschreibung/i, exact: true })
     await expect(description).toHaveValue('Original description')
     await description.fill('Changed description')

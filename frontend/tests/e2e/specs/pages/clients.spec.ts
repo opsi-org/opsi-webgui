@@ -794,11 +794,11 @@ test.describe('Clients', () => {
         await firstRow.click()
         await p.waitForTimeout(800)
 
-        await p.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'networkidle' })
+        await p.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'domcontentloaded' })
 
         // Wait for products table to load in the detail panel
-        const panelTable = p.locator('[data-testid="detail-panel"] table tbody tr, main .split-panel table tbody tr').first()
-        await panelTable.waitFor({ state: 'visible', timeout: 12000 }).catch(() => undefined)
+        const panelTable = p.getByTestId('detail-panel').locator('tbody tr[id]').first()
+        await expect(panelTable).toBeVisible({ timeout: 30000 })
       },
       functional: async (p) => {
         const sidebar = p.getByRole('navigation').first()
@@ -883,11 +883,12 @@ test.describe('Clients', () => {
           name: 'opsi-webgui-table-settings-popup',
           captureSelector: '[role="dialog"][aria-label]',
           before: async (p) => {
-            await p.getByTestId('table-settings').hover()
+            await p.mouse.move(0, 0)
+            await p.getByTestId('table-settings').press('Enter')
             await expect(p.locator('[role="dialog"][aria-label]')).toBeVisible()
           },
           after: async (p) => {
-            await p.keyboard.press('Escape')
+            await p.getByTestId('table-settings').press('Escape')
             await expect(p.locator('[role="dialog"][aria-label]')).toBeHidden()
           },
         },
