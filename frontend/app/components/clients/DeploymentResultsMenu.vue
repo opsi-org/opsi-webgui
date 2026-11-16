@@ -41,7 +41,7 @@
         <div class="flex items-center justify-between gap-2 border-b border-(--color-border) p-3">
           <h2 class="m-0 text-sm font-semibold">{{ $t('common.results') }}</h2>
           <CoreAppButton
-            intent="destructive"
+            intent="dismiss"
             size="xs"
             :disabled="store.completedCount === 0"
             data-testid="results-clear-completed"
@@ -81,11 +81,11 @@
               </span>
             </CoreAppButton>
             <CoreAppButton
-              intent="destructive"
+              intent="dismiss"
               size="xs"
               icon="i-lucide-x"
               :disabled="deployment.status === 'running'"
-              :aria-label="$t('clients.deployment.remove')"
+              :aria-label="$t('common.close')"
               :title="deployment.status === 'running' ? $t('clients.deployment.running') : undefined"
               data-testid="deployment-summary-remove"
               @click="store.clear(deployment.id)"

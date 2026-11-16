@@ -94,7 +94,7 @@ async function closeQuickActionDialog(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog')
   if (await dialog.isVisible()) {
     await dialog
-      .getByRole('button', { name: /^(Close|Schließen|Fermer)$/, exact: true })
+      .getByRole('button', { name: /^(Close|Schließen|Fermer|Move to background|In den Hintergrund|Mettre en arrière-plan)$/, exact: true })
       .last()
       .click()
     await expect(dialog).toBeHidden()
@@ -274,7 +274,7 @@ test.describe('Quick Actions', () => {
     await expect(deployment.getByRole('region')).toHaveText('Deployment preview output')
     const closeDeployment = () =>
       deployment
-        .getByRole('button', { name: /^(Close|Schließen|Fermer)$/ })
+        .getByRole('button', { name: /^(Move to background|In den Hintergrund|Mettre en arrière-plan)$/ })
         .last()
         .click()
     await closeDeployment()
@@ -299,6 +299,7 @@ test.describe('Quick Actions', () => {
     await expect(deployment).toBeHidden()
     await page.getByRole('button', { name: /^(Reset|Zurücksetzen|Réinitialiser)$/ }).click()
     await openDeploymentResult(page)
+    await expect(page.getByTestId('deployment-remove')).toHaveAccessibleName(/^(Close|Schließen|Fermer)$/)
     await page.getByTestId('deployment-remove').click()
     await expect(page.getByTestId('results-toggle')).toBeHidden()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -347,6 +348,7 @@ test.describe('Quick Actions', () => {
 
     await page.getByTestId('results-toggle').click()
     await expect(page.getByTestId('deployment-summary')).toHaveCount(2)
+    await expect(page.getByTestId('deployment-summary-remove').first()).toHaveAccessibleName(/^(Close|Schließen|Fermer)$/)
     await page.getByTestId('deployment-summary-remove').first().click()
     await expect(page.getByTestId('deployment-summary')).toHaveCount(1)
     await expect(page.getByTestId('deployment-summary').first()).not.toContainText(/Failed|Fehlgeschlagen|Échec/)

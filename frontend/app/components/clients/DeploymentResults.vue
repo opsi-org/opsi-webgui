@@ -13,6 +13,8 @@
     v-model:open="store.open"
     :title="$t('clients.deployment.title')"
     :description="$t('clients.deployment.retention')"
+    :close="{ 'aria-label': $t('clients.deployment.background') }"
+    close-icon="i-lucide-minus"
     :dismissible="true"
     :ui="{ content: 'w-[94vw] max-w-4xl max-h-[84vh]', body: 'overflow-y-auto' }"
   >
@@ -43,15 +45,17 @@
     <template #footer>
       <div v-if="store.deployment" class="flex w-full justify-end gap-2">
         <CoreAppButton
-          intent="destructive"
+          intent="dismiss"
           :disabled="store.deployment.status === 'running'"
           :title="store.deployment.status === 'running' ? $t('clients.deployment.running') : undefined"
           data-testid="deployment-remove"
           @click="store.clear(store.deployment.id)"
         >
-          {{ $t('clients.deployment.remove') }}
+          {{ $t('common.close') }}
         </CoreAppButton>
-        <CoreAppButton intent="dismiss" @click="store.open = false">{{ $t('common.close') }}</CoreAppButton>
+        <CoreAppButton intent="dismiss" icon="i-lucide-minus" data-testid="deployment-background" @click="store.open = false">
+          {{ $t('clients.deployment.background') }}
+        </CoreAppButton>
       </div>
     </template>
   </CoreAppModal>

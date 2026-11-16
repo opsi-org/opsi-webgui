@@ -24,7 +24,7 @@
 
 Manage clients, deploy software, configure servers, inspect logs and perform administration tasks directly from your browser without installing additional software.
 
-The **Show results** icon in the topbar collects client-agent deployments made during the current page session and is only shown while entries exist. Deployment details open when a run starts and show its final output or error directly if left open. If those details are closed when the run finishes, a notification offers **Show result**. Open the topbar list for short summaries, then select an entry to review its details, even after navigating to another page. Closing the details does not cancel deployment, and opening an existing result does not start a new deployment. Completed entries can be removed individually or cleared together; running entries are retained until they finish. Results are kept only in memory and disappear on a full page reload or logout. Live deployment output is not available.
+The **Show results** icon in the topbar collects client-agent deployments made during the current page session and is only shown while entries exist. Deployment details open when a run starts and show its final output or error directly if left open. If those details are hidden when the run finishes, a notification offers **Show result**. Open the topbar list for short summaries, then select an entry to review its details, even after navigating to another page. **Move to background** hides the details without cancelling deployment or discarding its result; **Close** dismisses the selected result from the list. Opening an existing result does not start a new deployment. Completed entries can be closed individually or together with **Close completed**; running entries are retained until they finish. Results are kept only in memory and disappear on a full page reload or logout. Live deployment output is not available.
 
 ![OPSI-WebGUI clients overview](./screenshots/readme/opsi-webgui-clients.png)
 
@@ -189,3 +189,5 @@ If your language is missing or incomplete, contributions via Transifex are very 
 ## License
 
 [AGPL-3.0](LICENSE) Copyright (c) uib GmbH &lt;info@uib.de&gt;
+
+@john du hast das label kommentarlos entfernt. Heißt das, dass du reviewest oder was möchtest du damit sagen?
