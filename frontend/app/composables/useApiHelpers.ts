@@ -318,8 +318,8 @@ export function useApiHelpers() {
 
   const getHostAttributes = (hostId: string) => apiGet<Array<Record<string, unknown>>>(`/opsidata/hosts?hosts=${hostId}`)
 
-  const deployClientAgent = (agentData: { clients: string[]; username: string; password: string; type: 'windows' | 'linux' | 'mac' }) =>
-    apiPost<void>('/opsidata/clients/deploy', agentData)
+  const deployClientAgent = (agentData: { clients: string[]; username: string; password: string; type: 'windows' | 'linux' | 'macos' }) =>
+    apiPost<string>('/opsidata/clients/deploy', agentData)
 
   const addClientToGroups = (clientId: string, groupIds: string[]) => apiPost<void>(`/opsidata/clients/${clientId}/groups`, groupIds)
 

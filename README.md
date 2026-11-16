@@ -24,6 +24,8 @@
 
 Manage clients, deploy software, configure servers, inspect logs and perform administration tasks directly from your browser without installing additional software.
 
+The **Show results** icon in the topbar collects client-agent deployments made during the current page session and is only shown while entries exist. Deployment details open when a run starts and show its final output or error directly if left open. If those details are closed when the run finishes, a notification offers **Show result**. Open the topbar list for short summaries, then select an entry to review its details, even after navigating to another page. Closing the details does not cancel deployment, and opening an existing result does not start a new deployment. Completed entries can be removed individually or cleared together; running entries are retained until they finish. Results are kept only in memory and disappear on a full page reload or logout. Live deployment output is not available.
+
 ![OPSI-WebGUI clients overview](./screenshots/readme/opsi-webgui-clients.png)
 
 ## Install

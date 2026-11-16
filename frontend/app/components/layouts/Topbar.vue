@@ -34,6 +34,7 @@
       class="flex items-center gap-1.5 md:gap-2 px-1.5 py-1 rounded-lg [--color-primary:var(--ui-color-primary-100)] [--color-primary-soft-text:var(--ui-color-primary-50)] [--color-primary-soft-bg:rgb(255_255_255/0.12)]"
     >
       <CoreAppGlobalSearch />
+      <ClientsDeploymentResultsMenu />
 
       <div
         v-if="formattedTime && formattedTime !== '0:00' && isWarning"

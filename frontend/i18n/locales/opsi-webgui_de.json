@@ -121,6 +121,25 @@
       "warn": "Diese Aktion kann nicht rückgängig gemacht werden."
     },
     "deploy": "Client-Agent bereitstellen",
+    "deployment": {
+      "title": "Client-Agent-Bereitstellung",
+      "show": "Ergebnisse anzeigen",
+      "viewResult": "Ergebnis anzeigen",
+      "remove": "Ergebnis entfernen",
+      "clearCompleted": "Abgeschlossene entfernen",
+      "sessionOnly": "Deployment-Ergebnisse bleiben nur in dieser Browser-Sitzung erhalten, bis die Seite neu geladen wird oder du dich abmeldest.",
+      "status": {
+        "running": "Läuft",
+        "completed": "Abgeschlossen",
+        "failed": "Fehlgeschlagen"
+      },
+      "running": "Die Bereitstellung läuft. Ergebnisse sind nach dem Abschluss verfügbar.",
+      "completed": "Die Bereitstellungsanfrage ist abgeschlossen. Details stehen in der Ausgabe.",
+      "failed": "Die Bereitstellungsanfrage ist fehlgeschlagen.",
+      "output": "Ausgabe der Bereitstellung",
+      "noOutput": "Es wurde keine Ausgabe zurückgegeben.",
+      "retention": "Das Schließen dieses Dialogs stoppt die Bereitstellung nicht. Ergebnisse bleiben über das Ergebnis-Icon in der oberen Leiste bis zum Entfernen, dem Neuladen der Seite oder der Abmeldung verfügbar."
+    },
     "deployRequirements": "Voraussetzungen für die Bereitstellung des OPSI",
     "deployRequirementsLinkText": "Client-Agent für {platform}",
     "deployDesc": "Installiert den opsi-Client-Agent auf den ausgewählten Clients mit den unten angegebenen Zugangsdaten.",

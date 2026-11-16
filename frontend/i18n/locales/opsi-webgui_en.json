@@ -121,6 +121,25 @@
       "warn": "This action cannot be undone."
     },
     "deploy": "Deploy Client Agent",
+    "deployment": {
+      "title": "Client agent deployment",
+      "show": "Show results",
+      "viewResult": "Show result",
+      "remove": "Remove result",
+      "clearCompleted": "Clear completed",
+      "sessionOnly": "Deployment results are only kept in this browser session, until you reload the page or log out.",
+      "status": {
+        "running": "Running",
+        "completed": "Completed",
+        "failed": "Failed"
+      },
+      "running": "Deployment is running. Results will be available when it finishes.",
+      "completed": "Deployment request completed. Review the output for details.",
+      "failed": "Deployment request failed.",
+      "output": "Deployment output",
+      "noOutput": "No output was returned.",
+      "retention": "Closing this dialog does not stop deployment. Results remain available via the results icon in the topbar until you remove them, reload the page, or log out."
+    },
     "deployRequirements": "Deployment requirements for OPSI",
     "deployRequirementsLinkText": "client agent for {platform}",
     "deployDesc": "Install the opsi client agent on the selected clients using the credentials below.",

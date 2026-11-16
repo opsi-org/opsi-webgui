@@ -121,6 +121,25 @@
       "warn": "Cette action est irréversible."
     },
     "deploy": "Déployer l'agent client",
+    "deployment": {
+      "title": "Déploiement de l'agent client",
+      "show": "Afficher les résultats",
+      "viewResult": "Afficher le résultat",
+      "remove": "Supprimer le résultat",
+      "clearCompleted": "Effacer les résultats terminés",
+      "sessionOnly": "Les résultats des déploiements sont conservés uniquement dans cette session du navigateur, jusqu'au rechargement de la page ou à la déconnexion.",
+      "status": {
+        "running": "En cours",
+        "completed": "Terminé",
+        "failed": "Échec"
+      },
+      "running": "Le déploiement est en cours. Les résultats seront disponibles à la fin.",
+      "completed": "La requête de déploiement est terminée. Consultez la sortie pour plus de détails.",
+      "failed": "La requête de déploiement a échoué.",
+      "output": "Sortie du déploiement",
+      "noOutput": "Aucune sortie n'a été renvoyée.",
+      "retention": "Fermer cette fenêtre n'arrête pas le déploiement. Les résultats restent disponibles via l'icône des résultats dans la barre supérieure jusqu'à leur suppression, au rechargement de la page ou à la déconnexion."
+    },
     "deployRequirements": "Exigences de déploiement de l'OPSI",
     "deployRequirementsLinkText": "agent client pour {platform}",
     "deployDesc": "Installer l'agent client opsi sur les clients sélectionnés à l'aide des identifiants ci-dessous.",

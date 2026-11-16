@@ -72,10 +72,31 @@ async function openClientQuickActionDialog(page: Page, actionName: RegExp): Prom
   await expect(page.locator('[role="dialog"]').first()).toBeVisible({ timeout: 5000 })
 }
 
+async function submitPreviewDeployment(page: Page, keepOpen = false): Promise<void> {
+  await openClientQuickActionDialog(page, /deploy|agent/i)
+  const confirmation = page.getByRole('dialog').filter({ has: page.locator('input[type="password"]') })
+  await confirmation.getByRole('textbox').first().fill('preview-user')
+  await confirmation.locator('input[type="password"]').fill('preview-password')
+  await confirmation.getByRole('button', { name: /deploy|bereitstellen|déployer/i }).click()
+  await expect(confirmation).toBeHidden()
+  await expect(
+    page.getByRole('dialog', { name: /^(Client agent deployment|Client-Agent-Bereitstellung|Déploiement de l'agent client)$/ }),
+  ).toBeVisible()
+  if (!keepOpen) await closeQuickActionDialog(page)
+}
+
+async function openDeploymentResult(page: Page, index = 0): Promise<void> {
+  await page.getByTestId('results-toggle').click()
+  await page.getByTestId('deployment-summary').nth(index).click()
+}
+
 async function closeQuickActionDialog(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog')
   if (await dialog.isVisible()) {
-    await dialog.getByRole('button', { name: /^(Close|Schließen|Fermer)$/, exact: true }).click()
+    await dialog
+      .getByRole('button', { name: /^(Close|Schließen|Fermer)$/, exact: true })
+      .last()
+      .click()
     await expect(dialog).toBeHidden()
   }
 }
@@ -240,6 +261,192 @@ test.describe('Quick Panel - tabs', () => {
 })
 
 test.describe('Quick Actions', () => {
+  test('deployment results remain accessible without blocking navigation dialogs', async ({ page }) => {
+    await page.route('**/opsidata/clients/deploy', (route) => route.fulfill({ json: 'Deployment preview output' }))
+    await page.goto('/support')
+    await page.getByRole('link', { name: 'Clients', exact: true }).click()
+    await submitPreviewDeployment(page)
+    await openDeploymentResult(page)
+
+    const deployment = page.getByRole('dialog', {
+      name: /^(Client agent deployment|Client-Agent-Bereitstellung|Déploiement de l'agent client)$/,
+    })
+    await expect(deployment.getByRole('region')).toHaveText('Deployment preview output')
+    const closeDeployment = () =>
+      deployment
+        .getByRole('button', { name: /^(Close|Schließen|Fermer)$/ })
+        .last()
+        .click()
+    await closeDeployment()
+    await expect(deployment).toBeHidden()
+
+    await page.getByRole('button', { name: /^(New|Neu|Nouveau)$/ }).click()
+    await page
+      .getByPlaceholder(/hostname|hostnamen|nom d.hôte/i)
+      .first()
+      .fill('unsaved-dialog-preview')
+    await openDeploymentResult(page)
+    await expect(deployment).toBeVisible()
+
+    await page.evaluate(() => window.history.back())
+    const guard = page.getByRole('dialog', { name: /^(Unsaved Changes|Ungespeicherte Änderungen|Modifications non enregistrées)$/ })
+    await expect(guard).toBeVisible()
+    await guard.getByRole('button', { name: /Stay on Page|Auf Seite bleiben|Rester sur la page/i }).click()
+    await expect(guard).toBeHidden()
+    await expect(deployment.getByRole('region')).toHaveText('Deployment preview output')
+
+    await closeDeployment()
+    await expect(deployment).toBeHidden()
+    await page.getByRole('button', { name: /^(Reset|Zurücksetzen|Réinitialiser)$/ }).click()
+    await openDeploymentResult(page)
+    await page.getByTestId('deployment-remove').click()
+    await expect(page.getByTestId('results-toggle')).toBeHidden()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('[data-slot="overlay"]')).toHaveCount(0)
+
+    await page.keyboard.press('Control+,')
+    await expect(page.getByTestId('settings-dialog')).toBeVisible()
+    await page.getByTestId('settings-close').click()
+    await expect(page.getByTestId('settings-dialog')).toBeHidden()
+  })
+
+  test('deployment results collect summaries and reopen details without starting another deployment', async ({ page }) => {
+    let requests = 0
+    await page.route('**/opsidata/clients/deploy', (route) => {
+      requests++
+      return route.fulfill(
+        requests === 2 ? { status: 400, json: { message: 'Preview deployment failed' } } : { json: 'First deployment output' },
+      )
+    })
+    await page.goto('/clients')
+    await expect(page.getByTestId('results-toggle')).toBeHidden()
+
+    await submitPreviewDeployment(page)
+    await expect(page.getByTestId('results-toggle')).toHaveAccessibleName(/\(1\)$/)
+    await submitPreviewDeployment(page)
+    await expect(page.getByTestId('results-toggle')).toHaveAccessibleName(/\(2\)$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    const deployment = page.getByRole('dialog', {
+      name: /^(Client agent deployment|Client-Agent-Bereitstellung|Déploiement de l'agent client)$/,
+    })
+    await openDeploymentResult(page)
+    await expect(deployment).toContainText('Preview deployment failed')
+    await closeQuickActionDialog(page)
+    await openDeploymentResult(page, 1)
+    await expect(deployment.getByRole('region')).toHaveText('First deployment output')
+    await closeQuickActionDialog(page)
+    expect(requests).toBe(2)
+
+    await page.getByRole('link', { name: /^(Support|Unterstützung|Assistance)$/ }).click()
+    await expect(page.getByTestId('results-toggle')).toHaveAccessibleName(/\(2\)$/)
+    await openDeploymentResult(page, 1)
+    await expect(deployment.getByRole('region')).toHaveText('First deployment output')
+    await closeQuickActionDialog(page)
+    expect(requests).toBe(2)
+
+    await page.getByTestId('results-toggle').click()
+    await expect(page.getByTestId('deployment-summary')).toHaveCount(2)
+    await page.getByTestId('deployment-summary-remove').first().click()
+    await expect(page.getByTestId('deployment-summary')).toHaveCount(1)
+    await expect(page.getByTestId('deployment-summary').first()).not.toContainText(/Failed|Fehlgeschlagen|Échec/)
+
+    await page.reload()
+    await expect(page.getByTestId('deployment-summary')).toHaveCount(0)
+    await expect(page.getByTestId('results-toggle')).toBeHidden()
+    expect(requests).toBe(2)
+  })
+
+  test('deployment results keep running entries when completed results are cleared', async ({ page }) => {
+    let finish!: () => void
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    let requests = 0
+    await page.route('**/opsidata/clients/deploy', async (route) => {
+      requests++
+      if (requests === 2) await finished
+      await route.fulfill({ json: requests === 1 ? '' : 'Deployment output' })
+    })
+    try {
+      await page.goto('/clients')
+      await submitPreviewDeployment(page)
+      await expect(page.getByTestId('results-toggle')).toHaveAccessibleName(/\(1\)$/)
+      await submitPreviewDeployment(page)
+      await openDeploymentResult(page, 1)
+      await expect(page.getByRole('dialog')).toContainText(
+        /No output was returned|Es wurde keine Ausgabe zurückgegeben|Aucune sortie n'a été renvoyée/,
+      )
+      await closeQuickActionDialog(page)
+      await page.getByTestId('results-toggle').click()
+      await expect(page.getByTestId('deployment-summary')).toHaveCount(2)
+      await expect(page.getByTestId('deployment-summary-remove').first()).toBeDisabled()
+      await page.getByTestId('results-clear-completed').click()
+      await expect(page.getByTestId('deployment-summary')).toHaveCount(1)
+      await expect(page.getByTestId('results-clear-completed')).toBeDisabled()
+      await page.getByTestId('deployment-summary').click()
+      await expect(page.getByTestId('deployment-remove')).toBeDisabled()
+      await closeQuickActionDialog(page)
+
+      finish()
+      await openDeploymentResult(page)
+      await expect(page.getByRole('dialog').getByRole('region')).toHaveText('Deployment output')
+      await expect(page.getByTestId('deployment-remove')).toBeEnabled()
+      await closeQuickActionDialog(page)
+      await page.getByTestId('results-toggle').click()
+      await page.getByTestId('results-clear-completed').click()
+      await expect(page.getByTestId('deployment-summary')).toHaveCount(0)
+      await expect(page.getByTestId('results-toggle')).toBeHidden()
+      expect(requests).toBe(2)
+    } finally {
+      finish()
+    }
+  })
+
+  test('deployment results show output directly or notify when their details are closed', async ({ page }) => {
+    let finishFirst!: () => void
+    let finishSecond!: () => void
+    const first = new Promise<void>((resolve) => {
+      finishFirst = resolve
+    })
+    const second = new Promise<void>((resolve) => {
+      finishSecond = resolve
+    })
+    let requests = 0
+    await page.route('**/opsidata/clients/deploy', async (route) => {
+      requests++
+      if (requests === 1) {
+        await first
+        await route.fulfill({ json: 'Visible deployment output' })
+      } else {
+        await second
+        await route.fulfill({ status: 400, json: { message: 'Hidden deployment failed' } })
+      }
+    })
+    try {
+      await page.goto('/clients')
+      await submitPreviewDeployment(page, true)
+      finishFirst()
+      await expect(page.getByRole('dialog').getByRole('region')).toHaveText('Visible deployment output')
+      const notificationAction = page.getByRole('button', { name: /^(Show result|Ergebnis anzeigen|Afficher le résultat)$/ })
+      await expect(notificationAction).toHaveCount(0)
+      await closeQuickActionDialog(page)
+
+      await submitPreviewDeployment(page, true)
+      await closeQuickActionDialog(page)
+      finishSecond()
+      await expect(notificationAction).toBeVisible()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await notificationAction.click()
+      await expect(page.getByRole('dialog')).toContainText('Hidden deployment failed')
+      await expect(notificationAction).toBeHidden()
+      expect(requests).toBe(2)
+    } finally {
+      finishFirst()
+      finishSecond()
+    }
+  })
+
   test('client quick actions dropdown open', async ({ page }) => {
     test.setTimeout(process.env.CI_PIPELINE_SOURCE === 'schedule' ? 480_000 : 270_000)
     await runUITest(page, {
