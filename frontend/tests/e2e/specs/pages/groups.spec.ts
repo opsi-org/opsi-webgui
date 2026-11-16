@@ -320,7 +320,10 @@ test.describe('Groups', () => {
             await expect(p.getByTestId('group-create-form')).toBeVisible()
           },
           after: async (p) => {
-            await p.getByTestId('group-detail-panel').getByRole('button', { name: /^(Back|Zurück|Retour)$/ }).click()
+            await p
+              .getByTestId('group-detail-panel')
+              .getByRole('button', { name: /^(Back|Zurück|Retour)$/ })
+              .click()
             await expect(p.getByTestId('group-create-form')).toBeHidden()
           },
         },
@@ -334,7 +337,10 @@ test.describe('Groups', () => {
             await expect(p.getByTestId('group-edit-form')).toBeVisible()
           },
           after: async (p) => {
-            await p.getByTestId('group-detail-panel').getByRole('button', { name: /^(Back|Zurück|Retour)$/ }).click()
+            await p
+              .getByTestId('group-detail-panel')
+              .getByRole('button', { name: /^(Back|Zurück|Retour)$/ })
+              .click()
             await expect(p.getByTestId('group-edit-form')).toBeHidden()
           },
         },
