@@ -59,7 +59,7 @@ def test_unicode_values_preserve_nested_literals() -> None:
 		([], [""]),
 		(["first", "second"], ["first", "second"]),
 		("first;second", ["first", "second"]),
-		(r'first\"value;second', ['first"value', "second"]),
+		(r"first\"value;second", ['first"value', "second"]),
 		('["first", "second"]', ["first", "second"]),
 		(dumps([r"cn=computers\, dc=example\, dc=privat"]), [r"cn=computers\, dc=example\, dc=privat"]),
 		(dumps(['quote"value', "line\nbreak", r"C:\new\test", "caf\u00e9"]), ['quote"value', "line\nbreak", r"C:\new\test", "caf\u00e9"]),
