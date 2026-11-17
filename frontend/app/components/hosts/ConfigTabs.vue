@@ -70,6 +70,8 @@
           :discard-single-param="discardSingleParam"
           :icons="icons"
           :fmt-val="fmtVal"
+          :host-type="hostType"
+          :is-depot-value-different-from-default="isDepotValueDifferentFromDefault"
           :auto-open-all="!!paramSearch"
         />
       </CoreAppCard>
@@ -184,6 +186,8 @@
     possibleValues: unknown[]
     multiValue: boolean
     editable: boolean
+    differentFromDefault?: boolean
+    differentFromDepot?: boolean
     objects?: Record<string, unknown>
     value?: unknown
     newValue?: string
@@ -389,6 +393,10 @@
     if (Array.isArray(raw)) return raw.length > 0 ? String(raw[0]) : ''
     if (raw === null || raw === undefined) return ''
     return String(raw)
+  }
+
+  function isDepotValueDifferentFromDefault(p: Param): boolean {
+    return Boolean(p.differentFromDefault)
   }
 
   function currentValue(p: Param): unknown {

@@ -34,6 +34,7 @@
         :properties="editableProperties"
         :loading="loadingProps"
         :external-filter="filterQuery"
+        :depot-mode="selectionStore.selectedClients.length === 0"
         @update:property="setProperty"
         @discard:property="discardSingleProperty"
       />

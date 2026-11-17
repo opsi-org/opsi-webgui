@@ -62,7 +62,14 @@
             <div
               class="min-w-0 w-full md:w-2/5 flex items-center gap-1 group/paramrow px-1.5 py-0.5 rounded bg-(--color-surface-hover) md:bg-transparent md:px-0 md:py-0"
             >
-              <span class="text-xs font-medium md:font-normal text-(--color-text) truncate select-text min-w-0" :title="param.configId">
+              <span
+                class="text-xs font-medium md:font-normal text-(--color-text) truncate select-text min-w-0"
+                :title="param.configId"
+                :class="{
+                  italic: isDepotValueDifferentFromDefault(param),
+                }"
+                :style="{ fontWeight: hostType === 'client' && param.differentFromDepot ? 650 : undefined }"
+              >
                 {{ param.configId }}
               </span>
               <span
@@ -138,6 +145,8 @@
     possibleValues: unknown[]
     multiValue: boolean
     editable: boolean
+    differentFromDefault?: boolean
+    differentFromDepot?: boolean
     objects?: Record<string, unknown>
     value?: unknown
     newValue?: string
@@ -161,6 +170,8 @@
     discardSingleParam: (id: string) => void
     icons: ReturnType<typeof useIcons>
     fmtVal: (v: unknown) => string
+    hostType: 'client' | 'server'
+    isDepotValueDifferentFromDefault: (p: Param) => boolean
     autoOpenAll?: boolean
   }>()
 
@@ -175,6 +186,8 @@
     discardSingleParam: discardSingleParam.value,
     icons: icons.value,
     fmtVal: fmtVal.value,
+    hostType: props.hostType,
+    isDepotValueDifferentFromDefault: props.isDepotValueDifferentFromDefault,
   }))
 
   const PASSWORD_PATTERNS = /password|passwd|secret|\.key$|opsiHostKey|oneTimePassword/i

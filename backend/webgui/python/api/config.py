@@ -35,6 +35,7 @@ from ..utils import (
 	bool_value,
 	check_batch_combination,
 	check_opsiserver_write_permission,
+	get_depot_of_client,
 	mysql,
 	opsi_server_write_check,
 	read_only_check,
@@ -141,7 +142,12 @@ def get_client_config(
 	"""
 
 	backend = get_protected_backend()
-	config_states = backend.configState_getValues(object_ids=object_id).get(object_id, {})
+	host_states = backend.configState_getValues(object_ids=[object_id], with_defaults=False).get(object_id, {})
+	is_client = bool(backend.host_getObjects(id=object_id, type="OpsiClient"))
+	depot_id = get_depot_of_client(object_id) if is_client else object_id
+	depot_states = (
+		backend.configState_getValues(object_ids=[depot_id], with_defaults=False).get(depot_id, {}) if is_client else host_states
+	)
 	configs = backend.config_getObjects()
 
 	config_data: dict = {
@@ -161,21 +167,34 @@ def get_client_config(
 			id_prefix = "general"
 		tmp_config = config.to_hash()
 		tmp_config["objects"] = {}
+		client_values = host_states.get(config.id)
+		depot_values = depot_states.get(config.id)
+		default_values = config.defaultValues or []
+		effective_depot_values = depot_values if depot_values is not None else default_values
+		effective_client_values = client_values if client_values is not None else effective_depot_values
+
+		def normalized_values(values: list[Any]) -> list[Any]:
+			if config.getType() == "BoolConfig":
+				return [bool_value(values[0])] if values else [False]
+			return values
+
+		tmp_config["differentFromDefault"] = normalized_values(effective_depot_values) != normalized_values(default_values)
+		tmp_config["differentFromDepot"] = is_client and client_values is not None and normalized_values(client_values) != normalized_values(
+			effective_depot_values
+		)
 		if config.getType() == "BoolConfig":
-			config_values = config_states.get(config.id, {})
-			tmp_config["objects"][object_id] = bool_value(config_values[0] if config_values else False)
+			tmp_config["objects"][object_id] = bool_value(effective_client_values[0] if effective_client_values else False)
 		elif config.multiValue:
-			tmp_config["objects"][object_id] = config_states.get(config.id, {})
+			tmp_config["objects"][object_id] = effective_client_values
 		else:
-			config_values = config_states.get(config.id, {})
-			tmp_config["objects"][object_id] = config_values[0] if config_values else ""
+			tmp_config["objects"][object_id] = effective_client_values[0] if effective_client_values else ""
 		tmp_config["configId"] = config.id
 		if config.editable:
 			tmp_config["newValue"] = ""
 			tmp_config["newValues"] = []
 		config_data[id_prefix].append(tmp_config)
 
-	logger.debug(config_states)
+	logger.debug(host_states)
 	return RESTResponse(data=config_data)
 
 
