@@ -1170,16 +1170,7 @@ def get_product_properties(product: str, version: str) -> list:
 def get_product_product_property_state(object_id: str, product_id: str, property_id: str) -> str | None:
 	with mysql.session() as session:
 		query = (
-			select(
-				text(
-					"""
-			pps.objectId AS objectId,
-			pps.productId AS productId,
-			pps.propertyId AS propertyId,
-			pps.`values` AS `values`
-		"""
-				)
-			)
+			select(text("pps.`values` AS `values`"))
 			.select_from(text("PRODUCT_PROPERTY_STATE AS pps"))
 			.where(text("productId = :product_id AND objectId = :object_id AND propertyId = :property_id"))
 		)
@@ -1202,6 +1193,14 @@ class ProductProperty(BaseModel):  # pylint: disable=too-few-public-methods
 	clientIds: list[str] | None = Field(default=[], max_length=MAX_IDS_PER_REQUEST)
 	depotIds: list[str] | None = Field(default=[], max_length=MAX_IDS_PER_REQUEST)
 	properties: dict
+
+
+def _serialize_product_property_values(value: Any) -> str:
+	if isinstance(value, bool):
+		return f"[{value}]".lower()
+	if isinstance(value, list):
+		return json.dumps(value)
+	return json.dumps([str(value)], ensure_ascii=False)
 
 
 @api_router.post("/api/opsidata/products/{productId}/properties")
@@ -1260,12 +1259,8 @@ def save_poduct_property(  # pylint: disable=invalid-name, too-many-locals, too-
 						message=f"Failed to set Property: {property_id} for {productId} on {object_id}. Property does not exist.",
 						http_status=status.HTTP_400_BAD_REQUEST,
 					)
-				if isinstance(data.properties[property_id], bool):
-					pp_values = f"[{data.properties[property_id]}]".lower()
-				elif isinstance(data.properties[property_id], list):
-					pp_values = json.dumps(data.properties[property_id])
-				else:
-					pp_values = f'["{data.properties[property_id]}"]'
+				existing_values = get_product_product_property_state(object_id, productId, property_id)
+				pp_values = _serialize_product_property_values(data.properties[property_id])
 
 				values = {
 					"objectId": object_id,
@@ -1275,7 +1270,7 @@ def save_poduct_property(  # pylint: disable=invalid-name, too-many-locals, too-
 				}
 
 				try:
-					if get_product_product_property_state(object_id, productId, property_id):
+					if existing_values:
 						stmt = (
 							update(
 								table(

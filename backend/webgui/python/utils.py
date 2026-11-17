@@ -635,7 +635,7 @@ def unicode_value(value: str | list[str], delimiter: str = ";") -> list[str]:
 
 
 def unicode_config(value: str, multi_value: bool = False, delimiter: str = ";") -> str | list[str]:
-	"""Return a single configuration value or its list of values without altering invalid JSON literals."""
+	"""Return a single configuration value or its list of values."""
 	if multi_value:
 		return unicode_value(value, delimiter)
 	if value and isinstance(value, str):

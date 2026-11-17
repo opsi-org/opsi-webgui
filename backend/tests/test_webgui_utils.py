@@ -27,18 +27,20 @@ def request_with_user() -> SimpleNamespace:
 
 
 @pytest.mark.parametrize(
-	"value",
+	("value", "expected"),
 	[
-		r'["cn=computers\, dc=example\, dc=privat"]',
-		r'["cn=computers\, ou=first;second\, dc=example"]',
-		r'["cn=computers\, dc=example", "another value"]',
-		'["unterminated',
+		(r'["cn=computers\, dc=example\, dc=privat"]', [r'["cn=computers\, dc=example\, dc=privat"]']),
+		(r'["cn=computers\, ou=first;second\, dc=example"]', [r'["cn=computers\, ou=first;second\, dc=example"]']),
+		(r'["cn=computers\, dc=example", "another value"]', [r'["cn=computers\, dc=example", "another value"]']),
+		(r'["cn=computers\+ou=groups"]', [r'["cn=computers\+ou=groups"]']),
+		(r'["cn=computers\u12, dc=example"]', [r'["cn=computers\u12, dc=example"]']),
+		('["unterminated', ['["unterminated']),
 	],
 )
-def test_unicode_values_preserve_list_like_literals(value: str) -> None:
-	assert utils.unicode_value(value) == [value]
-	assert utils.unicode_config(value) == value
-	assert utils.unicode_config(value, multi_value=True) == [value]
+def test_unicode_values_preserve_invalid_json_as_a_literal(value: str, expected: list[str]) -> None:
+	assert utils.unicode_value(value) == expected
+	assert utils.unicode_config(value) == expected[0]
+	assert utils.unicode_config(value, multi_value=True) == expected
 
 
 def test_unicode_values_preserve_nested_literals() -> None:
@@ -84,6 +86,54 @@ def test_unicode_config_existing_formats(value: str, expected: str) -> None:
 def test_unicode_values_custom_delimiter() -> None:
 	assert utils.unicode_value("first|second", delimiter="|") == ["first", "second"]
 	assert utils.unicode_config("first|second", multi_value=True, delimiter="|") == ["first", "second"]
+
+
+def test_product_property_serialization_round_trips_legacy_values() -> None:
+	from json import loads
+
+	from webgui.python.api.products import _serialize_product_property_values
+
+	raw_value = r'["cn=computers\, dc=example\, dc=privat"]'
+	displayed_value = utils.unicode_value(raw_value)[0]
+	assert displayed_value == raw_value
+	serialized = _serialize_product_property_values(displayed_value)
+	assert loads(serialized) == [raw_value]
+	assert serialized != raw_value
+
+
+def test_product_property_serialization_keeps_normal_strings_json_safe() -> None:
+	from json import loads
+
+	from webgui.python.api.products import _serialize_product_property_values
+
+	value = r'cn=computers\, dc=example "group"'
+	serialized = _serialize_product_property_values(value)
+	assert loads(serialized) == [value]
+
+
+def test_get_product_property_state_returns_stored_values(monkeypatch: pytest.MonkeyPatch) -> None:
+	from webgui.python.api import products
+
+	class FakeResult:
+		def fetchone(self):
+			return ("stored-value",)
+
+	class FakeSession:
+		def execute(self, *_args, **_kwargs):
+			return FakeResult()
+
+		def __enter__(self):
+			return self
+
+		def __exit__(self, *_args):
+			return None
+
+	class FakeMySQL:
+		def session(self):
+			return FakeSession()
+
+	monkeypatch.setattr(products, "mysql", FakeMySQL())
+	assert products.get_product_product_property_state("client", "product", "property") == "stored-value"
 
 
 @pytest.mark.asyncio
