@@ -12,6 +12,7 @@
 import { defineStore } from 'pinia'
 import { useCookie } from 'nuxt/app'
 import { useMessageBusStore } from '~/stores/messageBusStore'
+import { useDeploymentStore } from '~/stores/deploymentStore'
 import { safeLocalStorage } from '~/utils/storage'
 
 const SESSION_EXPIRY_SEC = 60 * 30 // 30 minutes
@@ -71,6 +72,7 @@ export const useUserStore = defineStore('user', {
     },
     logout() {
       useMessageBusStore().disconnect()
+      useDeploymentStore().$reset()
       this.username = ''
       this.usernameUpdated = null
       this.sessionEndTime = ''

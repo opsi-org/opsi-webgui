@@ -45,6 +45,14 @@
     // has a name, so it must be copied before any property below can be set on it.
     const a = { ...(withAccessibleName(attrs) as Record<string, unknown>) }
     if (uiStore.isMobile) a.size = 'xs'
+    if (props.openOnHover && a.searchInput !== false) {
+      const searchInput = typeof a.searchInput === 'object' && a.searchInput !== null ? a.searchInput : {}
+      // The input can outlive the open state during its exit transition.
+      a.searchInput = {
+        ...searchInput,
+        autofocus: isOpen.value && !('autofocus' in searchInput && searchInput.autofocus === false),
+      }
+    }
     // Unlike USelect, USelectMenu has no default value-key: without one it emits the whole
     // { label, value } item instead of just its value. Every item list here is that shape,
     // so default it the same way USelect always did, unless a caller overrides it.
