@@ -126,8 +126,8 @@
       "show": "Show results",
       "viewResult": "Show result",
       "background": "Move to background",
-      "clearCompleted": "Close completed",
-      "sessionOnly": "Deployment results are only kept in this browser session, until you reload the page or log out.",
+      "clearCompleted": "Close errors",
+      "sessionOnly": "Running deployments and errors remain here until you reload or log out. Successful deployments are not saved in this list.",
       "status": {
         "running": "Running",
         "completed": "Completed",
@@ -135,10 +135,11 @@
       },
       "running": "Deployment is running. Results will be available when it finishes.",
       "completed": "Deployment request completed. Review the output for details.",
+      "completedToast": "Deployment request completed.",
       "failed": "Deployment request failed.",
       "output": "Deployment output",
       "noOutput": "No output was returned.",
-      "retention": "Move to background hides this dialog without stopping deployment and keeps the result accessible via the results icon. Close dismisses the result from this session. Reloading the page or logging out clears all results."
+      "retention": "Move to background hides this dialog without stopping deployment. Running deployments and errors remain accessible via the results icon. Successful results remain visible only while this dialog is open; otherwise a brief toast appears. Errors also trigger a notification. Close dismisses the result. Reloading or logging out clears all entries."
     },
     "deployRequirements": "Deployment requirements for OPSI",
     "deployRequirementsLinkText": "client agent for {platform}",

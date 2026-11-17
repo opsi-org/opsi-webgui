@@ -126,8 +126,8 @@
       "show": "Ergebnisse anzeigen",
       "viewResult": "Ergebnis anzeigen",
       "background": "In den Hintergrund",
-      "clearCompleted": "Abgeschlossene schließen",
-      "sessionOnly": "Deployment-Ergebnisse bleiben nur in dieser Browser-Sitzung erhalten, bis die Seite neu geladen wird oder du dich abmeldest.",
+      "clearCompleted": "Fehlermeldungen schließen",
+      "sessionOnly": "Laufende Bereitstellungen und Fehler stehen hier bis zum Neuladen oder Abmelden. Erfolgreiche Bereitstellungen werden nicht in dieser Liste gespeichert.",
       "status": {
         "running": "Läuft",
         "completed": "Abgeschlossen",
@@ -135,10 +135,11 @@
       },
       "running": "Die Bereitstellung läuft. Ergebnisse sind nach dem Abschluss verfügbar.",
       "completed": "Die Bereitstellungsanfrage ist abgeschlossen. Details stehen in der Ausgabe.",
+      "completedToast": "Bereitstellungsanfrage abgeschlossen.",
       "failed": "Die Bereitstellungsanfrage ist fehlgeschlagen.",
       "output": "Ausgabe der Bereitstellung",
       "noOutput": "Es wurde keine Ausgabe zurückgegeben.",
-      "retention": "In den Hintergrund blendet den Dialog aus, ohne die Bereitstellung abzubrechen. Das Ergebnis bleibt über das Ergebnis-Icon erreichbar. Schließen entfernt es aus dieser Sitzung. Neuladen oder Abmelden löscht alle Ergebnisse."
+      "retention": "In den Hintergrund blendet den Dialog aus, ohne die Bereitstellung abzubrechen. Laufende Bereitstellungen und Fehler bleiben über das Ergebnis-Icon erreichbar. Erfolgreiche Ergebnisse bleiben nur im geöffneten Dialog sichtbar; andernfalls erscheint ein kurzer Toast. Fehler erzeugen zusätzlich eine Benachrichtigung. Schließen entfernt das Ergebnis. Neuladen oder Abmelden löscht alle Einträge."
     },
     "deployRequirements": "Voraussetzungen für die Bereitstellung des OPSI",
     "deployRequirementsLinkText": "Client-Agent für {platform}",

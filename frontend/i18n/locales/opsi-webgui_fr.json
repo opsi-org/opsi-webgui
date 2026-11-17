@@ -126,8 +126,8 @@
       "show": "Afficher les résultats",
       "viewResult": "Afficher le résultat",
       "background": "Mettre en arrière-plan",
-      "clearCompleted": "Fermer les résultats terminés",
-      "sessionOnly": "Les résultats des déploiements sont conservés uniquement dans cette session du navigateur, jusqu'au rechargement de la page ou à la déconnexion.",
+      "clearCompleted": "Fermer les erreurs",
+      "sessionOnly": "Les déploiements en cours et les erreurs restent ici jusqu'au rechargement ou à la déconnexion. Les déploiements réussis ne sont pas conservés dans cette liste.",
       "status": {
         "running": "En cours",
         "completed": "Terminé",
@@ -135,10 +135,11 @@
       },
       "running": "Le déploiement est en cours. Les résultats seront disponibles à la fin.",
       "completed": "La requête de déploiement est terminée. Consultez la sortie pour plus de détails.",
+      "completedToast": "Requête de déploiement terminée.",
       "failed": "La requête de déploiement a échoué.",
       "output": "Sortie du déploiement",
       "noOutput": "Aucune sortie n'a été renvoyée.",
-      "retention": "Mettre en arrière-plan masque cette fenêtre sans arrêter le déploiement et conserve le résultat dans la liste des résultats. Fermer retire le résultat de cette session. Recharger la page ou se déconnecter efface tous les résultats."
+      "retention": "Mettre en arrière-plan masque cette fenêtre sans arrêter le déploiement. Les déploiements en cours et les erreurs restent accessibles via l'icône des résultats. Un résultat réussi reste visible uniquement dans la fenêtre ouverte ; sinon, un message temporaire apparaît. Les erreurs déclenchent aussi une notification. Fermer retire le résultat. Recharger la page ou se déconnecter efface toutes les entrées."
     },
     "deployRequirements": "Exigences de déploiement de l'OPSI",
     "deployRequirementsLinkText": "agent client pour {platform}",

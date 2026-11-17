@@ -9,7 +9,7 @@
 -->
 <template>
   <CoreAppPopover
-    v-if="store.deployments.length"
+    v-if="store.notificationDeployments.length"
     v-model:open="listOpen"
     :content="{ align: 'end', side: 'bottom', sideOffset: 8 }"
     :ui="{ content: 'z-50 w-96 max-w-[calc(100vw-1rem)] overflow-hidden' }"
@@ -18,7 +18,7 @@
       variant="ghost"
       color="neutral"
       class="relative h-8 w-8 justify-center p-1.5! text-white hover:bg-white/20 active:bg-white/20! focus:bg-transparent!"
-      :aria-label="`${$t('clients.deployment.show')} (${store.deployments.length})`"
+      :aria-label="`${$t('clients.deployment.show')} (${store.notificationDeployments.length})`"
       :aria-expanded="listOpen"
       data-testid="results-toggle"
     >
@@ -28,11 +28,11 @@
         :class="{ 'animate-spin motion-reduce:animate-none': store.running }"
       />
       <span
-        v-if="store.deployments.length"
+        v-if="store.notificationDeployments.length"
         class="absolute -end-1 -top-1 min-w-4 rounded-full bg-white px-1 text-[10px] leading-4 text-opsi-blue"
         aria-hidden="true"
       >
-        {{ store.deployments.length }}
+        {{ store.notificationDeployments.length }}
       </span>
     </CoreAppButton>
 
@@ -43,7 +43,7 @@
           <CoreAppButton
             intent="dismiss"
             size="xs"
-            :disabled="store.completedCount === 0"
+            :disabled="!store.notificationDeployments.some(({ status }) => status === 'failed')"
             data-testid="results-clear-completed"
             @click="store.clear()"
           >
@@ -51,8 +51,11 @@
           </CoreAppButton>
         </div>
 
-        <ul v-if="store.deployments.length" class="m-0 max-h-[60vh] list-none divide-y divide-(--color-border) overflow-y-auto p-0">
-          <li v-for="deployment in store.deployments" :key="deployment.id" class="flex items-start gap-1 p-1.5">
+        <ul
+          v-if="store.notificationDeployments.length"
+          class="m-0 max-h-[60vh] list-none divide-y divide-(--color-border) overflow-y-auto p-0"
+        >
+          <li v-for="deployment in store.notificationDeployments" :key="deployment.id" class="flex items-start gap-1 p-1.5">
             <CoreAppButton
               intent="inline"
               class="min-w-0 flex-1 justify-start! p-2! text-left"
@@ -125,15 +128,34 @@
   }
 
   watch(
-    () => store.deployments.map(({ id, status }) => ({ id, status })),
-    (current, previous) => {
-      if (current.length === 0) listOpen.value = false
+    () => ({
+      deployments: store.deployments.map(({ id, status }) => ({ id, status })),
+      open: store.open,
+      selectedId: store.selectedId,
+    }),
+    ({ deployments: current, open, selectedId }, { deployments: previous }) => {
+      if (store.notificationDeployments.length === 0) listOpen.value = false
       for (const deployment of previous) {
         if (!current.some(({ id }) => id === deployment.id)) removeNotification(deployment.id)
       }
       for (const deployment of current) {
         const wasRunning = previous.some(({ id, status }) => id === deployment.id && status === 'running')
-        if (deployment.status === 'running' || !wasRunning || (store.open && store.selectedId === deployment.id)) continue
+        if (deployment.status === 'completed') {
+          if (!open || selectedId !== deployment.id) {
+            if (wasRunning) {
+              toast.add({
+                title: $t('clients.deployment.title'),
+                description: $t('clients.deployment.completedToast'),
+                icon: 'i-lucide-circle-check',
+                color: 'success',
+                duration: 5000,
+              })
+            }
+            store.clear(deployment.id)
+          }
+          continue
+        }
+        if (deployment.status !== 'failed' || !wasRunning) continue
 
         const id = `deployment-result-${deployment.id}`
         notifications.add(id)
@@ -141,8 +163,8 @@
           id,
           title: $t('clients.deployment.title'),
           description: $t(`clients.deployment.${deployment.status}`),
-          icon: deployment.status === 'failed' ? 'i-lucide-circle-alert' : 'i-lucide-inbox',
-          color: deployment.status === 'failed' ? 'error' : 'info',
+          icon: 'i-lucide-circle-alert',
+          color: 'error',
           actions: [
             {
               label: $t('clients.deployment.viewResult'),

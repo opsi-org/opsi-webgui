@@ -99,6 +99,25 @@ describe('deployment results', () => {
     expect(store.deployment?.output).toBe('Finished')
   })
 
+  it('only includes running requests and failures in the notification list', async () => {
+    const store = useDeploymentStore()
+    request.mockResolvedValueOnce({ _data: 'Finished', headers: new Headers() })
+    await store.deploy(deploymentOptions())
+    expect(store.notificationDeployments).toEqual([])
+    expect(store.deployment?.output).toBe('Finished')
+
+    request.mockRejectedValueOnce(new Error('Deployment failed'))
+    await store.deploy(deploymentOptions())
+    const response = deferredResponse()
+    request.mockReturnValueOnce(response.promise)
+    const pending = store.deploy(deploymentOptions())
+    expect(store.notificationDeployments.map(({ status }) => status)).toEqual(['running', 'failed'])
+
+    response.complete('Finished')
+    await pending
+    expect(store.notificationDeployments.map(({ status }) => status)).toEqual(['failed'])
+  })
+
   it('retains errors returned after the dialog is closed', async () => {
     const response = deferredResponse()
     request.mockReturnValueOnce(response.promise)

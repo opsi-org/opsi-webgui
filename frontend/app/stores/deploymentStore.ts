@@ -31,6 +31,7 @@ export const useDeploymentStore = defineStore('deployment', {
   }),
   getters: {
     deployment: (state) => state.deployments.find((deployment) => deployment.id === state.selectedId) ?? null,
+    notificationDeployments: (state) => state.deployments.filter((deployment) => deployment.status !== 'completed'),
     running: (state) => state.deployments.some((deployment) => deployment.status === 'running'),
     completedCount: (state) => state.deployments.filter((deployment) => deployment.status !== 'running').length,
   },

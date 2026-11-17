@@ -20,13 +20,13 @@ export function useHoverOpen(options: UseHoverOpenOptions = {}) {
 
   const isOpen = ref(false)
   const triggerRef = ref<HTMLElement | null>(null)
-  let openTimer: ReturnType<typeof setTimeout> | null = null
+  const openTimer = shallowRef<ReturnType<typeof setTimeout> | null>(null)
   let closeTimer: ReturnType<typeof setTimeout> | null = null
 
   function clearTimers() {
-    if (openTimer) {
-      clearTimeout(openTimer)
-      openTimer = null
+    if (openTimer.value) {
+      clearTimeout(openTimer.value)
+      openTimer.value = null
     }
     if (closeTimer) {
       clearTimeout(closeTimer)
@@ -39,17 +39,18 @@ export function useHoverOpen(options: UseHoverOpenOptions = {}) {
       clearTimeout(closeTimer)
       closeTimer = null
     }
-    if (isOpen.value || openTimer) return
-    openTimer = setTimeout(() => {
-      openTimer = null
+    if (isOpen.value || openTimer.value) return
+    openTimer.value = setTimeout(() => {
       isOpen.value = true
+      openTimer.value = null
     }, openDelay)
   }
 
   function ownContentEl(): Element | null {
     if (import.meta.server) return null
     const contentId = triggerRef.value?.querySelector('[aria-controls]')?.getAttribute('aria-controls')
-    return contentId ? document.getElementById(contentId) : null
+    const content = contentId ? triggerRef.value?.ownerDocument.getElementById(contentId) : null
+    return content?.closest('[data-slot="content"]') ?? content ?? null
   }
 
   function isPointerOverOwnTriggerOrContent(): boolean {
@@ -59,9 +60,9 @@ export function useHoverOpen(options: UseHoverOpenOptions = {}) {
   }
 
   function scheduleClose() {
-    if (openTimer) {
-      clearTimeout(openTimer)
-      openTimer = null
+    if (openTimer.value) {
+      clearTimeout(openTimer.value)
+      openTimer.value = null
     }
     if (!isOpen.value || closeTimer) return
     const check = () => {
@@ -79,6 +80,29 @@ export function useHoverOpen(options: UseHoverOpenOptions = {}) {
     clearTimers()
     isOpen.value = false
   }
+
+  watch(
+    () => isOpen.value || openTimer.value !== null,
+    (open, _, onCleanup) => {
+      const ownerDocument = triggerRef.value?.ownerDocument
+      if (!open || !ownerDocument) return
+
+      const closeOutside = (event: Event) => {
+        const target = event.target
+        if (!(target instanceof Node) || triggerRef.value?.contains(target) || ownContentEl()?.contains(target)) return
+        closeNow()
+      }
+
+      // Release focus before another overlay opens, rather than waiting for the hover delay.
+      ownerDocument.addEventListener('pointerdown', closeOutside, true)
+      ownerDocument.addEventListener('focusin', closeOutside, true)
+      onCleanup(() => {
+        ownerDocument.removeEventListener('pointerdown', closeOutside, true)
+        ownerDocument.removeEventListener('focusin', closeOutside, true)
+      })
+    },
+    { flush: 'sync' },
+  )
 
   onUnmounted(clearTimers)
 

@@ -13,8 +13,8 @@
     v-model:open="store.open"
     :title="$t('clients.deployment.title')"
     :description="$t('clients.deployment.retention')"
-    :close="{ 'aria-label': $t('clients.deployment.background') }"
-    close-icon="i-lucide-minus"
+    :close="{ 'aria-label': $t(store.deployment?.status === 'completed' ? 'common.close' : 'clients.deployment.background') }"
+    :close-icon="store.deployment?.status === 'completed' ? 'i-lucide-x' : 'i-lucide-minus'"
     :dismissible="true"
     :ui="{ content: 'w-[94vw] max-w-4xl max-h-[84vh]', body: 'overflow-y-auto' }"
   >
@@ -53,7 +53,13 @@
         >
           {{ $t('common.close') }}
         </CoreAppButton>
-        <CoreAppButton intent="dismiss" icon="i-lucide-minus" data-testid="deployment-background" @click="store.open = false">
+        <CoreAppButton
+          v-if="store.deployment.status !== 'completed'"
+          intent="dismiss"
+          icon="i-lucide-minus"
+          data-testid="deployment-background"
+          @click="store.open = false"
+        >
           {{ $t('clients.deployment.background') }}
         </CoreAppButton>
       </div>
