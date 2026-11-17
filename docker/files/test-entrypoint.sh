@@ -38,7 +38,11 @@ if [ -d "$OPSICONFD_DIR" ]; then
             echo "[test-entrypoint] Clearing broken/empty .venv contents (mount point can't be removed)..."
             find .venv -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
         fi
-        uv sync --frozen || uv sync || echo "[test-entrypoint] WARN: uv sync failed"
+        if [ "${OPSI_TEST_NO_DEV:-0}" = "1" ]; then
+            uv sync --frozen --no-dev || uv sync --no-dev || echo "[test-entrypoint] WARN: uv sync failed"
+        else
+            uv sync --frozen || uv sync || echo "[test-entrypoint] WARN: uv sync failed"
+        fi
         rm -f "$OPSICONFD_DIR/static"
         ln -sf "$OPSICONFD_DIR/opsiconfd_data/static" "$OPSICONFD_DIR/static" 2>/dev/null || true
     )

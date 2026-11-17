@@ -124,8 +124,11 @@ export async function setLocale(page: Page, target: Locale): Promise<void> {
   await closeSettings()
 }
 
-export async function waitForLoaded(page: Page, timeout = 10000): Promise<void> {
-  if (/\/login(?:\?|$|\/)/.test(page.url())) return
+export async function waitForLoaded(page: Page, timeout = 30000): Promise<void> {
+  if (/\/login(?:\?|$|\/)/.test(page.url())) {
+    await expect(page.getByTestId('theme-toggle'), 'The login controls must finish rendering').toBeVisible({ timeout })
+    return
+  }
 
   const content = page.locator('main, #main-content, [data-testid="main-content"]').first()
   const errorPage = page.getByRole('heading', { name: /^Internal Server Error$/i })

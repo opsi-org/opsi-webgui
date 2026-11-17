@@ -79,7 +79,10 @@ test.describe('Admin', () => {
         docName: 'opsi-webgui-admin-diagnostics-system-info',
         functional: async (p) => {
           await expect(p.locator('main')).toBeVisible()
-          await expect(p.locator('.tree-node > [role="button"]').first()).toHaveAttribute('aria-expanded', /^(true|false)$/)
+          await expect(p.getByTestId('page-refresh-button'), 'System diagnostics must finish loading').toBeEnabled({ timeout: 30000 })
+          await expect(p.locator('.tree-node > [role="button"]').first()).toHaveAttribute('aria-expanded', /^(true|false)$/, {
+            timeout: 30000,
+          })
           // System info table / key-value pairs should be present
           const rows = p.locator('[class*="system"], [class*="info"], table tr, [role="row"], dt, dd')
           await rows.first().waitFor({ state: 'visible', timeout: 10000 })
@@ -156,10 +159,7 @@ test.describe('Admin', () => {
       elementShots: [
         {
           name: 'opsi-webgui-admin-maintenance-app-state',
-          captureSelector: 'main .opsi-card, main [class*="card"]',
-          before: async (p) => {
-            await p.waitForTimeout(500)
-          },
+          captureTestId: 'admin-maintenance-app-state',
         },
       ],
     })

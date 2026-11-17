@@ -404,6 +404,7 @@
   import type { GroupTreeNodeData } from '~/types'
   import { useSelectionStore } from '~/stores/selectionStore'
   import { useUiStore } from '~/stores/uiStore'
+  import { useDeploymentStore, type DeploymentType } from '~/stores/deploymentStore'
 
   const { canCreateClients, isReadOnly } = useUserPermissions()
 
@@ -413,10 +414,10 @@
 
   const icons = useIcons()
   const { t: $t } = useI18n()
-  const { createClient, deployClientAgent, getServers, getClientIds, getServersProducts, addClientToGroups, setClientProductActions } =
-    useApiHelpers()
+  const { createClient, getServers, getClientIds, getServersProducts, addClientToGroups, setClientProductActions } = useApiHelpers()
   const { clientGroupsTree, fetchClientGroups, fetchGroupChildrenLazy } = useCachedData()
   const selectionStore = useSelectionStore()
+  const deploymentStore = useDeploymentStore()
 
   const loading = ref(false)
   const loadingDepots = ref(false)
@@ -435,7 +436,7 @@
     macAddress: '',
     notes: '',
     agentSetup: false,
-    agentType: 'windows' as 'windows' | 'linux' | 'mac',
+    agentType: 'windows' as DeploymentType,
     agentUsername: '',
     agentPassword: '',
     netbootProduct: '',
@@ -478,7 +479,7 @@
   const osTypes = [
     { value: 'windows' as const, label: 'Windows', icon: icons.windows },
     { value: 'linux' as const, label: 'Linux', icon: icons.linux },
-    { value: 'mac' as const, label: 'macOS', icon: icons.apple },
+    { value: 'macos' as const, label: 'macOS', icon: icons.apple },
   ]
 
   const depotOptions = computed(() =>
@@ -722,12 +723,15 @@
       }
 
       if (form.agentSetup && form.agentUsername && form.agentPassword) {
-        await deployClientAgent({
+        const deployment = deploymentStore.deploy({
           clients: [hostId],
           username: form.agentUsername,
           password: form.agentPassword,
           type: form.agentType,
         })
+        form.agentUsername = ''
+        form.agentPassword = ''
+        await deployment
       }
 
       if (form.netbootProduct) {

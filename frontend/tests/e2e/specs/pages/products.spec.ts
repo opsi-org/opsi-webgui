@@ -90,12 +90,10 @@ test.describe('Products', () => {
 
         // Open the first row detail panel and verify that properties + dependencies load.
         const firstRow = p.locator('tr[id^="products-localboot-row-"]').first()
-        if (await firstRow.isVisible().catch(() => false)) {
-          await firstRow.click()
-          await p.waitForTimeout(800)
-        }
+        await firstRow.getByRole('button', { name: /^(Configuration|Konfiguration)$/ }).click()
 
-        const detailPanel = p.locator('aside, [class*="detail"], [class*="panel"]').first()
+        const detailPanel = p.getByTestId('detail-panel')
+        await expect(detailPanel).toBeVisible()
         if (await detailPanel.isVisible().catch(() => false)) {
           const propsTab = p
             .getByRole('tab')
@@ -116,93 +114,72 @@ test.describe('Products', () => {
           if (await depTab.isVisible().catch(() => false)) {
             await depTab.click()
             await p.waitForTimeout(600)
-            const depContent = detailPanel.getByText(/required|status|aktion|type/i).first()
+            const depContent = detailPanel
+              .locator('.form-row:visible')
+              .or(detailPanel.getByText(/^(No data available|Keine Daten verfügbar|Aucune donnée disponible)$/))
+              .first()
             await expect(depContent).toBeVisible({ timeout: 10000 })
           }
         }
 
         // Action-request dropdown/menu (non-destructive: open only).
-        const actionSel = p
-          .locator(
-            'table tbody tr:first-child select, ' +
-              'table tbody tr:first-child [class*="action-request"] button, ' +
-              'table tbody tr:first-child [class*="action"] button',
-          )
-          .first()
-        if (await actionSel.isVisible().catch(() => false)) {
-          await actionSel.click()
-          await p.waitForTimeout(400)
-          // Close dropdown before a11y inspection runs to avoid focus trap
-          await p.keyboard.press('Escape')
-          await p.waitForTimeout(200)
-        }
+        await firstRow.getByTestId('product-action-request').hover()
+        await expect(p.getByRole('listbox')).toBeVisible()
+        await p.keyboard.press('Escape')
+        await expect(p.getByRole('listbox')).toBeHidden()
       },
       vrMask: ['[class*="timestamp"]', '[class*="time"]', '[class*="version"]'],
       elementShots: [
         {
           name: 'opsi-webgui-products-action-request-button',
-          captureSelector:
-            'table tbody tr:first-child [class*="action-request"] button, table tbody tr:first-child [class*="action"] button, table tbody tr:first-child select',
+          captureTestId: 'product-action-request',
         },
         {
           name: 'opsi-webgui-products-action-request-dropdown',
-          captureSelector: '[role="listbox"], [role="menu"], [class*="dropdown"]',
+          captureSelector: '[role="listbox"]',
           before: async (p) => {
-            const actionSel = p
-              .locator(
-                'table tbody tr:first-child select, ' +
-                  'table tbody tr:first-child [class*="action-request"] button, ' +
-                  'table tbody tr:first-child [class*="action"] button',
-              )
-              .first()
-            if (await actionSel.isVisible().catch(() => false)) {
-              await actionSel.click()
-              await p.waitForTimeout(400)
-            }
+            await p.locator('tr[id^="products-localboot-row-"]').first().getByTestId('product-action-request').hover()
+            await expect(p.getByRole('listbox')).toBeVisible()
           },
           after: async (p) => {
             await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await expect(p.getByRole('listbox')).toBeHidden()
           },
         },
         {
           name: 'opsi-webgui-products-properties-table',
           captureTestId: 'detail-panel',
           before: async (p) => {
-            const firstRow = p.locator('table tbody tr').first()
-            if (await firstRow.isVisible().catch(() => false)) {
-              await firstRow.click()
-              await p.waitForTimeout(700)
-            }
+            await p
+              .locator('tr[id^="products-localboot-row-"]')
+              .first()
+              .getByRole('button', { name: /^(Configuration|Konfiguration)$/ })
+              .click()
             const propsTab = p
               .getByTestId('detail-panel')
               .getByRole('tab')
-              .filter({ hasText: /propert|eigenschaft/i })
+              .filter({ hasText: /propert|eigenschaft|propriétés/i })
               .first()
-            if (await propsTab.isVisible().catch(() => false)) {
-              await propsTab.click()
-              await p.waitForTimeout(500)
-            }
+            await propsTab.click()
+            await expect(propsTab).toHaveAttribute('aria-selected', 'true')
           },
         },
         {
           name: 'opsi-webgui-products-dependencies-table',
           captureTestId: 'detail-panel',
           before: async (p) => {
-            const firstRow = p.locator('table tbody tr').first()
-            if (await firstRow.isVisible().catch(() => false)) {
-              await firstRow.click()
-              await p.waitForTimeout(700)
-            }
+            await p
+              .locator('tr[id^="products-localboot-row-"]')
+              .first()
+              .getByRole('button', { name: /^(Configuration|Konfiguration)$/ })
+              .click()
             const depTab = p
               .getByTestId('detail-panel')
               .getByRole('tab')
-              .filter({ hasText: /depend|abhängig/i })
+              .filter({ hasText: /depend|abhängig|dépend/i })
               .first()
-            if (await depTab.isVisible().catch(() => false)) {
-              await depTab.click()
-              await p.waitForTimeout(500)
-            }
+            await depTab.click()
+            await expect(depTab).toHaveAttribute('aria-selected', 'true')
           },
         },
       ],

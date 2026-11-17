@@ -208,6 +208,7 @@
               :placeholder="$t('auth.enterPassword')"
               size="sm"
               class="w-full"
+              @keydown.enter.prevent="executeAction"
             />
           </div>
         </div>
@@ -292,6 +293,7 @@
   const attrs = useAttrs()
   import { useSelectionStore } from '~/stores/selectionStore'
   import { useUiStore } from '~/stores/uiStore'
+  import { useDeploymentStore, type DeploymentType } from '~/stores/deploymentStore'
 
   const props = defineProps<{
     clientIds: string[]
@@ -308,17 +310,10 @@
   const icons = useIcons()
   const closeIcon: string = icons.x
   const { t: $t } = useI18n()
-  const {
-    triggerOnDemand,
-    triggerTimerEvent,
-    sendNotification,
-    rebootClients,
-    shutdownClients,
-    deployClientAgent,
-    deleteClient,
-    renameClient,
-  } = useApiHelpers()
+  const { triggerOnDemand, triggerTimerEvent, sendNotification, rebootClients, shutdownClients, deleteClient, renameClient } =
+    useApiHelpers()
   const selectionStore = useSelectionStore()
+  const deploymentStore = useDeploymentStore()
   const { isReadOnly, canCreateClients } = useUserPermissions()
   const { locale } = useI18n()
 
@@ -334,7 +329,11 @@
   const currentAction = ref<string>('')
   const loading = ref(false)
   const notifyText = ref('')
-  const deployOptions = ref({ username: '', password: '', type: 'windows' })
+  const deployOptions = ref<{ username: string; password: string; type: DeploymentType }>({
+    username: '',
+    password: '',
+    type: 'windows',
+  })
   const actionResults = ref<Record<string, { success: boolean; message?: string }>>({})
   const statusMessage = ref<{ type: 'success' | 'error' | 'warning'; message: string } | null>(null)
   const resultFilter = ref<'all' | 'failed' | 'succeeded' | 'info'>('failed')
@@ -347,7 +346,7 @@
     { value: 'windows', label: 'Windows', icon: icons.windows },
     { value: 'linux', label: 'Linux', icon: icons.linux },
     { value: 'macos', label: 'macOS', icon: icons.apple },
-  ]
+  ] as const
 
   // Map each action to its translation key (reuses existing keys where possible).
   const actionLabelKeys: Record<string, string> = {
@@ -550,15 +549,18 @@
         }
 
         case 'deployClientAgent': {
-          const res = await deployClientAgent({
-            clients: props.clientIds,
+          const clientIds = [...props.clientIds]
+          const options = {
+            clients: clientIds,
             username: deployOptions.value.username,
             password: deployOptions.value.password,
-            type: deployOptions.value.type as 'windows' | 'linux' | 'mac',
-          })
-          if (res.error) throw res.error
-          result = res.data || {}
-          break
+            type: deployOptions.value.type,
+          }
+          confirmOpen.value = false
+          deployOptions.value = { username: '', password: '', type: 'windows' }
+          const success = await deploymentStore.deploy(options)
+          emit('action-complete', 'deployClientAgent', success)
+          return
         }
 
         case 'rename': {

@@ -28,6 +28,11 @@ When viewing products for multiple clients, differing client-specific values are
 Clients without a ProductOnClient entry are included in this comparison with empty values (for example, no action request and no modification time).
 Mixed modification-time, action-progress and last-action tooltips list the values for each client, using `-` for empty values.
 The optional action-sequence column shows OPSI's calculated execution order (starting at 0), with `-` for unscheduled actions and a per-client tooltip for mixed values. Sequences are calculated across the complete client plan, independently of table filters and pagination, when the column is displayed or used for sorting (`includeActionSequence=true` in the products API).
+In the client-agent deployment dialog, pressing **Enter** in the password field starts deployment with the same validation as the deployment button.
+
+Hover-opened action menus close immediately when you click or move keyboard focus outside them, so they do not block result dialogs or notification actions.
+
+The **Show results** icon in the topbar lists running client-agent deployments and failures from the current page session; it is hidden when neither exists. Deployment details open when a run starts. If left open, a successful request displays its output without a toast and remains visible until closed, but is not saved in the topbar list. If the details are hidden at completion, success only shows a toast that disappears automatically after five seconds. Failures remain in the topbar list and trigger a notification with **Show result**. **Move to background** hides running or failed details without cancelling deployment; **Close** dismisses the result. Opening an existing entry does not start another deployment. Errors can be closed individually or together with **Close errors**, while running entries are retained until they finish. Results are kept only in memory and disappear on a full page reload or logout. Live deployment output is not available.
 
 ![OPSI-WebGUI clients overview](./screenshots/readme/opsi-webgui-clients.png)
 
@@ -140,6 +145,18 @@ pnpm exec vitest run tests/unit/performance/
 scripts/dev-e2e.sh
 ```
 
+The dev container loads its port settings from `docker/.env`. Use the wrapper
+instead of invoking Playwright directly: it selects the opsiconfd addon URL from
+`OPSICONFD_PORT` (default `4447`). A direct Playwright run defaults to port
+`3000`, which may not match the dev container. Use `--live` only when the Nuxt
+dev server is running; it targets `ADDON_DEV_PORT` (default `3000`).
+
+Run the full browser/locale/theme matrix with:
+
+```bash
+E2E_PIPELINE_SOURCE=schedule scripts/dev-e2e.sh
+```
+
 Update visual baselines:
 
 ```bash
@@ -192,3 +209,5 @@ If your language is missing or incomplete, contributions via Transifex are very 
 ## License
 
 [AGPL-3.0](LICENSE) Copyright (c) uib GmbH &lt;info@uib.de&gt;
+
+@john du hast das label kommentarlos entfernt. Heißt das, dass du reviewest oder was möchtest du damit sagen?
