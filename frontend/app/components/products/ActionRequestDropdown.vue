@@ -56,6 +56,7 @@
     <template v-else-if="!disabled">
       <CoreAppSelectMenu
         v-model="selectedRequest"
+        data-testid="product-action-request"
         :items="requestItems"
         size="xs"
         class="min-w-24"

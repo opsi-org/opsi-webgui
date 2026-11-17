@@ -337,7 +337,7 @@
                   class="px-[0.4rem] py-0.5 text-left text-[0.6875rem] font-medium tracking-wide text-(--color-text-muted) whitespace-nowrap"
                   :class="[
                     col.headerClass,
-                    { 'cursor-pointer hover:bg-(--color-surface-hover)': col.sortable },
+                    { 'cursor-pointer hover:bg-(--color-surface-hover) hover:text-(--color-text)': col.sortable },
                     col.stickyRight ? 'sticky z-40 bg-(--color-surface) shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.1)]' : '',
                   ]"
                   :style="{
