@@ -38,6 +38,7 @@ services:
       OPSICONFD_MAX_SESSIONS_PER_IP: "10000"
       OPSICONFD_MAX_AUTH_FAILURES: "10000"
       OPSICONFD_CLIENT_BLOCK_TIME: "1"
+      OPSI_TEST_NO_DEV: "${OPSI_TEST_NO_DEV:-0}"
       OPSI_BACKUP_URL: ${OPSI_BACKUP_URL:-https://binaryindex.uib.gmbh/development/opsi-backups/opsi.acme.corp_4.3.json}
     healthcheck:
       test:

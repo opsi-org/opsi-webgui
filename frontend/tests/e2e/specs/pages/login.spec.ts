@@ -88,7 +88,7 @@ test.describe('Login', () => {
 
   test('login button contrast - enabled state', async ({ page }) => {
     // Login page doesn't use stored auth
-    await page.goto('/login', { waitUntil: 'networkidle', timeout: 30000 })
+    await page.goto('/login', { waitUntil: 'domcontentloaded', timeout: 30000 })
     const passwordInput = page.locator('input[type="password"]')
     await passwordInput.waitFor({ state: 'visible', timeout: 15000 })
     const usernameInput = page.locator('input:not([type="password"]):visible').first()
@@ -96,7 +96,7 @@ test.describe('Login', () => {
     // Fill credentials so the submit button becomes enabled
     await usernameInput.fill('test')
     await passwordInput.fill('test')
-    await page.waitForTimeout(300)
+    await expect(page.locator('button[type="submit"]')).toBeEnabled()
 
     // Now run the contrast check on the enabled button
     const { checkContrast } = await import('../../utils/contrast')
@@ -104,7 +104,7 @@ test.describe('Login', () => {
   })
 
   test('auth journey: invalid login, valid login, logout, redirect', async ({ page }) => {
-    await page.goto('/login', { waitUntil: 'networkidle', timeout: 30000 })
+    await page.goto('/login', { waitUntil: 'domcontentloaded', timeout: 30000 })
 
     const passwordInput = page.locator('input[type="password"]')
     await passwordInput.waitFor({ state: 'visible', timeout: 15000 })
