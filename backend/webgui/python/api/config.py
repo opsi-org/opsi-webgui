@@ -145,9 +145,7 @@ def get_client_config(
 	host_states = backend.configState_getValues(object_ids=[object_id], with_defaults=False).get(object_id, {})
 	is_client = bool(backend.host_getObjects(id=object_id, type="OpsiClient"))
 	depot_id = get_depot_of_client(object_id) if is_client else object_id
-	depot_states = (
-		backend.configState_getValues(object_ids=[depot_id], with_defaults=False).get(depot_id, {}) if is_client else host_states
-	)
+	depot_states = backend.configState_getValues(object_ids=[depot_id], with_defaults=False).get(depot_id, {}) if is_client else host_states
 	configs = backend.config_getObjects()
 
 	config_data: dict = {
@@ -179,8 +177,8 @@ def get_client_config(
 			return values
 
 		tmp_config["differentFromDefault"] = normalized_values(effective_depot_values) != normalized_values(default_values)
-		tmp_config["differentFromDepot"] = is_client and client_values is not None and normalized_values(client_values) != normalized_values(
-			effective_depot_values
+		tmp_config["differentFromDepot"] = (
+			is_client and client_values is not None and normalized_values(client_values) != normalized_values(effective_depot_values)
 		)
 		if config.getType() == "BoolConfig":
 			tmp_config["objects"][object_id] = bool_value(effective_client_values[0] if effective_client_values else False)
