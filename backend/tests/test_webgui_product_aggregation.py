@@ -16,7 +16,6 @@ from typing import Any
 import pytest
 from fastapi import Request
 from sqlalchemy import create_engine, text
-
 from webgui.python.api import products as products_api
 
 
