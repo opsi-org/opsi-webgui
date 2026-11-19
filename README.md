@@ -80,7 +80,7 @@ The project uses a unified test approach covering:
 
 ### Unified E2E Testing (Playwright)
 
-All UI tests use the shared runner: `frontend/tests/e2e/runner/runUITest.ts`.
+The shared UI test runner is `frontend/tests/e2e/runner/runUITest.ts`.
 The runner executes tests in Docker with a real `opsiconfd` backend and test data.
 
 For each page it validates:
@@ -134,6 +134,22 @@ pnpm exec vitest run tests/unit/performance/
 ```bash
 scripts/dev-e2e.sh
 ```
+
+The product-property round-trip tests use a real browser, WebGUI API, and OPSI RPC.
+They create temporary products and clients and remove them after each test; use
+an isolated test backend with an account allowed to create and delete these objects.
+For a local Nuxt development server:
+
+```bash
+cd frontend
+BASE_URL=http://localhost:3000/addons/webgui/app pnpm exec playwright test \
+  --config tests/playwright.config.ts tests/e2e/specs/pages/product-property-roundtrip.spec.ts --project chromium
+```
+
+Set `TEST_USER`, `TEST_PASSWORD`, and, if the OPSI service is not on the same host
+and default port, `OPSICONFD_URL`. These tests check persisted values via OPSI RPC;
+they do not mock the WebGUI API. OPSI sorts product-property state value lists
+when saving, so the order of multiple values is not preserved.
 
 Update visual baselines:
 

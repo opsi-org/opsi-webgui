@@ -8,7 +8,6 @@
 
 """Product-related API routes for the OPSI-WebGUI addon."""
 
-import json
 from functools import lru_cache
 from typing import Any
 
@@ -34,7 +33,7 @@ from pydantic import BaseModel, Field  # pylint: disable=no-name-in-module
 from sqlalchemy import alias, and_, column, or_, select, text  # type: ignore[import]
 from sqlalchemy.dialects.mysql import insert  # type: ignore[import]
 from sqlalchemy.exc import IntegrityError  # type: ignore[import]
-from sqlalchemy.sql.expression import table, update  # type: ignore[import]
+from sqlalchemy.sql.expression import table  # type: ignore[import]
 
 from ..const import MAX_IDS_PER_REQUEST
 from ..logger import get_logger
@@ -1195,14 +1194,6 @@ class ProductProperty(BaseModel):  # pylint: disable=too-few-public-methods
 	properties: dict
 
 
-def _serialize_product_property_values(value: Any) -> str:
-	if isinstance(value, bool):
-		return f"[{value}]".lower()
-	if isinstance(value, list):
-		return json.dumps(value)
-	return json.dumps([str(value)], ensure_ascii=False)
-
-
 @api_router.post("/api/opsidata/products/{productId}/properties")
 @rest_api
 @read_only_check
@@ -1237,75 +1228,47 @@ def save_poduct_property(  # pylint: disable=invalid-name, too-many-locals, too-
 	check_batch_combination(objects, data.properties, "object/property combinations")
 
 	depot_by_object = get_depots_of_clients(objects)
-	with mysql.session() as session:
-		for object_id in objects:
-			if object_id not in result_data:
-				result_data[object_id] = {}
+	states: list[dict[str, Any]] = []
+	for object_id in objects:
+		result_data[object_id] = {}
+		depot_id = depot_by_object[object_id]
 
-			depot_id = depot_by_object[object_id]
+		if depot_id not in depot_product_version:
+			depot_product_version[depot_id] = {}
+			depot_product_version[depot_id][productId] = depot_get_product_version(depot_id, productId)
 
-			if depot_id not in depot_product_version:
-				depot_product_version[depot_id] = {}
-				depot_product_version[depot_id][productId] = depot_get_product_version(depot_id, productId)
+		version = depot_product_version[depot_id][productId]
+		available_properties = get_product_properties(productId, version)
 
-			version = depot_product_version[depot_id][productId]
+		for property_id, value in data.properties.items():
+			if property_id not in available_properties:
+				logger.error("Property %s does not exist on %s.", property_id, depot_id)
+				raise OpsiApiException(
+					message=f"Failed to set Property: {property_id} for {productId} on {object_id}. Property does not exist.",
+					http_status=status.HTTP_400_BAD_REQUEST,
+				)
+			if isinstance(value, list) and value == [None]:
+				raise OpsiApiException(
+					message=f"Failed to set Property: {property_id} for {productId} on {object_id}. Null is not a valid property value.",
+					http_status=status.HTTP_400_BAD_REQUEST,
+				)
+			values = value if isinstance(value, list) else [value if isinstance(value, bool) else str(value)]
+			state = {"objectId": object_id, "productId": productId, "propertyId": property_id, "values": values}
+			states.append(state)
+			result_data[object_id][property_id] = {**state, "values": value}
 
-			available_properties = get_product_properties(productId, version)
-
-			for property_id in data.properties:
-				if property_id not in available_properties:
-					logger.error("Propertiy %s does not exist on %s.", property_id, depot_id)
-					raise OpsiApiException(
-						message=f"Failed to set Property: {property_id} for {productId} on {object_id}. Property does not exist.",
-						http_status=status.HTTP_400_BAD_REQUEST,
-					)
-				existing_values = get_product_product_property_state(object_id, productId, property_id)
-				pp_values = _serialize_product_property_values(data.properties[property_id])
-
-				values = {
-					"objectId": object_id,
-					"productId": productId,
-					"propertyId": property_id,
-					"values": pp_values,
-				}
-
-				try:
-					if existing_values:
-						stmt = (
-							update(
-								table(
-									"PRODUCT_PROPERTY_STATE",
-									*[column(name) for name in values],
-								)  # pylint: disable=consider-iterating-dictionary
-							)
-							.where(text(f"productId = '{productId}' AND objectId = '{object_id}' AND propertyId = '{property_id}'"))
-							.values(**values)
-						)
-						session.execute(stmt, values)
-					else:
-						stmt = (
-							insert(
-								table(
-									"PRODUCT_PROPERTY_STATE",
-									*[column(name) for name in values],
-								)  # pylint: disable=consider-iterating-dictionary
-							)
-							.values(**values)
-							.on_duplicate_key_update(**values)
-						)
-						session.execute(stmt)
-					values["values"] = data.properties[property_id]
-					result_data[object_id][property_id] = values
-				except Exception as err:  # pylint: disable=broad-except
-					if isinstance(err, OpsiApiException):
-						raise err
-					logger.error("Could not save product property state: %s", err)
-					session.rollback()
-					raise OpsiApiException(
-						message=f"Failed to set Property: {property_id} for {productId} on {object_id}.",
-						http_status=status.HTTP_400_BAD_REQUEST,
-						error=err,
-					) from err
+	try:
+		if states:
+			backend.productPropertyState_createObjects(states)
+	except Exception as err:  # pylint: disable=broad-except
+		if isinstance(err, OpsiApiException):
+			raise
+		logger.error("Could not save product property states for %s: %s", productId, err)
+		raise OpsiApiException(
+			message=f"Failed to set properties for {productId}.",
+			http_status=status.HTTP_400_BAD_REQUEST,
+			error=err,
+		) from err
 
 	return RESTResponse(http_status=status.HTTP_200_OK, data=result_data)
 

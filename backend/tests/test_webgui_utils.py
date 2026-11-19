@@ -8,8 +8,10 @@
 
 """Unit tests for the OPSI-WebGUI backend utilities."""
 
+from inspect import unwrap
 from json import dumps, loads
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from webgui.python import utils
@@ -89,26 +91,70 @@ def test_unicode_values_custom_delimiter() -> None:
 
 
 def test_product_property_serialization_round_trips_legacy_values() -> None:
-	from json import loads
-
-	from webgui.python.api.products import _serialize_product_property_values
-
 	raw_value = r'["cn=computers\, dc=example\, dc=privat"]'
 	displayed_value = utils.unicode_value(raw_value)[0]
 	assert displayed_value == raw_value
-	serialized = _serialize_product_property_values(displayed_value)
+	serialized = dumps([displayed_value])
 	assert loads(serialized) == [raw_value]
+	assert utils.unicode_value(serialized) == [raw_value]
 	assert serialized != raw_value
 
 
 def test_product_property_serialization_keeps_normal_strings_json_safe() -> None:
-	from json import loads
-
-	from webgui.python.api.products import _serialize_product_property_values
-
 	value = r'cn=computers\, dc=example "group"'
-	serialized = _serialize_product_property_values(value)
+	serialized = dumps([value])
 	assert loads(serialized) == [value]
+	assert utils.unicode_value(serialized) == [value]
+
+
+def test_save_product_properties_uses_backend_with_unserialized_values(monkeypatch: pytest.MonkeyPatch) -> None:
+	from webgui.python.api import products
+
+	create_states = Mock()
+	monkeypatch.setattr(products, "backend", SimpleNamespace(productPropertyState_createObjects=create_states))
+	monkeypatch.setattr(products, "get_depots_of_clients", lambda objects: dict.fromkeys(objects, "depot"))
+	monkeypatch.setattr(products, "depot_get_product_version", Mock(return_value="1.0-1"))
+	monkeypatch.setattr(products, "get_product_properties", Mock(return_value=["single", "multi", "empty", "boolean"]))
+	value = r'["cn=computers\, dc=example\, dc=privat"]'
+	submitted = {"single": value, "multi": [value, "other"], "empty": [], "boolean": False}
+	data = products.ProductProperty(clientIds=["client-a", "client-b"], properties=submitted)
+
+	response = unwrap(products.save_poduct_property)(request=None, productId="product", data=data)
+
+	expected = [
+		{
+			"objectId": client,
+			"productId": "product",
+			"propertyId": property_id,
+			"values": prop_value if isinstance(prop_value, list) else [prop_value],
+		}
+		for client in data.clientIds
+		for property_id, prop_value in submitted.items()
+	]
+	create_states.assert_called_once_with(expected)
+	assert response.content == {
+		client: {
+			property_id: {"objectId": client, "productId": "product", "propertyId": property_id, "values": prop_value}
+			for property_id, prop_value in submitted.items()
+		}
+		for client in data.clientIds
+	}
+
+
+@pytest.mark.parametrize("properties", [{"valid": "value", "unknown": "value"}, {"valid": [None]}])
+def test_invalid_product_property_does_not_write(monkeypatch: pytest.MonkeyPatch, properties: dict) -> None:
+	from webgui.python.api import products
+
+	create_states = Mock()
+	monkeypatch.setattr(products, "backend", SimpleNamespace(productPropertyState_createObjects=create_states))
+	monkeypatch.setattr(products, "get_depots_of_clients", lambda objects: dict.fromkeys(objects, "depot"))
+	monkeypatch.setattr(products, "depot_get_product_version", Mock(return_value="1.0-1"))
+	monkeypatch.setattr(products, "get_product_properties", Mock(return_value=["valid"]))
+	data = products.ProductProperty(clientIds=["client"], properties=properties)
+
+	with pytest.raises(products.OpsiApiException):
+		unwrap(products.save_poduct_property)(request=None, productId="product", data=data)
+	create_states.assert_not_called()
 
 
 def test_get_product_property_state_returns_stored_values(monkeypatch: pytest.MonkeyPatch) -> None:
