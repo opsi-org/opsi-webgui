@@ -346,6 +346,7 @@ test.describe('Clients', () => {
       const panel = page.getByTestId('detail-panel')
       await expect(panel).toBeVisible()
       await expect(panel).toContainText(clientId)
+      await expect(panel.getByRole('status', { name: /loading|wird geladen|chargement/i })).toBeHidden()
       await expect(page).toHaveURL(new RegExp(`filter=${filter}`))
       expect(tableRequests).toHaveLength(1)
       const lookup = new URL(tableRequests[0])
@@ -375,7 +376,7 @@ test.describe('Clients', () => {
         await expect(page).toHaveURL(/configType=attributes/)
       }
       const tableFilter = page
-        .locator('main')
+        .locator('main .data-table')
         .getByRole('textbox', { name: /filter|filtern|filtrer/i })
         .first()
       await tableFilter.fill(`${filter}-updated`)
@@ -435,6 +436,41 @@ test.describe('Clients', () => {
         await page.goBack()
         await expect(panel).toContainText(selectedClientId)
       }
+    })
+
+    test(`clients ${panelType} filter changes preserve a pending deep-link lookup`, async ({ page }) => {
+      const [clientId] = await seedClientSelection(page)
+      expect(clientId).toBeTruthy()
+      const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
+      let lookupRequests = 0
+      let releaseLookup: (() => void) | null = null
+      const lookupReleased = new Promise<void>((resolve) => {
+        releaseLookup = resolve
+      })
+      await page.route('**/opsidata/clients?**', async (route) => {
+        const filter = new URL(route.request().url()).searchParams.get('filterQuery')
+        if (filter !== JSON.stringify({ id: [clientId] })) return route.continue()
+        lookupRequests++
+        const response = await route.fetch()
+        await lookupReleased
+        await route.fulfill({ response })
+      })
+      await navigateClientPanel(page, clientId, panelType)
+      const panel = page.getByTestId('detail-panel')
+      const loading = panel.getByRole('status', { name: /loading|wird geladen|chargement/i })
+      await expect(loading).toBeVisible()
+      await expect.poll(() => lookupRequests).toBe(1)
+      const filter = `${panelType}-pending-no-matching-client`
+      await page
+        .locator('main .data-table')
+        .getByRole('textbox', { name: /filter|filtern|filtrer/i })
+        .fill(filter)
+      await expect(page).toHaveURL(new RegExp(`filter=${filter}(?:&|$)`))
+      releaseLookup!()
+      await expect(loading).toBeHidden({ timeout: 30000 })
+      await expect(panel).toContainText(clientId)
+      expect(lookupRequests).toBe(1)
+      expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
     })
 
     test(`clients ${panelType} deep link to a missing client leaves table state intact`, async ({ page }) => {
