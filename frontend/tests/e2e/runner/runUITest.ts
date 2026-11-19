@@ -14,7 +14,7 @@
  * For a given page/component it runs in a single call:
  *   1. Functional check  (baseline only: de + light + desktop)
  *   2. Visual regression (DE + light + desktop viewport ONLY, strict baseline)
- *   3. Minimal screenshots (documentation + exactly two marketing shots)
+ *   3. Nightly screenshots (documentation + exactly two marketing shots)
  *   4. Accessibility scan (axe-core WCAG 2.1 AA, desktop viewport only)
  *   5. Accessibility inspector (keyboard/focus/name/heading/landmark checks that
  *      axe misses, runs once per page on the strict baseline variant)
@@ -23,12 +23,9 @@
  *   7. Screen-reader audit (accessibility tree + document title, baseline variant)
  *
  * Modes:
- *   smoke (default)   :    DE + light + desktop (1552×920) + Chromium
- *                          -> 1 navigation per spec
- *   Nightly (schedule):    EN+DE × light+dark + Chromium+Firefox
- *                          -> 2 navigations per spec (de, en) plus marketing captures if needed
- *                          Theme switch reuses the same page load (no re-navigate).
- *                          Mobile viewport skipped for a11y (covered by desktop).
+ *   Chromium smoke: DE + light + desktop (1552×920), 1 navigation per spec
+ *   Firefox nightly: EN+DE × light+dark, 2 navigations per spec plus marketing captures
+ *                    Theme switch reuses the page; mobile is skipped for a11y.
  */
 
 import { expect } from '@playwright/test'
@@ -286,8 +283,8 @@ async function runA11yChecks(
  *
  * Execution plan (minimises navigations):
  *
- *  Smoke  (default): 1 navigation  - de+light+desktop, full suite
- *  Nightly (schedule):
+ *  Chromium smoke: 1 navigation - de+light+desktop, full suite
+ *  Firefox nightly:
  *    nav 1  de+light   -> full suite (VR + a11y + inspector + colorblind + SR)
  *               dark   -> a11y + contrast (in-place theme switch, no re-nav)
  *    nav 2  en+light   -> a11y + contrast + doc screenshot
@@ -300,7 +297,7 @@ async function runA11yChecks(
  */
 export async function runUITest(page: Page, config: UITestConfig): Promise<void> {
   const browserName = page.context().browser()?.browserType().name()
-  const shouldCaptureDocs = isNightly && browserName === 'chromium'
+  const shouldCaptureDocs = isNightly && browserName === 'firefox'
 
   //  Phase 1: Baseline - de + light + desktop
   await navigateTo(page, config, 'de', 'light')
@@ -404,7 +401,7 @@ export async function runUITest(page: Page, config: UITestConfig): Promise<void>
     await switchTheme(page, 'light')
 
     // Phase 5 (nightly): marketing viewport (only if spec has marketingName)
-    if (browserName === 'chromium' && config.marketingName && ALLOWED_MARKETING_SHOTS.has(config.marketingName)) {
+    if (browserName === 'firefox' && config.marketingName && ALLOWED_MARKETING_SHOTS.has(config.marketingName)) {
       for (const locale of ['de', 'en'] as Locale[]) {
         await applyLocaleCookie(page, locale)
         await page.setViewportSize(viewports['marketing'])

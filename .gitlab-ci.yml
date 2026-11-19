@@ -291,10 +291,12 @@ validate:backend:
     reports:
       junit: frontend/test-results/junit.xml
 
-# Smoke e2e (DE / light / desktop / Chromium) against a real opsiconfd.
-validate:e2e:smoke:
+# Chromium E2E smoke (DE / light / desktop) against a real opsiconfd.
+validate:e2e:chromium:
   extends: .e2e-test
   needs: [setup:spa, validate:backend]
+  variables:
+    E2E_BROWSER: chromium
   artifacts:
     expire_in: 7 days
     paths:
@@ -303,8 +305,8 @@ validate:e2e:smoke:
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
 
-# Full e2e matrix: nightly schedule + tags (all locales/themes/viewports/browsers).
-validate:e2e:full:
+# Firefox E2E matrix: nightly schedule (all locales/themes/viewports).
+validate:e2e:firefox:
   extends: .e2e-test
   needs:
     - job: setup:spa
@@ -313,6 +315,7 @@ validate:e2e:full:
   variables:
     COMPOSE_PROJECT_NAME: webgui-e2e-$CI_JOB_ID
     E2E_PIPELINE_SOURCE: schedule
+    E2E_BROWSER: firefox
   artifacts:
     expire_in: 30 days
     paths:

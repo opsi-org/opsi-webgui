@@ -109,14 +109,13 @@ The generated screenshots are used for:
 
 ### Test Matrix
 
-|          | Smoke (merge requests) | Full Matrix (nightly/releases) |
-| -------- | ---------------------- | ------------------------------ |
-| Browser  | Chromium               | Chromium + Firefox             |
-| Locale   | DE                     | DE + EN                        |
-| Theme    | Light                  | Light + Dark                   |
-| Viewport | Desktop                | Desktop + Mobile               |
+|          | Chromium (merge requests) | Firefox (nightly) |
+| -------- | ------------------------- | ----------------- |
+| Locale   | DE                        | DE + EN           |
+| Theme    | Light                     | Light + Dark      |
+| Viewport | Desktop                   | Desktop + Mobile  |
 
-The full matrix also generates documentation and marketing screenshots, available for download from the CI pipeline artifacts.
+The Firefox nightly matrix also generates documentation and marketing screenshots, available for download from the CI pipeline artifacts.
 
 ### Running Tests Locally
 
@@ -147,10 +146,10 @@ instead of invoking Playwright directly: it selects the opsiconfd addon URL from
 `3000`, which may not match the dev container. Use `--live` only when the Nuxt
 dev server is running; it targets `ADDON_DEV_PORT` (default `3000`).
 
-Run the full browser/locale/theme matrix with:
+Run the Firefox locale/theme matrix locally with:
 
 ```bash
-E2E_PIPELINE_SOURCE=schedule scripts/dev-e2e.sh
+E2E_BROWSER=firefox E2E_PIPELINE_SOURCE=schedule scripts/dev-e2e.sh
 ```
 
 Update visual baselines:
