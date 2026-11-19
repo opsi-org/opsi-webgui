@@ -46,6 +46,7 @@
         variant="soft"
         size="sm"
         :title="String($t('config.create'))"
+        data-testid="servers-create-configuration"
         @click="showCreateConfigModal = true"
       >
         <span class="hidden sm:inline">{{ $t('config.create') }}</span>

@@ -24,6 +24,12 @@
 
 Manage clients, deploy software, configure servers, inspect logs and perform administration tasks directly from your browser without installing additional software.
 
+In the client-agent deployment dialog, pressing **Enter** in the password field starts deployment with the same validation as the deployment button.
+
+Hover-opened action menus close immediately when you click or move keyboard focus outside them, so they do not block result dialogs or notification actions.
+
+The **Show results** icon in the topbar lists running client-agent deployments and failures from the current page session; it is hidden when neither exists. Deployment details open when a run starts. If left open, a successful request displays its output without a toast and remains visible until closed, but is not saved in the topbar list. If the details are hidden at completion, success only shows a toast that disappears automatically after five seconds. Failures remain in the topbar list and trigger a notification with **Show result**. **Move to background** hides running or failed details without cancelling deployment; **Close** dismisses the result. Opening an existing entry does not start another deployment. Errors can be closed individually or together with **Close errors**, while running entries are retained until they finish. Results are kept only in memory and disappear on a full page reload or logout. Live deployment output is not available.
+
 ![OPSI-WebGUI clients overview](./screenshots/readme/opsi-webgui-clients.png)
 
 ## Install
@@ -135,15 +141,19 @@ pnpm exec vitest run tests/unit/performance/
 scripts/dev-e2e.sh
 ```
 
+The dev container loads its port settings from `docker/.env`. Use the wrapper
+instead of invoking Playwright directly: it selects the opsiconfd addon URL from
+`OPSICONFD_PORT` (default `4447`). A direct Playwright run defaults to port
+`3000`, which may not match the dev container. Use `--live` only when the Nuxt
+dev server is running; it targets `ADDON_DEV_PORT` (default `3000`).
+
 The product-property round-trip tests use a real browser, WebGUI API, and OPSI RPC.
 They create temporary products and clients and remove them after each test; use
 an isolated test backend with an account allowed to create and delete these objects.
-For a local Nuxt development server:
+Run these tests from the repository root:
 
 ```bash
-cd frontend
-BASE_URL=http://localhost:3000/addons/webgui/app pnpm exec playwright test \
-  --config tests/playwright.config.ts tests/e2e/specs/pages/product-property-roundtrip.spec.ts --project chromium
+scripts/dev-e2e.sh tests/e2e/specs/pages/product-property-roundtrip.spec.ts --project chromium
 ```
 
 Set `TEST_USER`, `TEST_PASSWORD`, and, if the OPSI service is not on the same host
@@ -153,6 +163,12 @@ when saving, so the order of multiple values is not preserved.
 The WebGUI reads property definitions as individual database values, without
 splitting them at commas or semicolons. An explicitly empty value list (`[]`)
 overrides inherited values; it is not the same as `[""]` or a missing state.
+
+Run the full browser/locale/theme matrix with:
+
+```bash
+E2E_PIPELINE_SOURCE=schedule scripts/dev-e2e.sh
+```
 
 Update visual baselines:
 
@@ -206,3 +222,5 @@ If your language is missing or incomplete, contributions via Transifex are very 
 ## License
 
 [AGPL-3.0](LICENSE) Copyright (c) uib GmbH &lt;info@uib.de&gt;
+
+@john du hast das label kommentarlos entfernt. Heißt das, dass du reviewest oder was möchtest du damit sagen?
