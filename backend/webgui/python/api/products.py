@@ -525,8 +525,8 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 						GROUP_CONCAT(poc.clientId SEPARATOR ',') AS selectedClients,
 						GROUP_CONCAT(IFNULL(poc.installationStatus, 'not_installed') SEPARATOR ',') AS installationStatusDetails,
 						GROUP_CONCAT(IFNULL(poc.actionRequest, 'none') SEPARATOR ',') AS actionRequestDetails,
-						JSON_ARRAYAGG(IFNULL(poc.actionProgress, '')) AS actionProgressDetails,
-						JSON_ARRAYAGG(IFNULL(poc.lastAction, 'none')) AS lastActionDetails,
+						GROUP_CONCAT(HEX(IFNULL(poc.actionProgress, '')) SEPARATOR ',') AS actionProgressDetails,
+						GROUP_CONCAT(HEX(IFNULL(poc.lastAction, 'none')) SEPARATOR ',') AS lastActionDetails,
 						GROUP_CONCAT(IFNULL(poc.actionResult, 'none') SEPARATOR ',') AS actionResultDetails,
 						GROUP_CONCAT(IFNULL(DATE_FORMAT(poc.modificationTime, '%Y-%m-%dT%TZ'), '') SEPARATOR ',') AS modificationTimeDetails,
 						GROUP_CONCAT(CONCAT(poc.productVersion, '-', poc.packageVersion) SEPARATOR ',') AS clientVersions,
@@ -604,7 +604,8 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 
 				for value in ("actionProgressDetails", "lastActionDetails"):
 					if value in product:
-						product[value] = json.loads(product[value])
+						# Hex preserves delimiters and empty values without requiring SQL JSON functions.
+						product[value] = [bytes.fromhex(item).decode("utf-8") for item in product[value].split(",")]
 
 				for value in [
 					"selectedDepots",
