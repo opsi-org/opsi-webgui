@@ -9,17 +9,23 @@
       "opsi.test.local"
     ],
     "selectedClients": [
-      "pytest-client-1.domain.local"
+      "pytest-client-1.domain.local",
+      "pytest-client-4.domain.local"
     ],
     "installationStatusErrorLevel": 2,
     "installationStatus": "not_installed",
-    "actionRequest": "setup",
+    "actionRequest": "mixed",
+    "actionRequestDetails": [
+      "setup",
+      "none"
+    ],
     "actionProgress": "",
     "actionResultErrorLevel": 2,
     "actionResult": "none",
     "lastAction": "none",
     "clientVersions": [
-      "1.0-1"
+      "1.0-1",
+      ""
     ],
     "client_version_outdated": false,
     "actions": [
