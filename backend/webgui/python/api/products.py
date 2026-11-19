@@ -866,6 +866,12 @@ class Property(BaseModel):  # pylint: disable=too-few-public-methods
 	newValues: list[str] | None = [""]
 
 
+def _read_product_property_state_values(value: str | None, is_boolean: bool) -> list[str] | list[bool]:
+	if value == "[]":
+		return []
+	return [bool_value(value or "")] if is_boolean else unicode_value(value or "")
+
+
 @api_router.get("/api/opsidata/products/{productId}/properties", response_model=dict[str, Property])
 @rest_api
 def product_properties(  # pylint: disable=too-many-locals, too-many-branches, too-many-statements, redefined-builtin, invalid-name
@@ -912,15 +918,14 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 				select(
 					text(
 						"""
-				pp.productId,
 				pp.propertyId,
+				pp.productVersion,
+				pp.packageVersion,
 				CONCAT(pp.productVersion,'-',pp.packageVersion) AS version,
 				pp.type,
 				pp.description AS description,
 				pp.multiValue as multiValue,
 				pp.editable AS editable,
-				GROUP_CONCAT(ppv.value SEPARATOR ';') AS `values`,
-				(SELECT GROUP_CONCAT(`value` SEPARATOR ',') FROM PRODUCT_PROPERTY_VALUE WHERE propertyId = pp.propertyId AND productId = pp.productId AND productVersion = pp.productVersion AND packageVersion = pp.packageVersion AND (isDefault = 1 OR ppv.isDefault is NULL)) AS `defaultDetails`,
 				GROUP_CONCAT(DISTINCT(pod.depotId) SEPARATOR ',') AS depots
 			"""
 					)
@@ -936,24 +941,20 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 			"""
 					),
 				)
-				.join(
-					text("PRODUCT_PROPERTY_VALUE AS ppv"),
-					text(
-						"""
-				pp.propertyId = ppv.propertyId AND
-				pp.productId = ppv.productId AND
-				ppv.productVersion = pp.productVersion AND
-				ppv.packageVersion = pp.packageVersion
-			"""
-					),
-					isouter=True,
-				)
 				.where(where)
-				.group_by(text("pp.productId, pp.propertyId, version"))
+				.group_by(text("pp.productId, pp.propertyId, pp.productVersion, pp.packageVersion"))
 			)  # pylint: disable=redefined-outer-name
 
-			result = session.execute(query, params)
-			result = result.fetchall()
+			result = session.execute(query, params).fetchall()
+			definition_values: dict[tuple[str, str, str], list[tuple[str, bool]]] = {}
+			if result:
+				value_query = (
+					select(text("productVersion, packageVersion, propertyId, value, isDefault"))
+					.select_from(text("PRODUCT_PROPERTY_VALUE"))
+					.where(text("productId = :productId"))
+				)
+				for product_version, package_version, property_id, value, is_default in session.execute(value_query, params):
+					definition_values.setdefault((product_version, package_version, property_id), []).append((value, is_default))
 
 			for row in result:
 				if row is not None:
@@ -961,10 +962,21 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 					if not data["properties"].get(property["propertyId"]):
 						data["properties"][property["propertyId"]] = {}
 					_depots = list(set(property["depots"].split(",")))
-					defaults = property["defaultDetails"]
+					key = (property.pop("productVersion"), property.pop("packageVersion"), property["propertyId"])
+					is_boolean = property["type"] == "BoolProductProperty"
+					options: set[str | bool] = set()
+					defaults: set[str | bool] = set()
+					for raw_value, is_default in definition_values.get(key, []):
+						option = bool_value(raw_value) if is_boolean else raw_value
+						options.add(option)
+						if is_default:
+							defaults.add(option)
+					fallback = False if is_boolean else ""
+					possible_values = sorted(options) if options else [fallback]
+					default_values = sorted(defaults) if defaults else [fallback]
 					property["depots"] = {}
 					property["clients"] = {}
-					property["allValues"] = set()
+					property["allValues"] = set(possible_values)
 					property["versionDetails"] = {}
 					property["descriptionDetails"] = {}
 					property["multiValueDetails"] = {}
@@ -978,18 +990,8 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 						property["multiValueDetails"][depot] = bool(property["multiValue"])
 						property["editableDetails"][depot] = bool(property["editable"])
 
-						if property["type"] == "BoolProductProperty":
-							property["allValues"].update([bool_value(value) for value in property["values"].split(",")])
-							if isinstance(defaults, dict):
-								property["defaultDetails"][depot] = [bool_value(defaults.get(depot))]
-
-							else:
-								property["defaultDetails"][depot] = [bool_value(defaults)]
-							property["possibleValues"][depot] = [bool_value(value) for value in property["values"].split(",")]
-						else:
-							property["allValues"].update(unicode_value(property["values"]))
-							property["defaultDetails"][depot] = unicode_value(defaults)
-							property["possibleValues"][depot] = unicode_value(property["values"])
+						property["defaultDetails"][depot] = default_values
+						property["possibleValues"][depot] = possible_values
 
 						query = (
 							select(
@@ -1013,12 +1015,9 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 						values = values.fetchone()
 
 						if values is not None:
-							if property["type"] == "BoolProductProperty":
-								property["depots"][depot] = [bool_value(dict(values).get("values", ""))]
-								property["allValues"].update([bool_value(dict(values).get("values", ""))])
-							else:
-								property["depots"][depot] = unicode_value(dict(values).get("values", ""))
-								property["allValues"].update(unicode_value(dict(values).get("values", "")))
+							depot_values = _read_product_property_state_values(values[0], is_boolean)
+							property["depots"][depot] = depot_values
+							property["allValues"].update(depot_values)
 							if property["depots"][depot] != property["defaultDetails"][depot]:
 								property["anyDepotDifferentFromDefault"] = True
 						else:
@@ -1047,12 +1046,9 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 							values = values.fetchone()
 
 							if values is not None:
-								if property["type"] == "BoolProductProperty":
-									property["clients"][client] = [bool_value(dict(values).get("values", ""))]
-									property["allValues"].update([bool_value(dict(values).get("values", ""))])
-								else:
-									property["clients"][client] = unicode_value(dict(values).get("values", ""))
-									property["allValues"].update(unicode_value(dict(values).get("values", "")))
+								client_values = _read_product_property_state_values(values[0], is_boolean)
+								property["clients"][client] = client_values
+								property["allValues"].update(client_values)
 								if property["clients"][client] != property["depots"][depot]:
 									property["anyClientDifferentFromDepot"] = True
 							elif property["depots"][depot] is not None:
@@ -1063,7 +1059,6 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 					del property["description"]
 					del property["multiValue"]
 					del property["editable"]
-					del property["values"]
 					property["allValues"] = sorted(list(property.get("allValues", [])))
 					data["properties"][property["propertyId"]] = merge_dicts(property, data["properties"][property["propertyId"]])
 

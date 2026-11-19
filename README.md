@@ -150,6 +150,9 @@ Set `TEST_USER`, `TEST_PASSWORD`, and, if the OPSI service is not on the same ho
 and default port, `OPSICONFD_URL`. These tests check persisted values via OPSI RPC;
 they do not mock the WebGUI API. OPSI sorts product-property state value lists
 when saving, so the order of multiple values is not preserved.
+The WebGUI reads property definitions as individual database values, without
+splitting them at commas or semicolons. An explicitly empty value list (`[]`)
+overrides inherited values; it is not the same as `[""]` or a missing state.
 
 Update visual baselines:
 
