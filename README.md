@@ -209,5 +209,3 @@ If your language is missing or incomplete, contributions via Transifex are very 
 ## License
 
 [AGPL-3.0](LICENSE) Copyright (c) uib GmbH &lt;info@uib.de&gt;
-
-@john du hast das label kommentarlos entfernt. Heißt das, dass du reviewest oder was möchtest du damit sagen?
