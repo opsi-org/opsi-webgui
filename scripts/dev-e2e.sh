@@ -20,6 +20,7 @@ if [ ! -f /test-entrypoint.sh ] || [ ! -d /workspace/frontend ]; then
   # reuse that user's Playwright browser cache instead of root's empty one.
   exec docker compose -f "$DEV_COMPOSE" exec -T --user "$(id -u)" \
     -e E2E_PIPELINE_SOURCE="${E2E_PIPELINE_SOURCE:-}" \
+    -e E2E_BROWSER="${E2E_BROWSER:-chromium}" \
     -e SCREENSHOT_DIR="${SCREENSHOT_DIR:-}" \
     -e TEST_USER="${TEST_USER:-}" \
     -e TEST_PASSWORD="${TEST_PASSWORD:-}" \
@@ -41,6 +42,14 @@ for arg in "$@"; do
 done
 
 cd /workspace/frontend
+E2E_BROWSER="${E2E_BROWSER:-chromium}"
+case "$E2E_BROWSER" in
+  chromium|firefox) ;;
+  *)
+    echo "ERROR: unsupported E2E_BROWSER '$E2E_BROWSER' (expected chromium or firefox)." >&2
+    exit 1
+    ;;
+esac
 
 ADDON_APP="/workspace/backend/webgui/data/app"
 if [ "$LIVE" = "1" ]; then
@@ -78,9 +87,9 @@ else
   done
 fi
 
-if ! ls "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"/chromium-* >/dev/null 2>&1; then
-  echo ">> Installing Playwright chromium (first run only) ..."
-  pnpm exec playwright install chromium
+if ! ls "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"/"$E2E_BROWSER"-* >/dev/null 2>&1; then
+  echo ">> Installing Playwright $E2E_BROWSER (first run only) ..."
+  pnpm exec playwright install "$E2E_BROWSER"
 fi
 
 if [ "$LIVE" = "1" ]; then
@@ -101,6 +110,7 @@ TEST_PASSWORD="${TEST_PASSWORD:-adminuser}" \
 NODE_TLS_REJECT_UNAUTHORIZED=0 \
 SCREENSHOT_DIR="${SCREENSHOT_DIR:-test-results/screenshots}" \
 CI_PIPELINE_SOURCE="${E2E_PIPELINE_SOURCE:-}" \
+E2E_BROWSER="$E2E_BROWSER" \
   pnpm exec playwright test --config tests/playwright.config.ts \
     --output=test-results/dev-artifacts "${PW_ARGS[@]}"
 

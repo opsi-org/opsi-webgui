@@ -35,7 +35,7 @@ UPDATE_FIXTURES = os.environ.get("UPDATE_FIXTURES", "").lower() in ("1", "true",
 # Fields whose values are non-deterministic between runs (timestamps, generated
 # host keys, one-time passwords). They are dropped before a snapshot is written or
 # compared so the fixtures stay stable.
-VOLATILE_KEYS = frozenset({"created", "lastSeen", "modificationTime", "opsiHostKey", "oneTimePassword"})
+VOLATILE_KEYS = frozenset({"created", "lastSeen", "modificationTime", "modificationTimeDetails", "opsiHostKey", "oneTimePassword"})
 
 
 def remove_volatile(obj):

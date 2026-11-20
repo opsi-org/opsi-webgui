@@ -182,7 +182,7 @@
         />
       </div>
 
-      <div class="flex-1 min-w-0 min-h-0 bg-(--color-background) overflow-hidden">
+      <div class="flex-1 min-w-0 min-h-0 bg-(--color-background) overflow-hidden" data-testid="group-detail-panel">
         <div class="h-full min-h-0 flex flex-col">
           <div class="p-2 border-b border-(--color-border) flex items-center justify-between bg-(--color-background)">
             <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -307,7 +307,7 @@
             </div>
           </div>
 
-          <div v-if="isCreatingGroup" class="flex-1 min-h-0 overflow-auto p-3 flex flex-col">
+          <div v-if="isCreatingGroup" class="flex-1 min-h-0 overflow-auto p-3 flex flex-col" data-testid="group-create-form">
             <CoreAppForm @submit="doCreateGroup" class="h-full min-h-0 flex flex-col space-y-4">
               <CoreAppAlertInline
                 v-if="modalStatusMessage"
@@ -419,7 +419,7 @@
               </div>
             </CoreAppForm>
           </div>
-          <div v-else-if="isEditingGroup" class="flex-1 min-h-0 overflow-auto p-3">
+          <div v-else-if="isEditingGroup" class="flex-1 min-h-0 overflow-auto p-3" data-testid="group-edit-form">
             <CoreAppForm @submit="doEditGroup" class="space-y-4">
               <CoreAppAlertInline
                 v-if="modalStatusMessage"

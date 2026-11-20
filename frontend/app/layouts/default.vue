@@ -115,6 +115,7 @@
             </CoreAppAlertInline>
           </Transition>
         </div>
+        <ClientsDeploymentResults />
         <div id="main-content" class="flex-1 p-2 md:p-2.5 overflow-hidden min-h-0">
           <slot />
         </div>

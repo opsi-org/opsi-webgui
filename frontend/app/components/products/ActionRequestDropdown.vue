@@ -56,6 +56,7 @@
     <template v-else-if="!disabled">
       <CoreAppSelectMenu
         v-model="selectedRequest"
+        data-testid="product-action-request"
         :items="requestItems"
         size="xs"
         class="min-w-24"
@@ -63,7 +64,9 @@
         open-on-hover
         :aria-label="`${currentLabel}: ${$t('actions.request')}`"
         @update:model-value="handleChange"
-      />
+      >
+        <span class="truncate">{{ currentLabel }}</span>
+      </CoreAppSelectMenu>
       <CoreAppTooltipTable v-if="isMixed" :title="productId" :rows="mixedTooltipRows">
         <CoreAppBadge color="warning" variant="subtle" size="xs" class="gap-1 cursor-help shrink-0">
           <CoreAppIcon :name="icons.unequal" class="w-3 h-3" />
@@ -143,6 +146,8 @@
 
   function getRequestSelectLabel(value?: string | null): string {
     switch (normalizeRequest(value)) {
+      case 'mixed':
+        return String($t('common.mixed'))
       case 'none':
         return `— ${String($t('common.none')).toLowerCase()} —`
       default:
@@ -151,6 +156,7 @@
   }
 
   const isMixed = computed(() => {
+    if (normalizeRequest(props.currentRequest) === 'mixed') return true
     if (!props.requestDetails || props.requestDetails.length <= 1) return false
     const unique = [...new Set(props.requestDetails.map((r) => r?.toLowerCase() || 'none'))]
     return unique.length > 1

@@ -24,7 +24,7 @@ async function openProductsSplitter(page: Page) {
     preferences.quickpanelOpened = false
     localStorage.setItem('opsi-webgui-ui', JSON.stringify(preferences))
   })
-  await page.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'networkidle' })
+  await page.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'domcontentloaded' })
   await page
     .getByTestId('detail-panel')
     .locator('tbody tr')
@@ -119,7 +119,8 @@ test.describe('Clients', () => {
     expect(saved.clients).toBeGreaterThan(0)
     expect(saved['clients/products']).toBeGreaterThan(0)
     await page.screenshot({ path: testInfo.outputPath('splitter-desktop.png') })
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await waitForTable(page)
     await expect(handles).toHaveCount(2)
     expect(await readWidths()).toEqual(saved)
     const restoredRight = (await panes.nth(2).boundingBox())!.width
@@ -160,7 +161,7 @@ test.describe('Clients', () => {
     await expect(page.getByTestId('detail-panel')).toHaveCount(0)
     await expect(page.getByRole('grid')).toBeVisible()
     await page.setViewportSize({ width: 2000, height: 1000 })
-    await page.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'networkidle' })
+    await page.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'domcontentloaded' })
     await expect(handles).toHaveCount(1)
     await page
       .getByTestId('detail-panel')
@@ -173,7 +174,8 @@ test.describe('Clients', () => {
   })
 
   test('clients add deep link preserves table context without a selected client', async ({ page }) => {
-    await page.goto('/clients', { waitUntil: 'networkidle' })
+    await page.goto('/clients', { waitUntil: 'domcontentloaded' })
+    await waitForTable(page)
     const filter = 'add-link-no-matching-client'
     await page.evaluate((value) => {
       localStorage.setItem('opsi-webgui-datatable-filter-queries', JSON.stringify({ clients: value }))
@@ -181,7 +183,8 @@ test.describe('Clients', () => {
       const selection = JSON.parse(localStorage.getItem('opsi-webgui-selection') || '{}')
       localStorage.setItem('opsi-webgui-selection', JSON.stringify({ ...selection, selectedClients: [] }))
     }, filter)
-    await page.goto(`/clients?filter=${filter}`, { waitUntil: 'networkidle' })
+    await page.goto(`/clients?filter=${filter}`, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main table tbody')).toBeVisible({ timeout: 30000 })
     const context = () =>
       page.evaluate(() => ({
         selection: localStorage.getItem('opsi-webgui-selection'),
@@ -212,11 +215,13 @@ test.describe('Clients', () => {
     await panel.getByRole('button', { name: /^(close|schließen|fermer|back|zurück|retour)$/i }).click()
     await expect(panel).toBeHidden()
     expect(await context()).toEqual(before)
-    await page.goto('/clients?view=panel&panelType=add', { waitUntil: 'networkidle' })
+    await page.goto('/clients?view=panel&panelType=add', { waitUntil: 'domcontentloaded' })
     await expect(panel).toBeVisible()
+    await expect(page).toHaveURL(/view=panel.*panelType=add/)
     expect(await context()).toEqual(before)
-    await page.reload({ waitUntil: 'networkidle' })
-    await expect(panel).toBeVisible()
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page).toHaveURL(/view=panel.*panelType=add/, { timeout: 30000 })
+    await expect(panel).toBeVisible({ timeout: 30000 })
     expect(await context()).toEqual(before)
   })
 
@@ -231,9 +236,10 @@ test.describe('Clients', () => {
         await route.fulfill({ json: {} })
       }
     })
-    await page.goto('/clients?filter=add-edit-no-matching-client&view=panel&panelType=add', { waitUntil: 'networkidle' })
-    const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
+    await page.goto('/clients?filter=add-edit-no-matching-client&view=panel&panelType=add', { waitUntil: 'domcontentloaded' })
     const panel = page.getByTestId('detail-panel')
+    await expect(panel).toBeVisible()
+    const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
     const hostname = panel.getByRole('textbox').nth(0)
     const domain = panel.getByRole('textbox').nth(1)
     const description = panel.getByRole('textbox').nth(2)
@@ -286,7 +292,7 @@ test.describe('Clients', () => {
   })
 
   test('clients navigation opens the list directly without a submenu', async ({ page }) => {
-    await page.goto('/products', { waitUntil: 'networkidle' })
+    await page.goto('/products', { waitUntil: 'domcontentloaded' })
     const clients = page.getByTestId('nav-clients')
     await expect(clients).toHaveAttribute('href', /\/clients$/)
     await expect(page.locator('nav').getByRole('button', { name: /^clients$/i })).toHaveCount(0)
@@ -319,7 +325,9 @@ test.describe('Clients', () => {
         },
         { value: filter, selectedId: selectedClientId },
       )
-      await page.goto(`/clients?filter=${filter}`, { waitUntil: 'networkidle' })
+      await page.goto(`/clients?filter=${filter}`, { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('main table tbody')).toBeVisible()
+      await expect(page.locator('main table tbody tr[id]')).toHaveCount(0)
       const before = await page.evaluate(() => ({
         selection: localStorage.getItem('opsi-webgui-selection'),
         filters: localStorage.getItem('opsi-webgui-datatable-filter-queries'),
@@ -355,12 +363,14 @@ test.describe('Clients', () => {
       expect(after).toEqual(before)
       const link = `/clients?client=${encodeURIComponent(clientId)}&view=panel&panelType=${panelType}${panelType === 'inventory' ? '&inventoryTab=software' : panelType === 'config' ? '&configType=parameters' : ''}`
       if (panelType === 'inventory') {
-        await expect(panel.getByRole('tab', { name: /software/i })).toHaveAttribute('data-state', 'active')
+        await expect(panel.getByRole('tab', { name: /software/i })).toHaveAttribute('data-state', 'active', { timeout: 30000 })
         await panel.getByRole('tab', { name: /hardware/i }).click()
         await expect(page).toHaveURL(/inventoryTab=hardware/)
       }
       if (panelType === 'config') {
-        await expect(panel.getByRole('tab', { name: /parameters|parameter|paramètres/i })).toHaveAttribute('data-state', 'active')
+        await expect(panel.getByRole('tab', { name: /parameters|parameter|paramètres/i })).toHaveAttribute('data-state', 'active', {
+          timeout: 30000,
+        })
         await panel.getByRole('tab', { name: /attributes|attribute|attributs/i }).click()
         await expect(page).toHaveURL(/configType=attributes/)
       }
@@ -379,7 +389,7 @@ test.describe('Clients', () => {
       await expect(page).not.toHaveURL(/configType=/)
       await expect(page).toHaveURL(new RegExp(`filter=${filter}`))
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(before.selection)
-      await page.goto(link, { waitUntil: 'networkidle' })
+      await page.goto(link, { waitUntil: 'domcontentloaded' })
       await expect(panel).toBeVisible()
       await expect(panel).toContainText(clientId)
       if (panelType === 'inventory') {
@@ -388,8 +398,8 @@ test.describe('Clients', () => {
       await expect(page.locator('table tbody')).not.toContainText(clientId)
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(before.selection)
       if (panelType === 'clone') {
-        await page.reload({ waitUntil: 'networkidle' })
-        await expect(panel).toContainText(clientId)
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await expect(panel, 'The deep-linked client panel must be restored after reload').toContainText(clientId, { timeout: 30000 })
         await navigatePanel(selectedClientId)
         await expect(panel).toContainText(selectedClientId)
         await page.goBack()
@@ -403,8 +413,8 @@ test.describe('Clients', () => {
         )
       }
       if (panelType === 'inventory' || panelType === 'config') {
-        await page.reload({ waitUntil: 'networkidle' })
-        await expect(panel).toContainText(clientId)
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await expect(panel, 'The deep-linked client panel must be restored after reload').toContainText(clientId, { timeout: 30000 })
         await expect(page).toHaveURL(new RegExp(`${panelType === 'config' ? 'configType' : 'inventoryTab'}=${firstTab}`))
         await navigatePanel(selectedClientId, secondTab)
         await expect(panel).toContainText(selectedClientId)
@@ -428,13 +438,16 @@ test.describe('Clients', () => {
     })
 
     test(`clients ${panelType} deep link to a missing client leaves table state intact`, async ({ page }) => {
-      await page.goto('/clients', { waitUntil: 'networkidle' })
+      await page.goto('/clients', { waitUntil: 'domcontentloaded' })
+      await waitForTable(page)
       const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
       await page.goto(`/clients?client=${panelType}-link-missing.example.invalid&view=panel&panelType=${panelType}`, {
-        waitUntil: 'networkidle',
+        waitUntil: 'domcontentloaded',
+      })
+      await expect(page.getByText(/no data available|keine daten verfügbar|aucune donnée disponible/i).first()).toBeVisible({
+        timeout: 30000,
       })
       await expect(page.getByTestId('detail-panel')).toBeHidden()
-      await expect(page.getByText(/no data available|keine daten verfügbar|aucune donnée disponible/i).first()).toBeVisible()
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
     })
   }
@@ -455,6 +468,16 @@ test.describe('Clients', () => {
         })
         await route.fulfill({ response })
       })
+      const releasePendingLookup = async () => {
+        const lookupResponse = page.waitForResponse((response) => {
+          const url = new URL(response.url())
+          return url.pathname.endsWith('/opsidata/clients') && url.searchParams.get('filterQuery') === JSON.stringify({ id: [clientId] })
+        })
+        releaseLookup!()
+        const response = await lookupResponse
+        expect(response.ok()).toBe(true)
+        expect(await response.finished()).toBeNull()
+      }
       const panel = page.getByTestId('detail-panel')
       await navigateClientPanel(page, clientId, panelType)
       await expect.poll(() => releaseLookup !== null).toBe(true)
@@ -462,8 +485,7 @@ test.describe('Clients', () => {
       await expect(page.getByText(/^(loading|wird geladen|chargement)(\.{3}|…)?$/i)).toHaveCount(0)
       await navigateClientPanel(page, nextClientId, panelType, panelType === 'config' ? 'attributes' : 'hardware')
       await expect(panel).toContainText(nextClientId)
-      releaseLookup!()
-      await page.waitForLoadState('networkidle')
+      await releasePendingLookup()
       await expect(panel).toContainText(nextClientId)
       if (panelType !== 'clone') {
         await expect(
@@ -480,8 +502,7 @@ test.describe('Clients', () => {
         }
         await root.__vue_app__.config.globalProperties.$router.push({ path: '/clients' })
       })
-      releaseLookup!()
-      await page.waitForLoadState('networkidle')
+      await releasePendingLookup()
       await expect(panel).toBeHidden()
       expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
     })
@@ -518,7 +539,8 @@ test.describe('Clients', () => {
       writes.push(route.request().postDataJSON())
       await route.fulfill({ json: {} })
     })
-    await page.goto('/clients?filter=config-edit-no-matching-client', { waitUntil: 'networkidle' })
+    await page.goto('/clients?filter=config-edit-no-matching-client', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main table tbody')).toBeVisible({ timeout: 30000 })
     const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
     await navigateClientPanel(page, clientId, 'config', 'attributes')
     const panel = page.getByTestId('detail-panel')
@@ -578,7 +600,8 @@ test.describe('Clients', () => {
       writes.push(route.request().postDataJSON())
       await route.fulfill({ json: {} })
     })
-    await page.goto('/clients?filter=clone-edit-no-matching-client', { waitUntil: 'networkidle' })
+    await page.goto('/clients?filter=clone-edit-no-matching-client', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main table tbody')).toBeVisible({ timeout: 30000 })
     const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
     await navigateClientPanel(page, clientId, 'clone')
     const panel = page.getByTestId('detail-panel')
@@ -661,7 +684,7 @@ test.describe('Clients', () => {
     await seedClientSelection(page)
 
     await page.goto('/clients?view=panel&panelType=products&sortBy=version_outdated&type=localboot', {
-      waitUntil: 'networkidle',
+      waitUntil: 'domcontentloaded',
       timeout: 30000,
     })
 
@@ -693,7 +716,7 @@ test.describe('Clients', () => {
       localStorage.setItem('opsi-webgui-datatable-settings', JSON.stringify(settings))
     })
     await page.goto('/clients?view=panel&panelType=products&type=localboot', {
-      waitUntil: 'networkidle',
+      waitUntil: 'domcontentloaded',
       timeout: 30000,
     })
 
@@ -743,7 +766,7 @@ test.describe('Clients', () => {
         })
         expect(clientId).not.toBe('')
         await p.goto(`/clients?client=${encodeURIComponent(clientId)}&view=panel&panelType=inventory&inventoryTab=hardware`, {
-          waitUntil: 'networkidle',
+          waitUntil: 'domcontentloaded',
           timeout: 30000,
         })
         await waitForTable(p)
@@ -766,6 +789,13 @@ test.describe('Clients', () => {
   })
 
   test('clients overview and key actions', async ({ page }) => {
+    await page.addInitScript(() => {
+      const key = 'opsi-webgui-datatable-settings'
+      const settings = JSON.parse(localStorage.getItem(key) || '{}')
+      settings.clients = { ...settings.clients, showAllRowActions: true }
+      localStorage.setItem(key, JSON.stringify(settings))
+    })
+
     await runUITest(page, {
       name: 'clients',
       route: '/clients',
@@ -780,11 +810,11 @@ test.describe('Clients', () => {
         await firstRow.click()
         await p.waitForTimeout(800)
 
-        await p.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'networkidle' })
+        await p.goto('/clients?view=panel&panelType=products&type=localboot', { waitUntil: 'domcontentloaded' })
 
         // Wait for products table to load in the detail panel
-        const panelTable = p.locator('[data-testid="detail-panel"] table tbody tr, main .split-panel table tbody tr').first()
-        await panelTable.waitFor({ state: 'visible', timeout: 12000 }).catch(() => undefined)
+        const panelTable = p.getByTestId('detail-panel').locator('tbody tr[id]').first()
+        await expect(panelTable).toBeVisible({ timeout: 30000 })
       },
       functional: async (p) => {
         const sidebar = p.getByRole('navigation').first()
@@ -846,25 +876,13 @@ test.describe('Clients', () => {
           expect(await getTableRowCount(p)).toBeGreaterThan(0)
         }
 
-        // Open row-actions menu and verify core action categories exist
-        const rowActionBtn = p
-          .locator(
-            'table tbody tr:first-child [aria-label*="aktion" i], ' +
-              'table tbody tr:first-child [aria-label*="action" i], ' +
-              'table tbody tr:first-child [class*="row-action"]',
-          )
-          .first()
-        if (await rowActionBtn.isVisible().catch(() => false)) {
-          await rowActionBtn.click()
-          await p.waitForTimeout(400)
-
-          const menu = p.locator('[role="menu"]').first()
-          if (await menu.isVisible().catch(() => false)) {
-            const actionItems = menu.locator('[role="menuitem"]')
-            expect(await actionItems.count()).toBeGreaterThan(0)
-          }
-          await p.keyboard.press('Escape')
-        }
+        // Row actions use a hover-open select, with listbox/option semantics.
+        await firstRow.getByTestId('client-quick-actions-trigger-inline').hover()
+        const actions = p.getByRole('listbox')
+        await expect(actions).toBeVisible()
+        expect(await actions.getByRole('option').count()).toBeGreaterThan(0)
+        await p.keyboard.press('Escape')
+        await expect(actions).toBeHidden()
 
         // Ensure quickpanel is open and tabs are available
         const panel = p.getByTestId('quickpanel')
@@ -879,17 +897,15 @@ test.describe('Clients', () => {
         // Table-settings popup (column chooser)
         {
           name: 'opsi-webgui-table-settings-popup',
-          captureSelector: '[role="dialog"]',
+          captureSelector: '[role="dialog"][aria-label]',
           before: async (p) => {
-            const btn = p.getByTestId('table-settings')
-            if (await btn.isVisible().catch(() => false)) {
-              await btn.click()
-              await p.waitForTimeout(400)
-            }
+            await p.mouse.move(0, 0)
+            await p.getByTestId('table-settings').press('Enter')
+            await expect(p.locator('[role="dialog"][aria-label]')).toBeVisible()
           },
           after: async (p) => {
-            await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await p.getByTestId('table-settings').press('Escape')
+            await expect(p.locator('[role="dialog"][aria-label]')).toBeHidden()
           },
         },
         {
@@ -909,23 +925,15 @@ test.describe('Clients', () => {
         // Row-level actions dropdown
         {
           name: 'opsi-webgui-client-row-actions-menu',
-          captureSelector: '[role="menu"]',
+          captureSelector: '[role="listbox"]',
           before: async (p) => {
-            const rowBtn = p
-              .locator(
-                'table tbody tr:first-child [aria-label*="aktion" i], ' +
-                  'table tbody tr:first-child [aria-label*="action" i], ' +
-                  'table tbody tr:first-child [class*="row-action"]',
-              )
-              .first()
-            if (await rowBtn.isVisible().catch(() => false)) {
-              await rowBtn.click()
-              await p.waitForTimeout(400)
-            }
+            await waitForTable(p)
+            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-quick-actions-trigger-inline').hover()
+            await expect(p.getByRole('listbox')).toBeVisible()
           },
           after: async (p) => {
             await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await expect(p.getByRole('listbox')).toBeHidden()
           },
         },
         // Clone button element in selected-client context
@@ -941,42 +949,24 @@ test.describe('Clients', () => {
             }
           },
         },
-        // Clone dialog popup
+        // Clone detail panel
         {
-          name: 'opsi-webgui-client-clone-dialog',
-          captureSelector: '[role="dialog"]',
+          name: 'opsi-webgui-client-clone-panel',
+          captureTestId: 'detail-panel',
           before: async (p) => {
             await waitForTable(p)
-            const firstRow = p.locator('table tbody tr').first()
-            if (await firstRow.isVisible().catch(() => false)) {
-              await firstRow.click()
-              await p.waitForTimeout(400)
-            }
-            const rowActionBtn = p
-              .locator(
-                'table tbody tr:first-child [aria-label*="aktion" i], ' +
-                  'table tbody tr:first-child [aria-label*="action" i], ' +
-                  'table tbody tr:first-child [class*="row-action"]',
-              )
-              .first()
-            if (await rowActionBtn.isVisible().catch(() => false)) {
-              await rowActionBtn.click()
-              await p.waitForTimeout(300)
-              const cloneItem = p
-                .locator('[role="menuitem"]')
-                .filter({ hasText: /clone|klon/i })
-                .first()
-              if (await cloneItem.isVisible().catch(() => false)) {
-                await cloneItem.click()
-                await p.waitForTimeout(500)
-              } else {
-                await p.keyboard.press('Escape')
-              }
-            }
+            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-row-action-clone').click()
+            const panel = p.getByTestId('detail-panel')
+            await expect(panel).toBeVisible()
+            await expect(panel.getByRole('button', { name: /clone|klonen|cloner/i }).last()).toBeVisible()
+            await expect(panel.getByRole('checkbox')).toHaveCount(3)
           },
           after: async (p) => {
-            await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await p
+              .getByTestId('detail-panel')
+              .getByRole('button', { name: /^(close|schließen|fermer)$/i })
+              .click()
+            await expect(p.getByTestId('detail-panel')).toBeHidden()
           },
         },
       ],

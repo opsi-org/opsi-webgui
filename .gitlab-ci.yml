@@ -234,6 +234,7 @@ validate:unit:
       LOCAL_WORKSPACE_DIR=$LOCAL_WORKSPACE_DIR
       EOF
     - *clone-opsiconfd
+    # Build once here; integration jobs reuse this image without `up --build`.
     - docker compose -f docker/docker-compose.yml build --pull opsi-webgui-dev
   after_script:
     - docker compose -f docker/docker-compose.test.yml logs > docker-test.log 2>&1 || true
@@ -250,7 +251,7 @@ validate:backend:
   variables:
     COMPOSE_PROJECT_NAME: webgui-be-$CI_JOB_ID
   script:
-    - docker compose -f docker/docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from backend-tests opsiconfd backend-tests
+    - docker compose -f docker/docker-compose.test.yml up --abort-on-container-exit --exit-code-from backend-tests opsiconfd backend-tests
   after_script:
     - docker compose -f docker/docker-compose.test.yml logs > docker-test.log 2>&1 || true
     - docker compose -f docker/docker-compose.test.yml down -v || true
@@ -280,33 +281,32 @@ validate:backend:
   extends: .docker-test
   variables:
     COMPOSE_PROJECT_NAME: webgui-e2e-$CI_JOB_ID
+    # E2E needs the opsiconfd runtime, not its Python test/lint dependencies.
+    OPSI_TEST_NO_DEV: "1"
   script:
     - mkdir -p backend/webgui/data/app && cp -r frontend/.output/public/. backend/webgui/data/app/ 2>/dev/null || true
-    - docker compose -f docker/docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from e2e opsiconfd e2e
+    - docker compose -f docker/docker-compose.test.yml up --abort-on-container-exit --exit-code-from e2e opsiconfd e2e
   artifacts:
     when: always
-    paths:
-      [
-        frontend/test-results/,
-        screenshots/documentation/,
-        screenshots/marketing/,
-        screenshots/colorblind/,
-        docker-test.log,
-      ]
     reports:
       junit: frontend/test-results/junit.xml
 
-# Smoke e2e (DE / light / desktop / Chromium) against a real opsiconfd.
-validate:e2e:smoke:
+# Chromium E2E smoke (DE / light / desktop) against a real opsiconfd.
+validate:e2e:chromium:
   extends: .e2e-test
   needs: [setup:spa, validate:backend]
+  variables:
+    E2E_BROWSER: chromium
   artifacts:
     expire_in: 7 days
+    paths:
+      - frontend/test-results/
+      - docker-test.log
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
 
-# Full e2e matrix: nightly schedule + tags (all locales/themes/viewports/browsers).
-validate:e2e:full:
+# Firefox E2E matrix: nightly schedule (all locales/themes/viewports).
+validate:e2e:firefox:
   extends: .e2e-test
   needs:
     - job: setup:spa
@@ -315,8 +315,14 @@ validate:e2e:full:
   variables:
     COMPOSE_PROJECT_NAME: webgui-e2e-$CI_JOB_ID
     E2E_PIPELINE_SOURCE: schedule
+    E2E_BROWSER: firefox
   artifacts:
     expire_in: 30 days
+    paths:
+      - frontend/test-results/
+      - screenshots/documentation/
+      - screenshots/marketing/
+      - docker-test.log
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 

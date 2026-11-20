@@ -66,7 +66,8 @@ export const useSelectionStore = defineStore('selection', {
     },
 
     setClients(clients: string[], source: SelectionSource = 'table') {
-      this.selectedClients = clients
+      // Tables mutate their selection buffer in place; scope watchers need a new snapshot.
+      this.selectedClients = [...clients]
       this.selectionSource = source
     },
     toggleClient(clientId: string, source: SelectionSource = 'table') {

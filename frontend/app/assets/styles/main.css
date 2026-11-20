@@ -199,9 +199,9 @@ html.dark {
 
   --color-error: #aa2126;
   --color-error-hover: #8b1a1f;
-  /* WCAG fix: #f87171 on rendered bg (~#60383D) gave 3.57 (fails AA 4.5). #fca5a5 gives 4.69 */
+  /* WCAG AA: #fecaca on soft-bg over surface-hover (~#7a484f) gives 5.06 instead of 3.86 with #fca5a5. */
   --color-error-soft-bg: rgba(229, 29, 59, 0.25);
-  --color-error-soft-text: #fca5a5;
+  --color-error-soft-text: #fecaca;
   --color-error-soft-ring: rgba(252, 165, 165, 0.25);
 
   /* Changed/modified state */
