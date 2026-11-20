@@ -13,6 +13,7 @@ import { runUITest } from '../../runner/runUITest'
 
 test.describe('Keyboard shortcuts help modal', () => {
   test('opening keyboard shortcut help modal', async ({ page }) => {
+    let shortcutModalPrepared = false
     await runUITest(page, {
       name: 'layout-app-keyboard-shortcut-helper',
       route: '/clients',
@@ -20,7 +21,9 @@ test.describe('Keyboard shortcuts help modal', () => {
       skipVisualRegression: true,
       docName: 'opsi-webgui-keyboard-shortcut-helper',
       prepareAfterNavigation: async (p) => {
+        if (shortcutModalPrepared) return
         await p.keyboard.press('Control+Shift+?')
+        shortcutModalPrepared = true
       },
       functional: async (p) => {
         const modal = p.getByRole('dialog')
@@ -30,6 +33,8 @@ test.describe('Keyboard shortcuts help modal', () => {
         await p.keyboard.press('Control+,')
         await expect(modal).toBeVisible()
         await expect(p.getByTestId('settings-dialog')).toBeHidden()
+        await p.keyboard.press('Escape')
+        await expect(modal).toBeHidden()
       },
     })
   })

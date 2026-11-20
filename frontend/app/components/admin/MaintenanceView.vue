@@ -188,7 +188,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <CoreAppCard fill>
+        <CoreAppCard fill data-testid="admin-maintenance-app-state">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-sm font-heading uppercase tracking-wide">{{ $t('admin.appState') }}</span>

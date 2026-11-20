@@ -38,6 +38,7 @@ services:
       OPSICONFD_MAX_SESSIONS_PER_IP: "10000"
       OPSICONFD_MAX_AUTH_FAILURES: "10000"
       OPSICONFD_CLIENT_BLOCK_TIME: "1"
+      OPSI_TEST_NO_DEV: "${OPSI_TEST_NO_DEV:-0}"
       OPSI_BACKUP_URL: ${OPSI_BACKUP_URL:-https://binaryindex.uib.gmbh/development/opsi-backups/opsi.acme.corp_4.3.json}
     healthcheck:
       test:
@@ -75,10 +76,8 @@ services:
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
       CI: "true"
       NITRO_OUTPUT_DIR: /frontend/.e2e-build/.output
-      # Smoke vs full matrix: `pnpm test:e2e` reads CI_PIPELINE_SOURCE at runtime.
-      # Leave unset for the smoke matrix (DE/light/desktop/Chromium); set
-      # E2E_PIPELINE_SOURCE=schedule to run the full matrix (all locales/themes/
-      # viewports + Firefox + visual regression).
+      E2E_BROWSER: "${E2E_BROWSER:-chromium}"
+      # E2E_BROWSER selects the browser; schedule enables the full matrix.
       CI_PIPELINE_SOURCE: "${E2E_PIPELINE_SOURCE:-}"
     networks: [test-net]
     command:
@@ -87,10 +86,13 @@ services:
       - |
         corepack enable pnpm
         pnpm install --frozen-lockfile
-        if [ "${CI_PIPELINE_SOURCE}" = "schedule" ]; then
-          pnpm exec playwright install --only-shell chromium firefox
-        else
+        if [ "$${E2E_BROWSER}" = "firefox" ]; then
+          pnpm exec playwright install --only-shell firefox
+        elif [ "$${E2E_BROWSER}" = "chromium" ]; then
           pnpm exec playwright install --only-shell chromium
+        else
+          echo "Unsupported E2E_BROWSER: $${E2E_BROWSER}" >&2
+          exit 1
         fi
         if [ -f /addon-app/index.html ]; then
           echo "Reusing pre-built SPA in /addon-app (skipping pnpm generate)."
@@ -100,7 +102,7 @@ services:
           mkdir -p /addon-app
           cp -r "$${NITRO_OUTPUT_DIR}/public/." /addon-app/
         fi
-        pnpm test:e2e
+        pnpm "test:e2e:$${E2E_BROWSER}"
 
   backend-tests:
     image: ${OPSI_WEBGUI_TEST_IMAGE:-opsi-webgui-dev:latest}

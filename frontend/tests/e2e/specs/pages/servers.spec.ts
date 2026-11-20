@@ -1393,7 +1393,7 @@ test.describe('Servers', () => {
 
     test(`servers navigation translates all labels in ${locale}`, async ({ page, baseURL }) => {
       await page.context().addCookies([{ name: 'opsi-webgui-user-locale', value: locale, url: baseURL! }])
-      await page.goto('/servers', { waitUntil: 'networkidle' })
+      await page.goto('/servers', { waitUntil: 'domcontentloaded' })
       const servers = page.getByTestId('nav-servers')
       if (!(await servers.textContent())?.trim()) {
         await page.getByRole('button', { name: /toggle sidebar|seitenleiste|barre latérale/i }).click()
@@ -1413,7 +1413,7 @@ test.describe('Servers', () => {
   }
 
   test('servers navigation opens the list directly without a submenu', async ({ page }) => {
-    await page.goto('/products', { waitUntil: 'networkidle' })
+    await page.goto('/products', { waitUntil: 'domcontentloaded' })
     const servers = page.getByTestId('nav-servers')
     await expect(servers).toHaveAttribute('href', /\/servers$/)
     await expect(page.locator('nav').getByRole('button', { name: /^(servers|serveurs)$/i })).toHaveCount(0)
@@ -1426,13 +1426,14 @@ test.describe('Servers', () => {
   })
 
   test('servers configuration deep link preserves table context and browser history', async ({ page }) => {
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const serverId = await page.locator('tr[id^="servers-row-"]').first().getAttribute('id')
     expect(serverId).toBeTruthy()
     const id = serverId!.replace('servers-row-', '')
     const filter = 'server-panel-no-matching-row'
-    await page.goto(`/servers?filter=${filter}`, { waitUntil: 'networkidle' })
+    await page.goto(`/servers?filter=${filter}`, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main table')).toBeVisible()
     const context = () =>
       page.evaluate(() => ({
         selection: localStorage.getItem('opsi-webgui-selection'),
@@ -1451,19 +1452,20 @@ test.describe('Servers', () => {
     await expect(panel).toBeHidden()
     await page.goForward()
     await expect(panel).toBeVisible()
-    await page.reload({ waitUntil: 'networkidle' })
-    await expect(panel).toBeVisible()
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(panel, 'The deep-linked server panel must be restored after reload').toBeVisible({ timeout: 30000 })
     expect(await context()).toEqual(before)
     await panel.getByRole('button', { name: /^(close|schließen|fermer|back|zurück|retour)$/i }).click()
     await expect(panel).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`filter=${filter}`))
-    await page.goto(`/servers?filter=${filter}&view=panel&server=missing-server.invalid`, { waitUntil: 'networkidle' })
+    await page.goto(`/servers?filter=${filter}&view=panel&server=missing-server.invalid`, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main table')).toBeVisible()
     await expect(panel).toBeHidden()
     expect(await context()).toEqual(before)
   })
 
   test('servers configuration defaults remain available in a panel', async ({ page }) => {
-    await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
+    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const selection = await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))
     expect(JSON.parse(selection || '{}').selectedServers.length).toBeGreaterThan(0)
@@ -1480,7 +1482,7 @@ test.describe('Servers', () => {
     await expect(page.getByRole('button', { name: createConfiguration })).toBeVisible()
     await expect(page).not.toHaveURL(/[?&]server=/)
     expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(panel.getByRole('tablist')).toHaveCount(0)
     expect(await page.evaluate(() => localStorage.getItem('opsi-webgui-selection'))).toBe(selection)
     await panel.evaluate((element) => element.setAttribute('data-panel-continuity', 'global-parameters'))
@@ -1525,17 +1527,11 @@ test.describe('Servers', () => {
   }
 
   test('servers configuration protects edits and supports save and discard', async ({ page }) => {
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const rowId = await page.locator('tr[id^="servers-row-"]').first().getAttribute('id')
     const id = rowId!.replace('servers-row-', '')
     const writes: unknown[] = []
-    await page
-      .locator(`tr[id="servers-row-${id}"]`)
-      .getByRole('button', { name: /configuration|konfiguration/i })
-      .click()
-    await expect(page).toHaveURL(/\/servers\?/)
-    await expect(page.getByTestId('detail-panel')).toBeVisible()
     await page.route('**/opsidata/servers?**', async (route) => {
       await route.fulfill({ json: [{ id, description: 'Original description' }] })
     })
@@ -1544,12 +1540,19 @@ test.describe('Servers', () => {
       writes.push(route.request().postDataJSON())
       await route.fulfill({ json: {} })
     })
-    await navigateServerPanel(page)
+    const serverResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith('/opsidata/servers') && url.searchParams.get('servers') === `[${id}]`
+    })
     await page
       .locator(`tr[id="servers-row-${id}"]`)
       .getByRole('button', { name: /configuration|konfiguration/i })
       .click()
+    const response = await serverResponse
+    expect(response.ok()).toBe(true)
+    await expect(page).toHaveURL(/\/servers\?/)
     const panel = page.getByTestId('detail-panel')
+    await expect(panel).toBeVisible()
     const description = panel.getByRole('textbox', { name: /description|beschreibung/i, exact: true })
     await expect(description).toHaveValue('Original description')
     await description.fill('Changed description')
@@ -1586,7 +1589,7 @@ test.describe('Servers', () => {
   })
 
   test('servers configuration ignores delayed targets after closing', async ({ page }) => {
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await waitForTable(page)
     const rowId = await page.locator('tr[id^="servers-row-"]').first().getAttribute('id')
     const id = rowId!.replace('servers-row-', '')
@@ -1603,8 +1606,14 @@ test.describe('Servers', () => {
     await navigateServerPanel(page, id)
     await expect.poll(() => releaseLookup !== null).toBe(true)
     await navigateServerPanel(page)
+    const lookupResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith('/opsidata/depots') && url.searchParams.get('filterQuery') === JSON.stringify({ id: [id] })
+    })
     releaseLookup!()
-    await page.waitForLoadState('networkidle')
+    const response = await lookupResponse
+    expect(response.ok()).toBe(true)
+    expect(await response.finished()).toBeNull()
     await expect(page.getByTestId('detail-panel')).toBeHidden()
   })
 
@@ -1659,29 +1668,19 @@ test.describe('Servers', () => {
       elementShots: [
         {
           name: 'opsi-webgui-server-create-configuration-button',
-          captureSelector:
-            'button:has-text("Neu"), button:has-text("New"), button:has-text("Hinzufügen"), button:has-text("Add"), button:has-text("Create")',
+          captureTestId: 'servers-create-configuration',
         },
         // New-config / add-config dialog
         {
           name: 'opsi-webgui-servers-new-config-dialog',
           captureSelector: '[role="dialog"]',
           before: async (p) => {
-            const addBtn = p
-              .locator(
-                'button:has-text("Neu"), button:has-text("New"), button:has-text("Hinzufügen"), ' +
-                  'button:has-text("Add"), button:has-text("Create"), ' +
-                  '[aria-label*="add" i], [aria-label*="create" i], [aria-label*="neu" i]',
-              )
-              .first()
-            if (await addBtn.isVisible().catch(() => false)) {
-              await addBtn.click()
-              await p.waitForTimeout(800)
-            }
+            await p.getByTestId('servers-create-configuration').click()
+            await expect(p.getByRole('dialog')).toBeVisible()
           },
           after: async (p) => {
             await p.keyboard.press('Escape')
-            await p.waitForTimeout(200)
+            await expect(p.getByRole('dialog')).toBeHidden()
           },
         },
       ],

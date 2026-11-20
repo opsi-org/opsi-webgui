@@ -14,7 +14,7 @@
  * For a given page/component it runs in a single call:
  *   1. Functional check  (baseline only: de + light + desktop)
  *   2. Visual regression (DE + light + desktop viewport ONLY, strict baseline)
- *   3. Minimal screenshots (documentation + exactly two marketing shots)
+ *   3. Nightly screenshots (documentation + exactly two marketing shots)
  *   4. Accessibility scan (axe-core WCAG 2.1 AA, desktop viewport only)
  *   5. Accessibility inspector (keyboard/focus/name/heading/landmark checks that
  *      axe misses, runs once per page on the strict baseline variant)
@@ -23,12 +23,9 @@
  *   7. Screen-reader audit (accessibility tree + document title, baseline variant)
  *
  * Modes:
- *   smoke (default)   :    DE + light + desktop (1552×920) + Chromium
- *                          -> 1 navigation per spec
- *   Nightly (schedule):    EN+DE × light+dark + Chromium+Firefox
- *                          -> 2 navigations per spec (de, en) plus marketing captures if needed
- *                          Theme switch reuses the same page load (no re-navigate).
- *                          Mobile viewport skipped for a11y (covered by desktop).
+ *   Chromium smoke: DE + light + desktop (1552×920), 1 navigation per spec
+ *   Firefox nightly: EN+DE × light+dark, 2 navigations per spec plus marketing captures
+ *                    Theme switch reuses the page; mobile is skipped for a11y.
  */
 
 import { expect } from '@playwright/test'
@@ -75,6 +72,7 @@ function marketingPath(name: string, locale: Locale, theme: Theme): string {
 // docs set (a single representative page, flagged with `docDarkMode`).
 // Cropped element images (buttons, dropdowns, menus) are produced from test ids
 // via `elementShots` so nothing has to be cropped by hand.
+// Element-shot failures fail the test; cleanup also runs when preparation fails.
 // ---------------------------------------------------------------------------
 
 function docElementPath(shotName: string, locale: Locale, theme: Theme): string {
@@ -90,31 +88,17 @@ function shotSelector(testId?: string, selector?: string): string {
 async function captureElement(page: Page, shot: ElementShot, path: string): Promise<void> {
   try {
     if (shot.before) await shot.before(page)
-  } catch {
-    // before hook failed (e.g. button not found) ; skip this element shot
-    return
-  }
-  const sel = shot.captureTestId
-    ? shotSelector(shot.captureTestId)
-    : shot.captureSelector
-      ? shot.captureSelector
-      : shotSelector(shot.testId, shot.selector)
-  const loc = page.locator(sel).first()
-  try {
+    const sel = shot.captureTestId
+      ? shotSelector(shot.captureTestId)
+      : shot.captureSelector
+        ? shot.captureSelector
+        : shotSelector(shot.testId, shot.selector)
+    const loc = page.locator(sel).first()
     await loc.waitFor({ state: 'visible', timeout: 5000 })
     await loc.scrollIntoViewIfNeeded()
     await loc.screenshot({ path })
-  } catch {
-    // element not visible within timeout; skip this shot gracefully
   } finally {
-    // always run after (e.g. close dialog / press Escape) even if screenshot failed
-    if (shot.after) {
-      try {
-        await shot.after(page)
-      } catch {
-        /* best-effort cleanup */
-      }
-    }
+    await shot.after?.(page)
   }
 }
 
@@ -131,6 +115,7 @@ export interface ElementShot {
 export interface UITestCheckpoint {
   name: string
   run: (page: Page) => Promise<void>
+  afterChecks?: (page: Page) => Promise<void>
   reset: (page: Page) => Promise<void>
   vrMask?: string[]
   skipKeyboardWalk?: boolean
@@ -298,8 +283,8 @@ async function runA11yChecks(
  *
  * Execution plan (minimises navigations):
  *
- *  Smoke  (default): 1 navigation  - de+light+desktop, full suite
- *  Nightly (schedule):
+ *  Chromium smoke: 1 navigation - de+light+desktop, full suite
+ *  Firefox nightly:
  *    nav 1  de+light   -> full suite (VR + a11y + inspector + colorblind + SR)
  *               dark   -> a11y + contrast (in-place theme switch, no re-nav)
  *    nav 2  en+light   -> a11y + contrast + doc screenshot
@@ -312,7 +297,7 @@ async function runA11yChecks(
  */
 export async function runUITest(page: Page, config: UITestConfig): Promise<void> {
   const browserName = page.context().browser()?.browserType().name()
-  const shouldCaptureDocs = isNightly && browserName === 'chromium'
+  const shouldCaptureDocs = isNightly && browserName === 'firefox'
 
   //  Phase 1: Baseline - de + light + desktop
   await navigateTo(page, config, 'de', 'light')
@@ -361,6 +346,7 @@ export async function runUITest(page: Page, config: UITestConfig): Promise<void>
       colorBlind: true,
       screenReader: true,
     })
+    await checkpoint.afterChecks?.(page)
 
     if (isNightly) {
       await switchTheme(page, 'dark')
@@ -415,7 +401,7 @@ export async function runUITest(page: Page, config: UITestConfig): Promise<void>
     await switchTheme(page, 'light')
 
     // Phase 5 (nightly): marketing viewport (only if spec has marketingName)
-    if (browserName === 'chromium' && config.marketingName && ALLOWED_MARKETING_SHOTS.has(config.marketingName)) {
+    if (browserName === 'firefox' && config.marketingName && ALLOWED_MARKETING_SHOTS.has(config.marketingName)) {
       for (const locale of ['de', 'en'] as Locale[]) {
         await applyLocaleCookie(page, locale)
         await page.setViewportSize(viewports['marketing'])

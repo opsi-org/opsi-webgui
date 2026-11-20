@@ -10,7 +10,7 @@
 
 import json
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Body, Depends, Request, status
 from fastapi.responses import JSONResponse
@@ -31,7 +31,7 @@ from opsiconfd.rest import (
 	rest_api,
 )
 from pydantic import BaseModel, Field  # pylint: disable=no-name-in-module
-from sqlalchemy import alias, and_, column, or_, select, text  # type: ignore[import]
+from sqlalchemy import alias, and_, case, column, literal, or_, select, text  # type: ignore[import]
 from sqlalchemy.dialects.mysql import insert  # type: ignore[import]
 from sqlalchemy.exc import IntegrityError  # type: ignore[import]
 from sqlalchemy.sql.expression import table, update  # type: ignore[import]
@@ -230,7 +230,8 @@ class Product(BaseModel):  # pylint: disable=too-few-public-methods
 	actionProgress: str
 	actionResult: str
 	lastAction: str | None = None
-	actionSequence: int | None = None
+	actionSequence: int | Literal["mixed"] | None = None
+	actionSequenceDetails: list[int] | None = None
 
 
 @api_router.get("/api/opsidata/products", response_model=list[Product])
@@ -249,6 +250,7 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 	hasFailedActionResult: bool | None = None,
 	hasPendingActionRequest: bool | None = None,
 	unused: bool | None = None,
+	includeActionSequence: bool = False,
 ) -> RESTResponse:
 	"""
 	Get products from selected depots and clients.
@@ -282,6 +284,27 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 		if not allowed_products:
 			logger.warning("No products found for user '%s'.", username)
 			return RESTResponse(data=[], total=0)
+
+	include_action_sequence = includeActionSequence or "actionSequence" in (commons.get("sortBy") or [])
+	action_sequences: dict[str, dict[str, int]] = {}
+	sequence_values: dict[str, int] = {}
+	mixed_action_sequence = -2
+	if include_action_sequence and selectedClients:
+		client_count = len(set(selectedClients))
+		# Calculate the complete client plan, independently of product filters and pagination.
+		for poc in backend.productOnClient_getObjectsWithSequence(clientId=selectedClients, productType=type):
+			if poc.actionSequence >= 0:
+				action_sequences.setdefault(poc.productId, {})[poc.clientId] = poc.actionSequence
+		for product_id, sequences in action_sequences.items():
+			values = set(sequences.values())
+			if len(sequences) < client_count:
+				values.add(-1)
+			# Keep mixed values numeric until after SQL sorting and pagination.
+			sequence_values[product_id] = next(iter(values)) if len(values) == 1 else mixed_action_sequence
+
+	sequence_column = (case(sequence_values, value=text("pod.productId"), else_=-1) if sequence_values else literal(-1)).label(
+		"actionSequence"
+	)
 
 	with mysql.session() as session:
 		where = text("pod.depotId IN :depots AND pod.producttype = :product_type")
@@ -374,19 +397,25 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 				)
 			) AS installationStatusErrorLevel,
 			IF(
-				COALESCE(poc_agg.installationStatus_distinct, 0) > 1 OR (:client_count > 1 AND poc_agg.installationStatusDetails IN ("installed")),
+				COALESCE(poc_agg.installationStatus_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.installationStatus_value <> "not_installed"
+				),
 				"mixed",
 				COALESCE(poc_agg.installationStatus_value, "not_installed")
 			) AS installationStatus,
 			poc_agg.actionRequestDetails AS actionRequestDetails,
 			IF(
-				COALESCE(poc_agg.actionRequest_distinct, 0) > 1,
+				COALESCE(poc_agg.actionRequest_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.actionRequest_value <> "none"
+				),
 				"mixed",
 				COALESCE(poc_agg.actionRequest_value, "none")
 			) AS actionRequest,
 			poc_agg.actionProgressDetails AS actionProgressDetails,
 			IF(
-				COALESCE(poc_agg.actionProgress_distinct, 0) > 1,
+				COALESCE(poc_agg.actionProgress_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.actionProgress_value <> ""
+				),
 				"mixed",
 				COALESCE(poc_agg.actionProgress_value, "")
 			) AS actionProgress,
@@ -399,23 +428,28 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 				)
 			) AS actionResultErrorLevel,
 			IF(
-				COALESCE(poc_agg.actionResult_distinct, 0) > 1 OR (:client_count > 1 AND poc_agg.actionResultDetails IN ("failed","successful")),
+				COALESCE(poc_agg.actionResult_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.actionResult_value <> "none"
+				),
 				"mixed",
 				COALESCE(poc_agg.actionResult_value, "none")
 			) AS actionResult,
 			IF(
-				COALESCE(poc_agg.lastAction_distinct, 0) > 1,
+				COALESCE(poc_agg.lastAction_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.lastAction_value <> "none"
+				),
 				"mixed",
 				COALESCE(poc_agg.lastAction_value, "none")
 			) AS lastAction,
-            NULL AS actionSequence,
-			DATE_FORMAT(
-				IF(
-					COALESCE(poc_agg.modificationTime_distinct, 0) > 1,
-					"mixed",
-					COALESCE(poc_agg.modificationTime_value, "")
-				), '%Y-%m-%dT%TZ'
+			poc_agg.lastActionDetails AS lastActionDetails,
+			IF(
+				COALESCE(poc_agg.modificationTime_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.modificationTime_value <> ""
+				),
+				"mixed",
+				DATE_FORMAT(COALESCE(poc_agg.modificationTime_value, ""), '%Y-%m-%dT%TZ')
 			) AS modificationTime,
+			poc_agg.modificationTimeDetails AS modificationTimeDetails,
 			poc_agg.clientVersions AS clientVersions,
 			0 IN (
 				SELECT IF(
@@ -467,6 +501,7 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 		"""
 				)
 			)
+			.add_columns(sequence_column)
 			.select_from(text("PRODUCT_ON_DEPOT AS pod"))
 			.where(where)
 			.group_by(text("pod.productId"))
@@ -486,11 +521,14 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 				(
 					SELECT
 						poc.productId AS productId,
+						COUNT(DISTINCT poc.clientId) AS client_count,
 						GROUP_CONCAT(poc.clientId SEPARATOR ',') AS selectedClients,
 						GROUP_CONCAT(IFNULL(poc.installationStatus, 'not_installed') SEPARATOR ',') AS installationStatusDetails,
 						GROUP_CONCAT(IFNULL(poc.actionRequest, 'none') SEPARATOR ',') AS actionRequestDetails,
-						GROUP_CONCAT(IFNULL(poc.actionProgress, 'none') SEPARATOR ',') AS actionProgressDetails,
+						GROUP_CONCAT(HEX(IFNULL(poc.actionProgress, '')) SEPARATOR ',') AS actionProgressDetails,
+						GROUP_CONCAT(HEX(IFNULL(poc.lastAction, 'none')) SEPARATOR ',') AS lastActionDetails,
 						GROUP_CONCAT(IFNULL(poc.actionResult, 'none') SEPARATOR ',') AS actionResultDetails,
+						GROUP_CONCAT(IFNULL(DATE_FORMAT(poc.modificationTime, '%Y-%m-%dT%TZ'), '') SEPARATOR ',') AS modificationTimeDetails,
 						GROUP_CONCAT(CONCAT(poc.productVersion, '-', poc.packageVersion) SEPARATOR ',') AS clientVersions,
 						COUNT(DISTINCT IFNULL(poc.installationStatus, 'not_installed')) AS installationStatus_distinct,
 						MIN(IFNULL(poc.installationStatus, 'not_installed')) AS installationStatus_value,
@@ -558,9 +596,16 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 					"actionRequest",
 					"actionProgress",
 					"actionResult",
+					"lastAction",
+					"modificationTime",
 				]:
 					if product[value] != "mixed":
 						del product[f"{value}Details"]
+
+				for value in ("actionProgressDetails", "lastActionDetails"):
+					if value in product:
+						# Hex preserves delimiters and empty values without requiring SQL JSON functions.
+						product[value] = [bytes.fromhex(item).decode("utf-8") for item in product[value].split(",")]
 
 				for value in [
 					"selectedDepots",
@@ -569,16 +614,38 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 					"selectedClients",
 					"installationStatusDetails",
 					"actionRequestDetails",
-					"actionProgressDetails",
 					"actionResultDetails",
+					"modificationTimeDetails",
 					"clientVersions",
 				]:
 					if product.get(value):
 						product[value] = product.get(value, "").split(",")
+				if product.get("selectedClients"):
+					# Missing ProductOnClient objects contribute the same defaults as an entirely empty client selection.
+					reported_clients = set(product["selectedClients"])
+					missing_clients = [client for client in selectedClients or [] if client not in reported_clients]
+					if missing_clients:
+						product["selectedClients"].extend(missing_clients)
+						for value, default in (
+							("installationStatusDetails", "not_installed"),
+							("actionRequestDetails", "none"),
+							("actionProgressDetails", ""),
+							("actionResultDetails", "none"),
+							("lastActionDetails", "none"),
+							("modificationTimeDetails", ""),
+							("clientVersions", ""),
+						):
+							if product.get(value):
+								product[value].extend([default] * len(missing_clients))
 			product["depot_version_diff"] = bool(product.get("depot_version_diff", False))
 			product["client_version_outdated"] = bool(product.get("client_version_outdated", False))
 			product["not_on_all_depots"] = bool(product.get("not_on_all_depots", False))
-			product.pop("actionSequence", None)
+			if not include_action_sequence:
+				product.pop("actionSequence", None)
+			elif product["actionSequence"] == mixed_action_sequence:
+				product["actionSequence"] = "mixed"
+				sequences = action_sequences[product["productId"]]
+				product["actionSequenceDetails"] = [sequences.get(client, -1) for client in product["selectedClients"]]
 
 			products.append(product)
 
