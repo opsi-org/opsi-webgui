@@ -80,7 +80,7 @@ The project uses a unified test approach covering:
 
 ### Unified E2E Testing (Playwright)
 
-All UI tests use the shared runner: `frontend/tests/e2e/runner/runUITest.ts`.
+The shared UI test runner is `frontend/tests/e2e/runner/runUITest.ts`.
 The runner executes tests in Docker with a real `opsiconfd` backend and test data.
 
 For each page it validates:

@@ -11,7 +11,7 @@
 import inspect
 from collections.abc import Callable
 from functools import wraps
-from json import loads  # pylint: disable=no-name-in-module
+from json import JSONDecodeError, loads  # pylint: disable=no-name-in-module
 from typing import Any
 
 from fastapi import Query, status
@@ -618,11 +618,16 @@ def bool_value(value: str | bool) -> bool:
 
 
 def unicode_value(value: str | list[str], delimiter: str = ";") -> list[str]:
+	"""Decode serialized values, preserving list-like literals that are not valid JSON."""
 	if value and isinstance(value, list):
 		return value
 	if value and isinstance(value, str):
 		if value.startswith('["'):
-			return loads(value)  # pylint: disable=no-member
+			try:
+				return loads(value)  # pylint: disable=no-member
+			except JSONDecodeError as err:
+				logger.warning("Could not decode value as JSON; preserving it as a literal string: %s", err)
+				return [value]
 		if value == "[]":
 			return [""]
 		return value.replace('\\"', '"').split(delimiter)
@@ -630,11 +635,12 @@ def unicode_value(value: str | list[str], delimiter: str = ";") -> list[str]:
 
 
 def unicode_config(value: str, multi_value: bool = False, delimiter: str = ";") -> str | list[str]:
+	"""Return a single configuration value or its list of values."""
 	if multi_value:
 		return unicode_value(value, delimiter)
 	if value and isinstance(value, str):
 		if value.startswith('["'):
-			return loads(value)[0]  # pylint: disable=no-member
+			return unicode_value(value, delimiter)[0]
 		if value == "[]":
 			return ""
 		return value
