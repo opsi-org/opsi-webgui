@@ -147,23 +147,6 @@ instead of invoking Playwright directly: it selects the opsiconfd addon URL from
 `3000`, which may not match the dev container. Use `--live` only when the Nuxt
 dev server is running; it targets `ADDON_DEV_PORT` (default `3000`).
 
-The product-property round-trip tests use a real browser, WebGUI API, and OPSI RPC.
-They create temporary products and clients and remove them after each test; use
-an isolated test backend with an account allowed to create and delete these objects.
-Run these tests from the repository root:
-
-```bash
-scripts/dev-e2e.sh tests/e2e/specs/pages/product-property-roundtrip.spec.ts --project chromium
-```
-
-Set `TEST_USER`, `TEST_PASSWORD`, and, if the OPSI service is not on the same host
-and default port, `OPSICONFD_URL`. These tests check persisted values via OPSI RPC;
-they do not mock the WebGUI API. OPSI sorts product-property state value lists
-when saving, so the order of multiple values is not preserved.
-The WebGUI reads property definitions as individual database values, without
-splitting them at commas or semicolons. An explicitly empty value list (`[]`)
-overrides inherited values; it is not the same as `[""]` or a missing state.
-
 Run the full browser/locale/theme matrix with:
 
 ```bash
