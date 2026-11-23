@@ -58,6 +58,7 @@ export const icons = {
   menu: 'heroicons:bars-3',
   quickPanel: 'heroicons:squares-2x2',
   add: 'heroicons:plus',
+  multilineAdd: 'lucide:square-plus',
   minus: 'heroicons:minus',
   delete: 'heroicons:trash',
   copy: 'heroicons:clipboard-document',
