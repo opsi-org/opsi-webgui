@@ -138,6 +138,7 @@ test.describe('Products', () => {
           name: 'opsi-webgui-products-action-request-dropdown',
           captureSelector: '[role="listbox"]',
           before: async (p) => {
+            await p.mouse.move(0, 0)
             await p.locator('tr[id^="products-localboot-row-"]').first().getByTestId('product-action-request').hover()
             await expect(p.getByRole('listbox')).toBeVisible()
           },
