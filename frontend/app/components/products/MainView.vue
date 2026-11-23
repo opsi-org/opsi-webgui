@@ -272,13 +272,31 @@
       </template>
 
       <template #cell-actionProgress="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).actionProgress === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'actionProgress')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{ (row as ProductRow).actionProgress || '-' }}
         </span>
       </template>
 
       <template #cell-actionSequence="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).actionSequence === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'actionSequence')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{
             (row as ProductRow).actionSequence !== undefined && (row as ProductRow).actionSequence !== -1
               ? (row as ProductRow).actionSequence
@@ -288,7 +306,16 @@
       </template>
 
       <template #cell-lastAction="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).lastAction === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'lastAction')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{ (row as ProductRow).lastAction || '-' }}
         </span>
       </template>
@@ -315,7 +342,16 @@
       </template>
 
       <template #cell-modificationTime="{ row }">
-        <span class="text-sm leading-5 text-(--color-text)">
+        <CoreAppTooltipTable
+          v-if="(row as ProductRow).modificationTime === 'mixed'"
+          :title="(row as ProductRow).productId"
+          :rows="getClientProductTooltipRows(row as ProductRow, 'modificationTime')"
+        >
+          <span tabindex="0" class="inline-flex cursor-help">
+            <CoreAppStatusBadge status="warning" :icon="icons.unequal" :label="$t('common.mixed')" />
+          </span>
+        </CoreAppTooltipTable>
+        <span v-else class="text-sm leading-5 text-(--color-text)">
           {{ formatModificationTime((row as ProductRow).modificationTime) }}
         </span>
       </template>
@@ -857,6 +893,23 @@
     }
   }
 
+  function getClientProductTooltipRows(
+    row: ProductRow,
+    field: 'actionProgress' | 'lastAction' | 'modificationTime' | 'actionSequence',
+  ): { key: string; value: string }[] {
+    return (row.selectedClients || []).map((client, index) => {
+      if (field === 'actionSequence') {
+        const sequence = row.actionSequenceDetails?.[index]
+        return { key: client, value: sequence === undefined || sequence === -1 ? '-' : String(sequence) }
+      }
+      const value = row[`${field}Details`]?.[index]
+      return {
+        key: client,
+        value: field === 'modificationTime' ? formatModificationTime(value) : value || '-',
+      }
+    })
+  }
+
   function closePanel() {
     if (configTabsComponentRef.value?.hasAnyChanges) {
       pendingAction.value = () => {
@@ -1250,6 +1303,7 @@
         type: props.productType,
         selectedDepots: selectionStore.selectedServersParam,
       }
+      if (tableSettings.value.isColumnVisible('actionSequence', columns)) p.includeActionSequence = true
       if (selectionStore.selectedClients.length > 0) p.selectedClients = `[${selectionStore.selectedClients.join(',')}]`
       if ((selectionSortActive || effectiveParams?.onlySelected) && selectionStore.selectedProducts.length > 0) {
         p.selected = `[${selectionStore.selectedProducts.join(',')}]`
@@ -1299,6 +1353,13 @@
       }
     }
   }
+
+  watch(
+    () => tableSettings.value.isColumnVisible('actionSequence', columns),
+    (visible) => {
+      if (visible) fetchProducts()
+    },
+  )
 
   watch(
     () => props.productType,

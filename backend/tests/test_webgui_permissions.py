@@ -51,7 +51,10 @@ def database(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 	return session
 
 
-@pytest.mark.parametrize("operation", ["create_config", "save_config_value", "update_server"])
+@pytest.mark.parametrize(
+	"operation",
+	["create_config", "save_config_value", "remove_config_value", "update_config", "delete_config", "update_server"],
+)
 @pytest.mark.asyncio
 async def test_server_writes_denied_before_database_access(
 	operation: str, request_with_user: Request, permission_backend: SimpleNamespace, database: MagicMock
@@ -64,6 +67,19 @@ async def test_server_writes_denied_before_database_access(
 		response = await config_api.create_config(
 			request=request_with_user, config=config_api.ConfigComplete(configId="user.{alice}.privilege.host.opsiserver.write")
 		)
+	elif operation == "remove_config_value":
+		response = await config_api.remove_config_value(
+			request=request_with_user,
+			data=config_api.ConfigValueRemoval(configId="test.config", value="value"),
+		)
+	elif operation == "update_config":
+		response = await config_api.update_config(
+			request=request_with_user,
+			config_id="test.config",
+			config=config_api.ConfigComplete(configId="test.config"),
+		)
+	elif operation == "delete_config":
+		response = await config_api.delete_config(request=request_with_user, config_id="test.config")
 	else:
 		response = await config_api.save_config_value(
 			request=request_with_user, data=[config_api.Config(configId="test.config", value="changed")]
@@ -127,6 +143,170 @@ async def test_permitted_config_states_are_saved(
 	assert response.status_code == 200
 	assert any(str(call.args[0]).startswith("INSERT INTO") for call in database.execute.call_args_list)
 	permission_backend.events.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_removing_possible_value_uses_config_update_objects(
+	request_with_user: Request,
+	permission_backend: SimpleNamespace,
+	database: MagicMock,
+	monkeypatch: pytest.MonkeyPatch,
+) -> None:
+	permission_backend.server_write = True
+	config = SimpleNamespace(
+		editable=True,
+		getType=lambda: "UnicodeConfig",
+		to_hash=lambda: {
+			"id": "test.config",
+			"type": "UnicodeConfig",
+			"editable": True,
+			"possibleValues": ["selected", "other"],
+			"defaultValues": ["selected"],
+		},
+	)
+	update_objects = MagicMock()
+	monkeypatch.setattr(config_api.backend, "config_getObjects", lambda **_kwargs: [config])
+	monkeypatch.setattr(config_api.backend, "config_updateObjects", update_objects)
+
+	response = await config_api.remove_config_value(
+		request=request_with_user,
+		data=config_api.ConfigValueRemoval(configId="test.config", value="selected"),
+	)
+
+	assert response.status_code == 200
+	update_objects.assert_called_once_with(
+		[
+			{
+				"id": "test.config",
+				"type": "UnicodeConfig",
+				"editable": True,
+				"possibleValues": ["other"],
+				"defaultValues": [],
+			}
+		]
+	)
+	database.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_updating_configuration_uses_config_update_objects(
+	request_with_user: Request,
+	permission_backend: SimpleNamespace,
+	database: MagicMock,
+	monkeypatch: pytest.MonkeyPatch,
+) -> None:
+	permission_backend.server_write = True
+	config = SimpleNamespace(
+		editable=False,
+		getType=lambda: "UnicodeConfig",
+		possibleValues=["remove-one", "keep", "remove-two"],
+	)
+	update_objects = MagicMock()
+	monkeypatch.setattr(config_api.backend, "config_getObjects", lambda **_kwargs: [config])
+	monkeypatch.setattr(config_api.backend, "config_updateObjects", update_objects)
+
+	response = await config_api.update_config(
+		request=request_with_user,
+		config_id="test.config",
+		config=config_api.ConfigComplete(
+			configId="test.config",
+			type="UnicodeConfig",
+			description="Updated",
+			editable=False,
+			multiValue=True,
+			possibleValues=["keep"],
+			defaultValues=["keep"],
+		),
+	)
+
+	assert response.status_code == 200
+	update_objects.assert_called_once_with(
+		[
+			{
+				"id": "test.config",
+				"type": "UnicodeConfig",
+				"description": "Updated",
+				"editable": False,
+				"multiValue": True,
+				"possibleValues": ["keep"],
+				"defaultValues": ["keep"],
+			}
+		]
+	)
+	database.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_creating_empty_unicode_configuration_does_not_require_value_rows(
+	request_with_user: Request,
+	permission_backend: SimpleNamespace,
+	monkeypatch: pytest.MonkeyPatch,
+) -> None:
+	permission_backend.server_write = True
+	create_unicode = MagicMock()
+	get_objects = MagicMock(return_value=[])
+	monkeypatch.setattr(config_api.backend, "config_getIdents", lambda: [])
+	monkeypatch.setattr(config_api.backend, "config_createUnicode", create_unicode)
+	monkeypatch.setattr(config_api.backend, "config_getObjects", get_objects)
+
+	response = await config_api.create_config(
+		request=request_with_user,
+		config=config_api.ConfigComplete(
+			configId="test.empty.config",
+			type="UnicodeConfig",
+			editable=True,
+			possibleValues=[],
+			defaultValues=[],
+		),
+	)
+
+	assert response.status_code == 201
+	create_unicode.assert_called_once_with(
+		id="test.empty.config",
+		description=None,
+		possibleValues=[],
+		defaultValues=[],
+		multiValue=False,
+		editable=True,
+	)
+	get_objects.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_deleting_configuration_checks_definition_row_and_uses_rpc(
+	request_with_user: Request,
+	permission_backend: SimpleNamespace,
+	database: MagicMock,
+	monkeypatch: pytest.MonkeyPatch,
+) -> None:
+	permission_backend.server_write = True
+	database.execute.return_value.first.return_value = ("test.config",)
+	delete_config = MagicMock()
+	monkeypatch.setattr(config_api.backend, "config_delete", delete_config)
+
+	response = await config_api.delete_config(request=request_with_user, config_id="test.config")
+
+	assert response.status_code == 200
+	delete_config.assert_called_once_with("test.config")
+	database.execute.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_deleting_unknown_configuration_does_not_call_rpc(
+	request_with_user: Request,
+	permission_backend: SimpleNamespace,
+	database: MagicMock,
+	monkeypatch: pytest.MonkeyPatch,
+) -> None:
+	permission_backend.server_write = True
+	database.execute.return_value.first.return_value = None
+	delete_config = MagicMock()
+	monkeypatch.setattr(config_api.backend, "config_delete", delete_config)
+
+	response = await config_api.delete_config(request=request_with_user, config_id="missing.config")
+
+	assert response.status_code == 404
+	delete_config.assert_not_called()
 
 
 @pytest.mark.parametrize(("registered", "server_write"), [(True, True), (False, False)])

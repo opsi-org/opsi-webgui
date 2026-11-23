@@ -269,7 +269,7 @@
 
   const indentPx = computed(() => {
     const level = props.group.level || 0
-    return 8 + level * 16
+    return level * 16
   })
 
   const treeDepth = computed(() => {

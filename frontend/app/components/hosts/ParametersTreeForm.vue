@@ -95,6 +95,28 @@
                     :aria-label="param.description"
                   />
                 </CoreAppTooltip>
+                <CoreAppButton
+                  v-if="canManageGlobalConfigs"
+                  size="xs"
+                  :icon="icons.pencilSquare"
+                  variant="ghost"
+                  color="neutral"
+                  class="h-5! min-h-5! px-1!"
+                  :title="String($t('config.editConfiguration', { configId: param.configId }))"
+                  :aria-label="String($t('config.editConfiguration', { configId: param.configId }))"
+                  @click="editConfiguration(param)"
+                />
+                <CoreAppButton
+                  v-if="canManageGlobalConfigs"
+                  size="xs"
+                  :icon="icons.delete"
+                  intent="destructive"
+                  variant="ghost"
+                  class="h-5! min-h-5! px-1!"
+                  :title="String($t('config.deleteConfiguration', { configId: param.configId }))"
+                  :aria-label="String($t('config.deleteConfiguration', { configId: param.configId }))"
+                  @click="deleteConfiguration(param)"
+                />
               </span>
               <span v-if="changedParams.has(param.configId)" class="inline-flex items-center text-xs text-(--color-changed-text) ml-0.5">
                 <CoreAppIcon :name="icons.pencilSquare" class="w-3 h-3" />
@@ -110,8 +132,10 @@
                 :editable="param.editable"
                 :disabled="readonly"
                 :config-id="param.configId"
+                :can-remove-possible-values="allowPossibleValueRemoval && param.editable"
                 :password="isPasswordParam(param.configId)"
                 @update:model-value="(v: unknown) => setParam(param, v)"
+                @remove-possible-value="(value: string) => removePossibleValue(param.configId, value)"
               />
               <CoreAppButton
                 v-if="changedParams.has(param.configId)"
@@ -173,11 +197,29 @@
     hostType: 'client' | 'server'
     isDepotValueDifferentFromDefault: (p: Param) => boolean
     autoOpenAll?: boolean
+    allowPossibleValueRemoval: boolean
+    removePossibleValue: (configId: string, value: string) => void
+    canManageGlobalConfigs: boolean
+    editConfiguration: (config: Param) => void
+    deleteConfiguration: (config: Param) => void
   }>()
 
   const { t: $t } = useI18n()
   const clipboard = useClipboard()
-  const { changedParams, readonly, currentValue, setParam, discardSingleParam, icons, fmtVal } = toRefs(props)
+  const {
+    changedParams,
+    readonly,
+    currentValue,
+    setParam,
+    discardSingleParam,
+    icons,
+    fmtVal,
+    allowPossibleValueRemoval,
+    removePossibleValue,
+    canManageGlobalConfigs,
+    editConfiguration,
+    deleteConfiguration,
+  } = toRefs(props)
   const passProps = computed(() => ({
     changedParams: changedParams.value,
     readonly: readonly.value,
@@ -188,6 +230,11 @@
     fmtVal: fmtVal.value,
     hostType: props.hostType,
     isDepotValueDifferentFromDefault: props.isDepotValueDifferentFromDefault,
+    allowPossibleValueRemoval: allowPossibleValueRemoval.value,
+    removePossibleValue: removePossibleValue.value,
+    canManageGlobalConfigs: canManageGlobalConfigs.value,
+    editConfiguration: editConfiguration.value,
+    deleteConfiguration: deleteConfiguration.value,
   }))
 
   const PASSWORD_PATTERNS = /password|passwd|secret|\.key$|opsiHostKey|oneTimePassword/i

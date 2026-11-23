@@ -6,10 +6,12 @@
 # All rights reserved.
 # License: AGPL-3.0
 
-"""Unit tests for the OPSI-WebGUI backend utility decorators."""
+"""Unit tests for the OPSI-WebGUI backend utilities."""
 
-from json import loads
+from inspect import unwrap
+from json import dumps, loads
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from webgui.python import utils
@@ -24,6 +26,160 @@ def create_check_data():
 @pytest.fixture
 def request_with_user() -> SimpleNamespace:
 	return SimpleNamespace(scope={"session": SimpleNamespace(username="alice")})
+
+
+@pytest.mark.parametrize(
+	("value", "expected"),
+	[
+		(r'["cn=computers\, dc=example\, dc=privat"]', [r'["cn=computers\, dc=example\, dc=privat"]']),
+		(r'["cn=computers\, ou=first;second\, dc=example"]', [r'["cn=computers\, ou=first;second\, dc=example"]']),
+		(r'["cn=computers\, dc=example", "another value"]', [r'["cn=computers\, dc=example", "another value"]']),
+		(r'["cn=computers\+ou=groups"]', [r'["cn=computers\+ou=groups"]']),
+		(r'["cn=computers\u12, dc=example"]', [r'["cn=computers\u12, dc=example"]']),
+		('["unterminated', ['["unterminated']),
+	],
+)
+def test_unicode_values_preserve_invalid_json_as_a_literal(value: str, expected: list[str]) -> None:
+	assert utils.unicode_value(value) == expected
+	assert utils.unicode_config(value) == expected[0]
+	assert utils.unicode_config(value, multi_value=True) == expected
+
+
+def test_unicode_values_preserve_nested_literals() -> None:
+	values = [r'["cn=computers\, dc=example\, dc=privat"]']
+	assert utils.unicode_value(values) == values
+	assert utils.unicode_value(dumps(values)) == values
+	assert utils.unicode_config(dumps(values)) == values[0]
+	assert utils.unicode_config(dumps(values), multi_value=True) == values
+
+
+@pytest.mark.parametrize(
+	("value", "expected"),
+	[
+		("", [""]),
+		("[]", [""]),
+		([], [""]),
+		(["first", "second"], ["first", "second"]),
+		("first;second", ["first", "second"]),
+		(r"first\"value;second", ['first"value', "second"]),
+		('["first", "second"]', ["first", "second"]),
+		(dumps([r"cn=computers\, dc=example\, dc=privat"]), [r"cn=computers\, dc=example\, dc=privat"]),
+		(dumps(['quote"value', "line\nbreak", r"C:\new\test", "caf\u00e9"]), ['quote"value', "line\nbreak", r"C:\new\test", "caf\u00e9"]),
+	],
+)
+def test_unicode_value_existing_formats(value: str | list[str], expected: list[str]) -> None:
+	assert utils.unicode_value(value) == expected
+
+
+@pytest.mark.parametrize(
+	("value", "expected"),
+	[
+		("", ""),
+		("[]", ""),
+		("first;second", "first;second"),
+		('["first", "second"]', "first"),
+		(dumps([r"cn=computers\, dc=example\, dc=privat"]), r"cn=computers\, dc=example\, dc=privat"),
+	],
+)
+def test_unicode_config_existing_formats(value: str, expected: str) -> None:
+	assert utils.unicode_config(value) == expected
+
+
+def test_unicode_values_custom_delimiter() -> None:
+	assert utils.unicode_value("first|second", delimiter="|") == ["first", "second"]
+	assert utils.unicode_config("first|second", multi_value=True, delimiter="|") == ["first", "second"]
+
+
+def test_product_property_serialization_round_trips_legacy_values() -> None:
+	raw_value = r'["cn=computers\, dc=example\, dc=privat"]'
+	displayed_value = utils.unicode_value(raw_value)[0]
+	assert displayed_value == raw_value
+	serialized = dumps([displayed_value])
+	assert loads(serialized) == [raw_value]
+	assert utils.unicode_value(serialized) == [raw_value]
+	assert serialized != raw_value
+
+
+def test_product_property_serialization_keeps_normal_strings_json_safe() -> None:
+	value = r'cn=computers\, dc=example "group"'
+	serialized = dumps([value])
+	assert loads(serialized) == [value]
+	assert utils.unicode_value(serialized) == [value]
+
+
+def test_save_product_properties_uses_backend_with_unserialized_values(monkeypatch: pytest.MonkeyPatch) -> None:
+	from webgui.python.api import products
+
+	create_states = Mock()
+	monkeypatch.setattr(products, "backend", SimpleNamespace(productPropertyState_createObjects=create_states))
+	monkeypatch.setattr(products, "get_depots_of_clients", lambda objects: dict.fromkeys(objects, "depot"))
+	monkeypatch.setattr(products, "depot_get_product_version", Mock(return_value="1.0-1"))
+	monkeypatch.setattr(products, "get_product_properties", Mock(return_value=["single", "multi", "empty", "boolean"]))
+	value = r'["cn=computers\, dc=example\, dc=privat"]'
+	submitted = {"single": value, "multi": [value, "other"], "empty": [], "boolean": False}
+	data = products.ProductProperty(clientIds=["client-a", "client-b"], properties=submitted)
+
+	response = unwrap(products.save_poduct_property)(request=None, productId="product", data=data)
+
+	expected = [
+		{
+			"objectId": client,
+			"productId": "product",
+			"propertyId": property_id,
+			"values": prop_value if isinstance(prop_value, list) else [prop_value],
+		}
+		for client in data.clientIds
+		for property_id, prop_value in submitted.items()
+	]
+	create_states.assert_called_once_with(expected)
+	assert response.content == {
+		client: {
+			property_id: {"objectId": client, "productId": "product", "propertyId": property_id, "values": prop_value}
+			for property_id, prop_value in submitted.items()
+		}
+		for client in data.clientIds
+	}
+
+
+@pytest.mark.parametrize("properties", [{"valid": "value", "unknown": "value"}, {"valid": [None]}])
+def test_invalid_product_property_does_not_write(monkeypatch: pytest.MonkeyPatch, properties: dict) -> None:
+	from webgui.python.api import products
+
+	create_states = Mock()
+	monkeypatch.setattr(products, "backend", SimpleNamespace(productPropertyState_createObjects=create_states))
+	monkeypatch.setattr(products, "get_depots_of_clients", lambda objects: dict.fromkeys(objects, "depot"))
+	monkeypatch.setattr(products, "depot_get_product_version", Mock(return_value="1.0-1"))
+	monkeypatch.setattr(products, "get_product_properties", Mock(return_value=["valid"]))
+	data = products.ProductProperty(clientIds=["client"], properties=properties)
+
+	with pytest.raises(products.OpsiApiException):
+		unwrap(products.save_poduct_property)(request=None, productId="product", data=data)
+	create_states.assert_not_called()
+
+
+def test_get_product_property_state_returns_stored_values(monkeypatch: pytest.MonkeyPatch) -> None:
+	from webgui.python.api import products
+
+	class FakeResult:
+		def fetchone(self):
+			return ("stored-value",)
+
+	class FakeSession:
+		def execute(self, *_args, **_kwargs):
+			return FakeResult()
+
+		def __enter__(self):
+			return self
+
+		def __exit__(self, *_args):
+			return None
+
+	class FakeMySQL:
+		def session(self):
+			return FakeSession()
+
+	monkeypatch.setattr(products, "mysql", FakeMySQL())
+	assert products.get_product_product_property_state("client", "product", "property") == "stored-value"
 
 
 @pytest.mark.asyncio

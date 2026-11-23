@@ -577,6 +577,14 @@ export function useApiHelpers() {
     type?: 'UnicodeConfig' | 'BoolConfig'
   }) => apiPost<Record<string, unknown>>('/opsidata/config', config)
 
+  const updateConfig = (configId: string, config: Parameters<typeof createConfig>[0]) =>
+    apiPut<Record<string, unknown>>(`/opsidata/config/${encodeURIComponent(configId)}`, config)
+
+  const deleteConfig = (configId: string) => apiDelete<string>(`/opsidata/config/${encodeURIComponent(configId)}`)
+
+  const removeServerConfigValue = (configId: string, value: string | boolean) =>
+    apiPost<string>('/opsidata/config/values/remove', { configId, value })
+
   // ---------------------------------------------------------------------------
   // Admin / Maintenance
   // ---------------------------------------------------------------------------
@@ -744,6 +752,9 @@ export function useApiHelpers() {
     saveHostConfigState,
     saveServerConfigValues,
     createConfig,
+    updateConfig,
+    deleteConfig,
+    removeServerConfigValue,
 
     // Admin / Maintenance
     getBlockedClients,

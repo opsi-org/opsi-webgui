@@ -16,6 +16,10 @@ import { defineConfig, devices } from '@playwright/test'
 import { authFileFor } from './e2e/setup/auth.setup'
 
 const isNightly = process.env.CI_PIPELINE_SOURCE === 'schedule'
+const selectedBrowser = process.env.E2E_BROWSER ?? 'chromium'
+if (selectedBrowser !== 'chromium' && selectedBrowser !== 'firefox') {
+  throw new Error(`Unsupported E2E_BROWSER: ${selectedBrowser}`)
+}
 const baseURL = process.env.BASE_URL || 'https://localhost:3000/addons/webgui/app'
 const chromiumAuthFile = authFileFor('chromium')
 const firefoxAuthFile = authFileFor('firefox')
@@ -55,19 +59,21 @@ export default defineConfig({
     navigationTimeout: 30_000,
   },
 
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], storageState: chromiumAuthFile },
-      testIgnore: [/login\.spec/, /button-actions\.spec/],
-    },
-    {
-      name: 'chromium-login',
-      use: { ...devices['Desktop Chrome'] },
-      testMatch: /login\.spec/,
-    },
-    ...(isNightly
+  projects:
+    selectedBrowser === 'chromium'
       ? [
+          {
+            name: 'chromium',
+            use: { ...devices['Desktop Chrome'], storageState: chromiumAuthFile },
+            testIgnore: [/login\.spec/, /button-actions\.spec/],
+          },
+          {
+            name: 'chromium-login',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: /login\.spec/,
+          },
+        ]
+      : [
           {
             name: 'firefox',
             use: { ...devices['Desktop Firefox'], storageState: firefoxAuthFile },
@@ -78,7 +84,5 @@ export default defineConfig({
             use: { ...devices['Desktop Firefox'] },
             testMatch: /login\.spec/,
           },
-        ]
-      : []),
-  ],
+        ],
 })

@@ -8,9 +8,8 @@
 
 """Product-related API routes for the OPSI-WebGUI addon."""
 
-import json
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Body, Depends, Request, status
 from fastapi.responses import JSONResponse
@@ -31,10 +30,10 @@ from opsiconfd.rest import (
 	rest_api,
 )
 from pydantic import BaseModel, Field  # pylint: disable=no-name-in-module
-from sqlalchemy import alias, and_, column, or_, select, text  # type: ignore[import]
+from sqlalchemy import alias, and_, case, column, literal, or_, select, text  # type: ignore[import]
 from sqlalchemy.dialects.mysql import insert  # type: ignore[import]
 from sqlalchemy.exc import IntegrityError  # type: ignore[import]
-from sqlalchemy.sql.expression import table, update  # type: ignore[import]
+from sqlalchemy.sql.expression import table  # type: ignore[import]
 
 from ..const import MAX_IDS_PER_REQUEST
 from ..logger import get_logger
@@ -230,7 +229,8 @@ class Product(BaseModel):  # pylint: disable=too-few-public-methods
 	actionProgress: str
 	actionResult: str
 	lastAction: str | None = None
-	actionSequence: int | None = None
+	actionSequence: int | Literal["mixed"] | None = None
+	actionSequenceDetails: list[int] | None = None
 
 
 @api_router.get("/api/opsidata/products", response_model=list[Product])
@@ -249,6 +249,7 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 	hasFailedActionResult: bool | None = None,
 	hasPendingActionRequest: bool | None = None,
 	unused: bool | None = None,
+	includeActionSequence: bool = False,
 ) -> RESTResponse:
 	"""
 	Get products from selected depots and clients.
@@ -282,6 +283,27 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 		if not allowed_products:
 			logger.warning("No products found for user '%s'.", username)
 			return RESTResponse(data=[], total=0)
+
+	include_action_sequence = includeActionSequence or "actionSequence" in (commons.get("sortBy") or [])
+	action_sequences: dict[str, dict[str, int]] = {}
+	sequence_values: dict[str, int] = {}
+	mixed_action_sequence = -2
+	if include_action_sequence and selectedClients:
+		client_count = len(set(selectedClients))
+		# Calculate the complete client plan, independently of product filters and pagination.
+		for poc in backend.productOnClient_getObjectsWithSequence(clientId=selectedClients, productType=type):
+			if poc.actionSequence >= 0:
+				action_sequences.setdefault(poc.productId, {})[poc.clientId] = poc.actionSequence
+		for product_id, sequences in action_sequences.items():
+			values = set(sequences.values())
+			if len(sequences) < client_count:
+				values.add(-1)
+			# Keep mixed values numeric until after SQL sorting and pagination.
+			sequence_values[product_id] = next(iter(values)) if len(values) == 1 else mixed_action_sequence
+
+	sequence_column = (case(sequence_values, value=text("pod.productId"), else_=-1) if sequence_values else literal(-1)).label(
+		"actionSequence"
+	)
 
 	with mysql.session() as session:
 		where = text("pod.depotId IN :depots AND pod.producttype = :product_type")
@@ -374,19 +396,25 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 				)
 			) AS installationStatusErrorLevel,
 			IF(
-				COALESCE(poc_agg.installationStatus_distinct, 0) > 1 OR (:client_count > 1 AND poc_agg.installationStatusDetails IN ("installed")),
+				COALESCE(poc_agg.installationStatus_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.installationStatus_value <> "not_installed"
+				),
 				"mixed",
 				COALESCE(poc_agg.installationStatus_value, "not_installed")
 			) AS installationStatus,
 			poc_agg.actionRequestDetails AS actionRequestDetails,
 			IF(
-				COALESCE(poc_agg.actionRequest_distinct, 0) > 1,
+				COALESCE(poc_agg.actionRequest_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.actionRequest_value <> "none"
+				),
 				"mixed",
 				COALESCE(poc_agg.actionRequest_value, "none")
 			) AS actionRequest,
 			poc_agg.actionProgressDetails AS actionProgressDetails,
 			IF(
-				COALESCE(poc_agg.actionProgress_distinct, 0) > 1,
+				COALESCE(poc_agg.actionProgress_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.actionProgress_value <> ""
+				),
 				"mixed",
 				COALESCE(poc_agg.actionProgress_value, "")
 			) AS actionProgress,
@@ -399,23 +427,28 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 				)
 			) AS actionResultErrorLevel,
 			IF(
-				COALESCE(poc_agg.actionResult_distinct, 0) > 1 OR (:client_count > 1 AND poc_agg.actionResultDetails IN ("failed","successful")),
+				COALESCE(poc_agg.actionResult_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.actionResult_value <> "none"
+				),
 				"mixed",
 				COALESCE(poc_agg.actionResult_value, "none")
 			) AS actionResult,
 			IF(
-				COALESCE(poc_agg.lastAction_distinct, 0) > 1,
+				COALESCE(poc_agg.lastAction_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.lastAction_value <> "none"
+				),
 				"mixed",
 				COALESCE(poc_agg.lastAction_value, "none")
 			) AS lastAction,
-            NULL AS actionSequence,
-			DATE_FORMAT(
-				IF(
-					COALESCE(poc_agg.modificationTime_distinct, 0) > 1,
-					"mixed",
-					COALESCE(poc_agg.modificationTime_value, "")
-				), '%Y-%m-%dT%TZ'
+			poc_agg.lastActionDetails AS lastActionDetails,
+			IF(
+				COALESCE(poc_agg.modificationTime_distinct, 0) > 1 OR (
+					poc_agg.client_count < :client_count AND poc_agg.modificationTime_value <> ""
+				),
+				"mixed",
+				DATE_FORMAT(COALESCE(poc_agg.modificationTime_value, ""), '%Y-%m-%dT%TZ')
 			) AS modificationTime,
+			poc_agg.modificationTimeDetails AS modificationTimeDetails,
 			poc_agg.clientVersions AS clientVersions,
 			0 IN (
 				SELECT IF(
@@ -467,6 +500,7 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 		"""
 				)
 			)
+			.add_columns(sequence_column)
 			.select_from(text("PRODUCT_ON_DEPOT AS pod"))
 			.where(where)
 			.group_by(text("pod.productId"))
@@ -486,11 +520,14 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 				(
 					SELECT
 						poc.productId AS productId,
+						COUNT(DISTINCT poc.clientId) AS client_count,
 						GROUP_CONCAT(poc.clientId SEPARATOR ',') AS selectedClients,
 						GROUP_CONCAT(IFNULL(poc.installationStatus, 'not_installed') SEPARATOR ',') AS installationStatusDetails,
 						GROUP_CONCAT(IFNULL(poc.actionRequest, 'none') SEPARATOR ',') AS actionRequestDetails,
-						GROUP_CONCAT(IFNULL(poc.actionProgress, 'none') SEPARATOR ',') AS actionProgressDetails,
+						GROUP_CONCAT(HEX(IFNULL(poc.actionProgress, '')) SEPARATOR ',') AS actionProgressDetails,
+						GROUP_CONCAT(HEX(IFNULL(poc.lastAction, 'none')) SEPARATOR ',') AS lastActionDetails,
 						GROUP_CONCAT(IFNULL(poc.actionResult, 'none') SEPARATOR ',') AS actionResultDetails,
+						GROUP_CONCAT(IFNULL(DATE_FORMAT(poc.modificationTime, '%Y-%m-%dT%TZ'), '') SEPARATOR ',') AS modificationTimeDetails,
 						GROUP_CONCAT(CONCAT(poc.productVersion, '-', poc.packageVersion) SEPARATOR ',') AS clientVersions,
 						COUNT(DISTINCT IFNULL(poc.installationStatus, 'not_installed')) AS installationStatus_distinct,
 						MIN(IFNULL(poc.installationStatus, 'not_installed')) AS installationStatus_value,
@@ -558,9 +595,16 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 					"actionRequest",
 					"actionProgress",
 					"actionResult",
+					"lastAction",
+					"modificationTime",
 				]:
 					if product[value] != "mixed":
 						del product[f"{value}Details"]
+
+				for value in ("actionProgressDetails", "lastActionDetails"):
+					if value in product:
+						# Hex preserves delimiters and empty values without requiring SQL JSON functions.
+						product[value] = [bytes.fromhex(item).decode("utf-8") for item in product[value].split(",")]
 
 				for value in [
 					"selectedDepots",
@@ -569,16 +613,38 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 					"selectedClients",
 					"installationStatusDetails",
 					"actionRequestDetails",
-					"actionProgressDetails",
 					"actionResultDetails",
+					"modificationTimeDetails",
 					"clientVersions",
 				]:
 					if product.get(value):
 						product[value] = product.get(value, "").split(",")
+				if product.get("selectedClients"):
+					# Missing ProductOnClient objects contribute the same defaults as an entirely empty client selection.
+					reported_clients = set(product["selectedClients"])
+					missing_clients = [client for client in selectedClients or [] if client not in reported_clients]
+					if missing_clients:
+						product["selectedClients"].extend(missing_clients)
+						for value, default in (
+							("installationStatusDetails", "not_installed"),
+							("actionRequestDetails", "none"),
+							("actionProgressDetails", ""),
+							("actionResultDetails", "none"),
+							("lastActionDetails", "none"),
+							("modificationTimeDetails", ""),
+							("clientVersions", ""),
+						):
+							if product.get(value):
+								product[value].extend([default] * len(missing_clients))
 			product["depot_version_diff"] = bool(product.get("depot_version_diff", False))
 			product["client_version_outdated"] = bool(product.get("client_version_outdated", False))
 			product["not_on_all_depots"] = bool(product.get("not_on_all_depots", False))
-			product.pop("actionSequence", None)
+			if not include_action_sequence:
+				product.pop("actionSequence", None)
+			elif product["actionSequence"] == mixed_action_sequence:
+				product["actionSequence"] = "mixed"
+				sequences = action_sequences[product["productId"]]
+				product["actionSequenceDetails"] = [sequences.get(client, -1) for client in product["selectedClients"]]
 
 			products.append(product)
 
@@ -869,6 +935,12 @@ class Property(BaseModel):  # pylint: disable=too-few-public-methods
 	newValues: list[str] | None = [""]
 
 
+def _read_product_property_state_values(value: str | None, is_boolean: bool) -> list[str] | list[bool]:
+	if value == "[]":
+		return []
+	return [bool_value(value or "")] if is_boolean else unicode_value(value or "")
+
+
 @api_router.get("/api/opsidata/products/{productId}/properties", response_model=dict[str, Property])
 @rest_api
 def product_properties(  # pylint: disable=too-many-locals, too-many-branches, too-many-statements, redefined-builtin, invalid-name
@@ -915,15 +987,14 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 				select(
 					text(
 						"""
-				pp.productId,
 				pp.propertyId,
+				pp.productVersion,
+				pp.packageVersion,
 				CONCAT(pp.productVersion,'-',pp.packageVersion) AS version,
 				pp.type,
 				pp.description AS description,
 				pp.multiValue as multiValue,
 				pp.editable AS editable,
-				GROUP_CONCAT(ppv.value SEPARATOR ';') AS `values`,
-				(SELECT GROUP_CONCAT(`value` SEPARATOR ',') FROM PRODUCT_PROPERTY_VALUE WHERE propertyId = pp.propertyId AND productId = pp.productId AND productVersion = pp.productVersion AND packageVersion = pp.packageVersion AND (isDefault = 1 OR ppv.isDefault is NULL)) AS `defaultDetails`,
 				GROUP_CONCAT(DISTINCT(pod.depotId) SEPARATOR ',') AS depots
 			"""
 					)
@@ -939,24 +1010,20 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 			"""
 					),
 				)
-				.join(
-					text("PRODUCT_PROPERTY_VALUE AS ppv"),
-					text(
-						"""
-				pp.propertyId = ppv.propertyId AND
-				pp.productId = ppv.productId AND
-				ppv.productVersion = pp.productVersion AND
-				ppv.packageVersion = pp.packageVersion
-			"""
-					),
-					isouter=True,
-				)
 				.where(where)
-				.group_by(text("pp.productId, pp.propertyId, version"))
+				.group_by(text("pp.productId, pp.propertyId, pp.productVersion, pp.packageVersion"))
 			)  # pylint: disable=redefined-outer-name
 
-			result = session.execute(query, params)
-			result = result.fetchall()
+			result = session.execute(query, params).fetchall()
+			definition_values: dict[tuple[str, str, str], list[tuple[str, bool]]] = {}
+			if result:
+				value_query = (
+					select(text("productVersion, packageVersion, propertyId, value, isDefault"))
+					.select_from(text("PRODUCT_PROPERTY_VALUE"))
+					.where(text("productId = :productId"))
+				)
+				for product_version, package_version, property_id, value, is_default in session.execute(value_query, params):
+					definition_values.setdefault((product_version, package_version, property_id), []).append((value, is_default))
 
 			for row in result:
 				if row is not None:
@@ -964,10 +1031,21 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 					if not data["properties"].get(property["propertyId"]):
 						data["properties"][property["propertyId"]] = {}
 					_depots = list(set(property["depots"].split(",")))
-					defaults = property["defaultDetails"]
+					key = (property.pop("productVersion"), property.pop("packageVersion"), property["propertyId"])
+					is_boolean = property["type"] == "BoolProductProperty"
+					options: set[str | bool] = set()
+					defaults: set[str | bool] = set()
+					for raw_value, is_default in definition_values.get(key, []):
+						option = bool_value(raw_value) if is_boolean else raw_value
+						options.add(option)
+						if is_default:
+							defaults.add(option)
+					fallback = False if is_boolean else ""
+					possible_values = sorted(options) if options else [fallback]
+					default_values = sorted(defaults) if defaults else [fallback]
 					property["depots"] = {}
 					property["clients"] = {}
-					property["allValues"] = set()
+					property["allValues"] = set(possible_values)
 					property["versionDetails"] = {}
 					property["descriptionDetails"] = {}
 					property["multiValueDetails"] = {}
@@ -982,18 +1060,8 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 						property["multiValueDetails"][depot] = bool(property["multiValue"])
 						property["editableDetails"][depot] = bool(property["editable"])
 
-						if property["type"] == "BoolProductProperty":
-							property["allValues"].update([bool_value(value) for value in property["values"].split(",")])
-							if isinstance(defaults, dict):
-								property["defaultDetails"][depot] = [bool_value(defaults.get(depot))]
-
-							else:
-								property["defaultDetails"][depot] = [bool_value(defaults)]
-							property["possibleValues"][depot] = [bool_value(value) for value in property["values"].split(",")]
-						else:
-							property["allValues"].update(unicode_value(property["values"]))
-							property["defaultDetails"][depot] = unicode_value(defaults)
-							property["possibleValues"][depot] = unicode_value(property["values"])
+						property["defaultDetails"][depot] = default_values
+						property["possibleValues"][depot] = possible_values
 
 						query = (
 							select(
@@ -1017,12 +1085,9 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 						values = values.fetchone()
 
 						if values is not None:
-							if property["type"] == "BoolProductProperty":
-								property["depots"][depot] = [bool_value(dict(values).get("values", ""))]
-								property["allValues"].update([bool_value(dict(values).get("values", ""))])
-							else:
-								property["depots"][depot] = unicode_value(dict(values).get("values", ""))
-								property["allValues"].update(unicode_value(dict(values).get("values", "")))
+							depot_values = _read_product_property_state_values(values[0], is_boolean)
+							property["depots"][depot] = depot_values
+							property["allValues"].update(depot_values)
 							if property["depots"][depot] != property["defaultDetails"][depot]:
 								property["anyDepotDifferentFromDefault"] = True
 						else:
@@ -1052,12 +1117,9 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 							values = values.fetchone()
 
 							if values is not None:
-								if property["type"] == "BoolProductProperty":
-									property["clients"][client] = [bool_value(dict(values).get("values", ""))]
-									property["allValues"].update([bool_value(dict(values).get("values", ""))])
-								else:
-									property["clients"][client] = unicode_value(dict(values).get("values", ""))
-									property["allValues"].update(unicode_value(dict(values).get("values", "")))
+								client_values = _read_product_property_state_values(values[0], is_boolean)
+								property["clients"][client] = client_values
+								property["allValues"].update(client_values)
 								if property["clients"][client] != property["depots"][depot]:
 									property["anyClientDifferentFromDepot"] = True
 							else:
@@ -1069,7 +1131,6 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 					del property["description"]
 					del property["multiValue"]
 					del property["editable"]
-					del property["values"]
 					property["allValues"] = sorted(list(property.get("allValues", [])))
 					data["properties"][property["propertyId"]] = merge_dicts(property, data["properties"][property["propertyId"]])
 
@@ -1175,16 +1236,7 @@ def get_product_properties(product: str, version: str) -> list:
 def get_product_product_property_state(object_id: str, product_id: str, property_id: str) -> str | None:
 	with mysql.session() as session:
 		query = (
-			select(
-				text(
-					"""
-			pps.objectId AS objectId,
-			pps.productId AS productId,
-			pps.propertyId AS propertyId,
-			pps.`values` AS `values`
-		"""
-				)
-			)
+			select(text("pps.`values` AS `values`"))
 			.select_from(text("PRODUCT_PROPERTY_STATE AS pps"))
 			.where(text("productId = :product_id AND objectId = :object_id AND propertyId = :property_id"))
 		)
@@ -1243,79 +1295,47 @@ def save_poduct_property(  # pylint: disable=invalid-name, too-many-locals, too-
 	check_batch_combination(objects, data.properties, "object/property combinations")
 
 	depot_by_object = get_depots_of_clients(objects)
-	with mysql.session() as session:
-		for object_id in objects:
-			if object_id not in result_data:
-				result_data[object_id] = {}
+	states: list[dict[str, Any]] = []
+	for object_id in objects:
+		result_data[object_id] = {}
+		depot_id = depot_by_object[object_id]
 
-			depot_id = depot_by_object[object_id]
+		if depot_id not in depot_product_version:
+			depot_product_version[depot_id] = {}
+			depot_product_version[depot_id][productId] = depot_get_product_version(depot_id, productId)
 
-			if depot_id not in depot_product_version:
-				depot_product_version[depot_id] = {}
-				depot_product_version[depot_id][productId] = depot_get_product_version(depot_id, productId)
+		version = depot_product_version[depot_id][productId]
+		available_properties = get_product_properties(productId, version)
 
-			version = depot_product_version[depot_id][productId]
+		for property_id, value in data.properties.items():
+			if property_id not in available_properties:
+				logger.error("Property %s does not exist on %s.", property_id, depot_id)
+				raise OpsiApiException(
+					message=f"Failed to set Property: {property_id} for {productId} on {object_id}. Property does not exist.",
+					http_status=status.HTTP_400_BAD_REQUEST,
+				)
+			if isinstance(value, list) and value == [None]:
+				raise OpsiApiException(
+					message=f"Failed to set Property: {property_id} for {productId} on {object_id}. Null is not a valid property value.",
+					http_status=status.HTTP_400_BAD_REQUEST,
+				)
+			values = value if isinstance(value, list) else [value if isinstance(value, bool) else str(value)]
+			state = {"objectId": object_id, "productId": productId, "propertyId": property_id, "values": values}
+			states.append(state)
+			result_data[object_id][property_id] = {**state, "values": value}
 
-			available_properties = get_product_properties(productId, version)
-
-			for property_id in data.properties:
-				if property_id not in available_properties:
-					logger.error("Propertiy %s does not exist on %s.", property_id, depot_id)
-					raise OpsiApiException(
-						message=f"Failed to set Property: {property_id} for {productId} on {object_id}. Property does not exist.",
-						http_status=status.HTTP_400_BAD_REQUEST,
-					)
-				if isinstance(data.properties[property_id], bool):
-					pp_values = f"[{data.properties[property_id]}]".lower()
-				elif isinstance(data.properties[property_id], list):
-					pp_values = json.dumps(data.properties[property_id])
-				else:
-					pp_values = f'["{data.properties[property_id]}"]'
-
-				values = {
-					"objectId": object_id,
-					"productId": productId,
-					"propertyId": property_id,
-					"values": pp_values,
-				}
-
-				try:
-					if get_product_product_property_state(object_id, productId, property_id):
-						stmt = (
-							update(
-								table(
-									"PRODUCT_PROPERTY_STATE",
-									*[column(name) for name in values],
-								)  # pylint: disable=consider-iterating-dictionary
-							)
-							.where(text(f"productId = '{productId}' AND objectId = '{object_id}' AND propertyId = '{property_id}'"))
-							.values(**values)
-						)
-						session.execute(stmt, values)
-					else:
-						stmt = (
-							insert(
-								table(
-									"PRODUCT_PROPERTY_STATE",
-									*[column(name) for name in values],
-								)  # pylint: disable=consider-iterating-dictionary
-							)
-							.values(**values)
-							.on_duplicate_key_update(**values)
-						)
-						session.execute(stmt)
-					values["values"] = data.properties[property_id]
-					result_data[object_id][property_id] = values
-				except Exception as err:  # pylint: disable=broad-except
-					if isinstance(err, OpsiApiException):
-						raise err
-					logger.error("Could not save product property state: %s", err)
-					session.rollback()
-					raise OpsiApiException(
-						message=f"Failed to set Property: {property_id} for {productId} on {object_id}.",
-						http_status=status.HTTP_400_BAD_REQUEST,
-						error=err,
-					) from err
+	try:
+		if states:
+			backend.productPropertyState_createObjects(states)
+	except Exception as err:  # pylint: disable=broad-except
+		if isinstance(err, OpsiApiException):
+			raise
+		logger.error("Could not save product property states for %s: %s", productId, err)
+		raise OpsiApiException(
+			message=f"Failed to set properties for {productId}.",
+			http_status=status.HTTP_400_BAD_REQUEST,
+			error=err,
+		) from err
 
 	return RESTResponse(http_status=status.HTTP_200_OK, data=result_data)
 

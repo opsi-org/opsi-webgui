@@ -11,6 +11,24 @@
 -->
 <template>
   <div class="flex flex-col h-full min-h-0 opsi-compact-page opsi-dense-form">
+    <CoreAppAlertInline
+      v-if="possibleValueRemovalError"
+      color="error"
+      :title="$t('common.error')"
+      :description="possibleValueRemovalError"
+      variant="subtle"
+      closable
+      @close="possibleValueRemovalError = null"
+    />
+    <CoreAppAlertInline
+      v-if="globalConfigError"
+      color="error"
+      :title="$t('common.error')"
+      :description="globalConfigError"
+      variant="subtle"
+      closable
+      @close="globalConfigError = null"
+    />
     <div class="shrink-0 sticky top-0 z-10 bg-(--color-surface) mb-1">
       <div class="flex flex-wrap items-center gap-1.5" :class="isServerDefaultMode ? 'justify-end' : 'justify-between'">
         <div v-if="!isServerDefaultMode" class="flex items-center gap-1.5">
@@ -73,6 +91,11 @@
           :host-type="hostType"
           :is-depot-value-different-from-default="isDepotValueDifferentFromDefault"
           :auto-open-all="!!paramSearch"
+          :allow-possible-value-removal="isServerDefaultMode && !readonly"
+          :remove-possible-value="requestPossibleValueRemoval"
+          :can-manage-global-configs="isServerDefaultMode && !readonly"
+          :edit-configuration="openConfigEditor"
+          :delete-configuration="requestConfigDeletion"
         />
       </CoreAppCard>
     </div>
@@ -173,10 +196,74 @@
       </CoreAppCard>
     </div>
   </div>
+  <CoreAppModal v-model:open="showPossibleValueRemovalConfirmation" :title="$t('config.removePossibleValueTitle')">
+    <template #body>
+      <CoreAppAlertInline v-if="possibleValueRemovalError" color="error" :description="possibleValueRemovalError" variant="subtle" />
+      <p v-else-if="pendingPossibleValueRemoval" class="m-0">
+        {{
+          $t('config.removePossibleValueConfirm', {
+            configId: pendingPossibleValueRemoval.configId,
+            value: formatConfigValuePreview(pendingPossibleValueRemoval.value),
+          })
+        }}
+      </p>
+    </template>
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <CoreAppButton intent="dismiss" :disabled="removingPossibleValue" @click="showPossibleValueRemovalConfirmation = false">
+          {{ $t('common.cancel') }}
+        </CoreAppButton>
+        <CoreAppButton
+          color="error"
+          variant="solid"
+          :loading="removingPossibleValue"
+          :disabled="!pendingPossibleValueRemoval || removingPossibleValue"
+          @click="confirmPossibleValueRemoval"
+        >
+          {{ $t('common.remove') }}
+        </CoreAppButton>
+      </div>
+    </template>
+  </CoreAppModal>
+  <HostsCreateConfigModal
+    v-model:open="showConfigEditor"
+    :config="configBeingEdited"
+    :can-remove-possible-values="isServerDefaultMode && !readonly"
+    @updated="handleConfigUpdated"
+  />
+  <CoreAppModal
+    v-model:open="showConfigDeletionConfirmation"
+    :title="$t('config.deleteConfiguration', { configId: configBeingDeleted?.configId ?? '' })"
+  >
+    <template #body>
+      <CoreAppAlertInline v-if="configDeletionError" color="error" :description="configDeletionError" variant="subtle" />
+      <p v-else-if="configBeingDeleted" class="m-0">
+        {{ $t('config.deleteConfigurationConfirm', { configId: configBeingDeleted.configId }) }}
+      </p>
+    </template>
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <CoreAppButton intent="dismiss" :disabled="deletingConfig" @click="showConfigDeletionConfirmation = false">
+          {{ $t('common.cancel') }}
+        </CoreAppButton>
+        <CoreAppButton
+          color="error"
+          variant="solid"
+          :loading="deletingConfig"
+          :disabled="!configBeingDeleted || deletingConfig"
+          @click="confirmConfigDeletion"
+        >
+          {{ $t('common.delete') }}
+        </CoreAppButton>
+      </div>
+    </template>
+  </CoreAppModal>
 </template>
 
 <script setup lang="ts">
+  import { formatApiErrorMessage } from '~/composables/useApiHelpers'
   import { createTextFilterOptions, createTextMatcher, type TextFilterOptions } from '~/composables/useTextFilter'
+  import { formatConfigValuePreview } from '~/utils/configValuePreview'
 
   interface Param {
     configId: string
@@ -227,10 +314,104 @@
     updateClientAttributes,
     updateServerAttributes,
     getServerDefaultConfig,
+    removeServerConfigValue,
+    deleteConfig,
   } = useApiHelpers()
 
   const isServerDefaultMode = computed(() => props.hostType === 'server' && !props.hostId)
+  const showPossibleValueRemovalConfirmation = ref(false)
+  const pendingPossibleValueRemoval = ref<{ configId: string; value: string } | null>(null)
+  const removingPossibleValue = ref(false)
+  const possibleValueRemovalError = ref<string | null>(null)
+  const globalConfigError = ref<string | null>(null)
+  const configBeingEdited = ref<Param | null>(null)
+  const showConfigEditor = ref(false)
+  const configBeingDeleted = ref<Param | null>(null)
+  const showConfigDeletionConfirmation = ref(false)
+  const deletingConfig = ref(false)
+  const configDeletionError = ref<string | null>(null)
 
+  function requestPossibleValueRemoval(configId: string, value: string) {
+    const config = flatParams.value.find((param) => param.configId === configId)
+    if (!isServerDefaultMode.value || props.readonly || !config?.editable) return
+    pendingPossibleValueRemoval.value = { configId, value }
+    possibleValueRemovalError.value = null
+    showPossibleValueRemovalConfirmation.value = true
+  }
+
+  async function confirmPossibleValueRemoval() {
+    const pending = pendingPossibleValueRemoval.value
+    const config = pending ? flatParams.value.find((param) => param.configId === pending.configId) : null
+    if (!pending || !config?.editable || removingPossibleValue.value || !isServerDefaultMode.value || props.readonly) return
+
+    removingPossibleValue.value = true
+    possibleValueRemovalError.value = null
+    try {
+      const { error } = await removeServerConfigValue(pending.configId, pending.value)
+      if (error) {
+        possibleValueRemovalError.value = formatApiErrorMessage(error)
+        return
+      }
+
+      discardSingleParam(pending.configId)
+      pendingPossibleValueRemoval.value = null
+      showPossibleValueRemovalConfirmation.value = false
+      const refreshError = await fetchParameters()
+      if (refreshError) possibleValueRemovalError.value = formatApiErrorMessage(refreshError)
+    } catch (error) {
+      possibleValueRemovalError.value = formatApiErrorMessage(error)
+    } finally {
+      removingPossibleValue.value = false
+    }
+  }
+
+  function openConfigEditor(config: Param) {
+    if (!isServerDefaultMode.value || props.readonly) return
+    globalConfigError.value = null
+    configBeingEdited.value = config
+    showConfigEditor.value = true
+  }
+
+  async function handleConfigUpdated() {
+    const configId = configBeingEdited.value?.configId
+    showConfigEditor.value = false
+    configBeingEdited.value = null
+    if (configId) discardSingleParam(configId)
+    const error = await fetchParameters()
+    if (error) globalConfigError.value = formatApiErrorMessage(error)
+  }
+
+  function requestConfigDeletion(config: Param) {
+    if (!isServerDefaultMode.value || props.readonly) return
+    configBeingDeleted.value = config
+    configDeletionError.value = null
+    showConfigDeletionConfirmation.value = true
+  }
+
+  async function confirmConfigDeletion() {
+    const config = configBeingDeleted.value
+    if (!config || !isServerDefaultMode.value || props.readonly || deletingConfig.value) return
+
+    deletingConfig.value = true
+    configDeletionError.value = null
+    try {
+      const { error } = await deleteConfig(config.configId)
+      if (error) {
+        configDeletionError.value = formatApiErrorMessage(error)
+        return
+      }
+
+      discardSingleParam(config.configId)
+      configBeingDeleted.value = null
+      showConfigDeletionConfirmation.value = false
+      const refreshError = await fetchParameters()
+      if (refreshError) globalConfigError.value = formatApiErrorMessage(refreshError)
+    } catch (error) {
+      configDeletionError.value = formatApiErrorMessage(error)
+    } finally {
+      deletingConfig.value = false
+    }
+  }
   const activeTab = ref(isServerDefaultMode.value ? 'parameters' : props.tab || 'attributes')
   watch(
     () => [props.tab, isServerDefaultMode.value] as const,
@@ -513,32 +694,36 @@
     return editableAttrKeys.value.filter((k) => matches(getAttributeLabel(k)) || matches(String(editableAttributes.value[k] ?? '')))
   })
 
-  async function fetchParameters() {
+  async function fetchParameters(): Promise<Error | null> {
     const requestId = ++paramsFetchRequestId.value
     loadingParams.value = true
     try {
       if (props.hostId) {
-        const { data } = await getHostConfigObjects(props.hostId)
-        if (requestId !== paramsFetchRequestId.value) return
+        const { data, error } = await getHostConfigObjects(props.hostId)
+        if (requestId !== paramsFetchRequestId.value) return null
+        if (error) throw error
         rawParams.value = (data as Record<string, Param[]>) || {}
       } else if (props.hostType === 'server') {
         // Server defaults are fetched once in full; filtering happens client-side
         // in categoryAwareTree (refetching per keystroke made search feel slow).
-        const { data } = await getServerDefaultConfig()
-        if (requestId !== paramsFetchRequestId.value) return
+        const { data, error } = await getServerDefaultConfig()
+        if (requestId !== paramsFetchRequestId.value) return null
+        if (error) throw error
         rawParams.value = (data as Record<string, Param[]>) || {}
       } else {
-        if (requestId !== paramsFetchRequestId.value) return
+        if (requestId !== paramsFetchRequestId.value) return null
         rawParams.value = {}
       }
-    } catch {
-      if (requestId !== paramsFetchRequestId.value) return
+    } catch (error) {
+      if (requestId !== paramsFetchRequestId.value) return null
       rawParams.value = {}
+      return error instanceof Error ? error : new Error(String(error))
     } finally {
       if (requestId === paramsFetchRequestId.value) {
         loadingParams.value = false
       }
     }
+    return null
   }
 
   async function fetchAttributes() {

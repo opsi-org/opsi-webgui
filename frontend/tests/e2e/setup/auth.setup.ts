@@ -96,12 +96,7 @@ async function loginAndStore(browserName: 'chromium' | 'firefox') {
 
 async function authSetup() {
   fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true })
-
-  await loginAndStore('chromium')
-
-  if (process.env.CI_PIPELINE_SOURCE === 'schedule') {
-    await loginAndStore('firefox')
-  }
+  await loginAndStore(process.env.E2E_BROWSER === 'firefox' ? 'firefox' : 'chromium')
 }
 
 export default authSetup
