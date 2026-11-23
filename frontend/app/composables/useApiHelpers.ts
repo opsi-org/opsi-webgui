@@ -549,6 +549,8 @@ export function useApiHelpers() {
           possibleValues: unknown[]
           multiValue: boolean
           editable: boolean
+          differentFromDefault?: boolean
+          differentFromDepot?: boolean
           objects: Record<string, unknown>
           newValue?: string
           newValues?: unknown[]

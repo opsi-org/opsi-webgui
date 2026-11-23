@@ -924,8 +924,10 @@ class Property(BaseModel):  # pylint: disable=too-few-public-methods
 	description: str | None = None
 	descriptionDetails: dict | None = None
 	default: list[str] | None = ["value1"]
+	defaultDetails: dict | None = None
 	depots: dict | None = {"depot1": ["value1"]}
 	clients: dict | None = {"client1": ["value1"]}
+	clientDepotDetails: dict[str, str] | None = None
 	allClientValuesEqual: bool | None = True
 	anyDepotDifferentFromDefault: bool | None = False
 	anyClientDifferentFromDepot: bool | None = False
@@ -1049,6 +1051,7 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 					property["multiValueDetails"] = {}
 					property["editableDetails"] = {}
 					property["defaultDetails"] = {}
+					property["clientDepotDetails"] = {}
 					property["possibleValues"] = {}
 
 					for depot in _depots:
@@ -1091,6 +1094,7 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 							property["depots"][depot] = property["defaultDetails"][depot]
 
 						for client in clients_on_depot.get(depot, []):
+							property["clientDepotDetails"][client] = depot
 							query = (
 								select(
 									text(
@@ -1118,10 +1122,11 @@ def product_properties(  # pylint: disable=too-many-locals, too-many-branches, t
 								property["allValues"].update(client_values)
 								if property["clients"][client] != property["depots"][depot]:
 									property["anyClientDifferentFromDepot"] = True
-							elif property["depots"][depot] is not None:
-								property["clients"][client] = property["depots"][depot]
 							else:
-								property["clients"][client] = property["defaultDetails"][depot]
+								if property["depots"][depot] is not None:
+									property["clients"][client] = property["depots"][depot]
+								else:
+									property["clients"][client] = property["defaultDetails"][depot]
 					del property["version"]
 					del property["description"]
 					del property["multiValue"]

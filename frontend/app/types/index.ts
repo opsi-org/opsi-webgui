@@ -170,6 +170,7 @@ export interface ProductProperty {
   depots: Record<string, (string | boolean)[]>
   clients: Record<string, (string | boolean)[]>
   defaultDetails?: Record<string, (string | boolean)[]>
+  clientDepotDetails?: Record<string, string>
   versionDetails?: Record<string, string>
   descriptionDetails?: Record<string, string>
   multiValueDetails?: Record<string, boolean>

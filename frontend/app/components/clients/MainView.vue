@@ -746,7 +746,13 @@
   })
 
   watch(
-    () => [route.query.client, route.query.view, route.query.panelType, route.query.configType, route.query.inventoryTab],
+    [
+      () => route.query.client,
+      () => route.query.view,
+      () => route.query.panelType,
+      () => route.query.configType,
+      () => route.query.inventoryTab,
+    ],
     () => {
       if (panelRouteReady) void openClientPanelFromRoute()
     },

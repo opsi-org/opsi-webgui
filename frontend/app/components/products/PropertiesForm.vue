@@ -32,11 +32,12 @@
               class="min-w-0 w-full flex items-center gap-1 px-1.5 py-0.5 rounded bg-(--color-surface-hover) md:bg-transparent md:px-0 md:py-0 group/paramrow"
             >
               <span
-                class="min-w-0 text-sm font-medium md:font-normal break-all select-text"
+                class="min-w-0 text-sm break-all select-text"
                 :class="{
-                  italic: prop.anyClientDifferentFromDepot,
-                  'font-bold': prop.anyDepotDifferentFromDefault,
+                  italic: isDepotValueDifferentFromDefault(prop),
+                  'font-medium md:font-normal': !hasClientValueDifferentFromDepot(prop),
                 }"
+                :style="{ fontWeight: hasClientValueDifferentFromDepot(prop) ? 650 : undefined }"
               >
                 {{ prop.propertyId }}
               </span>
@@ -113,11 +114,13 @@
     properties: EditableProductProperty[]
     loading?: boolean
     externalFilter?: string
+    depotMode?: boolean
   }
 
   const props = withDefaults(defineProps<Props>(), {
     loading: false,
     externalFilter: '',
+    depotMode: false,
   })
 
   const emit = defineEmits<{
@@ -170,6 +173,38 @@
     return prop._value === MIXED_MARKER || prop._originalValue === MIXED_MARKER
   }
 
+  function isDepotValueDifferentFromDefault(prop: EditableProductProperty): boolean {
+    if (!props.depotMode) return prop.anyDepotDifferentFromDefault
+
+    const defaults = Object.values(prop.defaultDetails || {})
+    if (defaults.length === 0) return prop.anyDepotDifferentFromDefault
+
+    const currentValue = Array.isArray(prop._value) ? prop._value : [prop._value]
+    return defaults.some((defaultValue) => JSON.stringify(currentValue) !== JSON.stringify(defaultValue))
+  }
+
+  function hasClientValueDifferentFromDepot(prop: EditableProductProperty): boolean {
+    if (props.depotMode) return false
+
+    const clientDepotDetails = prop.clientDepotDetails
+    if (!clientDepotDetails) return prop.anyClientDifferentFromDepot
+
+    if (prop._value === MIXED_MARKER) {
+      return Object.entries(prop.clients).some(([clientId, clientValue]) => {
+        const depotId = clientDepotDetails[clientId]
+        const depotValue = depotId ? prop.depots[depotId] : undefined
+        return depotValue !== undefined && JSON.stringify(clientValue) !== JSON.stringify(depotValue)
+      })
+    }
+
+    const currentValue = Array.isArray(prop._value) ? prop._value : [prop._value]
+    return Object.keys(prop.clients).some((clientId) => {
+      const depotId = clientDepotDetails[clientId]
+      const depotValue = depotId ? prop.depots[depotId] : undefined
+      return depotValue !== undefined && JSON.stringify(currentValue) !== JSON.stringify(depotValue)
+    })
+  }
+
   function isPasswordProperty(propertyId: string): boolean {
     const id = propertyId.toLowerCase()
     return ['password', 'secret', 'passwd'].some((marker) => id.includes(marker))
@@ -189,7 +224,9 @@
       rows.push({ key: String($t('common.values')), value: prop.allValues.map(String).join(', ') })
     }
     if (prop.anyDepotDifferentFromDefault) rows.push({ key: String($t('common.note')), value: String($t('products.depotDiffNote')) })
-    if (prop.anyClientDifferentFromDepot) rows.push({ key: String($t('common.note')), value: String($t('products.clientDiffNote')) })
+    if (hasClientValueDifferentFromDepot(prop)) {
+      rows.push({ key: String($t('common.note')), value: String($t('products.clientDiffNote')) })
+    }
     return rows
   }
 
@@ -205,3 +242,4 @@
     emit('discard:property', propertyId)
   }
 </script>
+<style scoped></style>
