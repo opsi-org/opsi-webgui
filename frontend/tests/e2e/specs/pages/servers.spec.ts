@@ -73,7 +73,7 @@ test.describe('Servers', () => {
       await route.fulfill({ json: {} })
     })
 
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: en.config.create, exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByPlaceholder(en.config.idPlaceholder).fill('test.bool.config')
@@ -101,7 +101,7 @@ test.describe('Servers', () => {
       await route.fulfill({ status: 500, json: { message: 'Create test failure' } })
     })
 
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: en.config.create, exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByPlaceholder(en.config.idPlaceholder).fill('test.feedback.config')
@@ -160,7 +160,7 @@ test.describe('Servers', () => {
       await route.fulfill({ json: {} })
     })
 
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: en.config.create, exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByPlaceholder(en.config.idPlaceholder).fill('test.unicode.config')
@@ -196,7 +196,7 @@ test.describe('Servers', () => {
       await route.fulfill({ json: {} })
     })
 
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: en.config.create, exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByPlaceholder(en.config.idPlaceholder).fill('test.unicode.empty-defaults')
@@ -242,7 +242,7 @@ test.describe('Servers', () => {
 
   test('configuration values list scrolls and keeps remove controls aligned on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 420 })
-    await page.goto('/servers', { waitUntil: 'networkidle' })
+    await page.goto('/servers', { waitUntil: 'domcontentloaded' })
     await page.keyboard.press('Control+Shift+n')
     const dialog = page.getByRole('dialog')
     const possibleValueInput = dialog.getByRole('textbox', { name: en.config.addPossibleValue })
@@ -441,7 +441,7 @@ test.describe('Servers', () => {
       })
     })
 
-    await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
+    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const panel = page.getByTestId('detail-panel')
     await expect(panel.getByText('general.emptyBool', { exact: true })).toBeVisible()
@@ -593,7 +593,7 @@ test.describe('Servers', () => {
       }
     })
 
-    await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
+    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const panel = page.getByTestId('detail-panel')
     const row = panel.locator('.param-tree-node').filter({ hasText: configuration.configId }).last()
@@ -863,7 +863,7 @@ test.describe('Servers', () => {
       },
     )
 
-    await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
+    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const panel = page.getByTestId('detail-panel')
     const row = panel.locator('.param-tree-node').filter({ hasText: config.configId }).last()
@@ -921,7 +921,7 @@ test.describe('Servers', () => {
 
     configExists = true
     serverWriteAccess = false
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const readonlyRow = page.getByTestId('detail-panel').locator('.param-tree-node').filter({ hasText: config.configId }).last()
     await expect(readonlyRow.getByRole('button', { name: deleteLabel })).toHaveCount(0)
@@ -983,7 +983,7 @@ test.describe('Servers', () => {
       },
     )
 
-    await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
+    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const row = page.getByTestId('detail-panel').locator('.param-tree-node').filter({ hasText: configId }).last()
     await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', configId), exact: true }).click()
@@ -1119,7 +1119,7 @@ test.describe('Servers', () => {
       await route.fulfill({ json: {} })
     })
 
-    await page.goto('/servers?filter=', { waitUntil: 'networkidle' })
+    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('row', { name: /config\.test\.local/ })).toBeVisible()
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const panel = page.getByTestId('detail-panel')
@@ -1359,7 +1359,7 @@ test.describe('Servers', () => {
   for (const [locale, messages] of Object.entries({ en, de, fr })) {
     test(`configuration creation controls and guidance are translated in ${locale}`, async ({ page, baseURL }) => {
       await page.context().addCookies([{ name: 'opsi-webgui-user-locale', value: locale, url: baseURL! }])
-      await page.goto('/servers', { waitUntil: 'networkidle' })
+      await page.goto('/servers', { waitUntil: 'domcontentloaded' })
       await page.getByRole('button', { name: messages.config.create, exact: true }).click()
       const dialog = page.getByRole('dialog')
       await expect(dialog.getByRole('heading', { name: messages.config.create })).toBeVisible()
