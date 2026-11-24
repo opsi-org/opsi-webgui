@@ -47,6 +47,7 @@ from ..const import MAX_IDS_PER_REQUEST
 from ..logger import get_logger
 from ..utils import (
 	backend,
+	bool_value,
 	check_batch_size,
 	check_client_creation_rights,
 	filter_depot_access,
@@ -907,6 +908,21 @@ async def host_control_process_action(request: Request, data: ProcessActionRPC) 
 			error=err,
 		) from err
 	return RESTResponse(http_status=status.HTTP_200_OK, data=result)
+
+
+@api_router.post("/api/opsidata/clients/timer-event-enabled", response_model=dict[str, bool])
+@rest_api
+def get_clients_timer_event_enabled(
+	client_ids: list[str] = Body(..., min_length=1, max_length=MAX_IDS_PER_REQUEST),
+) -> RESTResponse:
+	"""Get effective timer-event activation, including inherited configuration values."""
+	config_id = "opsiclientd.event_timer.active"
+	config_values = backend.configState_getValues(config_ids=[config_id], object_ids=client_ids, with_defaults=True)
+	enabled: dict[str, bool] = {}
+	for client_id in client_ids:
+		values = config_values.get(client_id, {}).get(config_id, [])
+		enabled[client_id] = bool_value(values[0]) if values else False
+	return RESTResponse(data=enabled)
 
 
 class OpsiclientdRPC(BaseModel):  # pylint: disable=too-few-public-methods

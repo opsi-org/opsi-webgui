@@ -24,6 +24,14 @@
 
 Manage clients, deploy software, configure servers, inspect logs and perform administration tasks directly from your browser without installing additional software.
 
+In the client-agent deployment dialog, pressing **Enter** in the password field starts deployment with the same validation as the deployment button.
+
+Hover-opened action menus close immediately when you click or move keyboard focus outside them, so they do not block result dialogs or notification actions.
+
+Opening a client action menu checks the effective `opsiclientd.event_timer.active` configuration. The timer-event action is enabled when at least one selected client has it set to `true`; inactive clients are skipped.
+
+The **Show results** icon in the topbar lists running client-agent deployments and failures from the current page session; it is hidden when neither exists. Deployment details open when a run starts. If left open, a successful request displays its output without a toast and remains visible until closed, but is not saved in the topbar list. If the details are hidden at completion, success only shows a toast that disappears automatically after five seconds. Failures remain in the topbar list and trigger a notification with **Show result**. **Move to background** hides running or failed details without cancelling deployment; **Close** dismisses the result. Opening an existing entry does not start another deployment. Errors can be closed individually or together with **Close errors**, while running entries are retained until they finish. Results are kept only in memory and disappear on a full page reload or logout. Live deployment output is not available.
+
 ![OPSI-WebGUI clients overview](./screenshots/readme/opsi-webgui-clients.png)
 
 ## Install

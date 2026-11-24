@@ -31,6 +31,15 @@ The frontend SHALL style actions by their semantics, not their location. Ordinar
 - **THEN** it retains its semantic appearance, visibly appears unavailable, and cannot be activated
 - **AND** missing prerequisites are explained where needed
 
+#### Scenario: Fire a client timer event
+- **WHEN** a client action menu opens
+- **THEN** the frontend queries the selected clients' effective `opsiclientd.event_timer.active` configuration, including inherited defaults
+- **AND** the timer action is disabled while loading, on lookup failure, or when no selected client has an active timer event
+- **AND** an inactive timer event disables only that client's row action, not other clients' actions
+- **AND** a bulk timer action contacts only clients with an active timer event and reports the others as skipped rather than failed
+- **AND** disabled timer menu entries retain their ordinary label without a suffix, tooltip, or inline explanation
+- **AND** the confirmation explains the bulk scope
+
 ### Requirement: Toolbar actions have consistent dimensions
 Toolbar actions SHALL share height, icon size, and padding rules across button groups, text buttons, icon-only buttons, and menu triggers. Semantics SHALL determine color and style, not size.
 

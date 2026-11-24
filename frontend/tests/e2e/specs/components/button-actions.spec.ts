@@ -290,6 +290,54 @@ test('header and navigation controls remain visually borderless', async ({ page 
   await expect(administration).toHaveCSS('outline-style', 'solid')
 })
 
+test('timer events disable inactive rows and skip them in bulk actions', async ({ page }) => {
+  const rpcCalls: unknown[] = []
+  await page.route('**/opsidata/clients/timer-event-enabled', async (route) => {
+    const clientIds: string[] = route.request().postDataJSON()
+    await route.fulfill({
+      json: Object.fromEntries(clientIds.map((id) => [id, id === 'alpha.test.local'])),
+    })
+  })
+  await page.route('**/command/opsiclientd_rpc', async (route) => {
+    rpcCalls.push(route.request().postDataJSON())
+    await route.fulfill({ json: { 'alpha.test.local': { result: null, error: null } } })
+  })
+  await page.goto(`${appPath}/clients`)
+  const activeRow = page.locator('[id="clients-row-alpha.test.local"]')
+  const inactiveRow = page.locator('[id="clients-row-beta.test.local"]')
+
+  await inactiveRow.getByTestId('client-quick-actions-trigger-inline').click()
+  await expect(page.getByRole('option', { name: /^Fire timer event/ })).toHaveAttribute('data-disabled', '')
+  await expect(page.getByRole('option', { name: /^Fire OnDemand event/ })).not.toHaveAttribute('data-disabled')
+  await expect(page.getByRole('listbox')).not.toContainText('opsiclientd.event_timer.active')
+  await expect(page.getByRole('option', { name: /^Fire timer event/ })).toHaveText('Fire timer event')
+  await page.getByRole('option', { name: /^Fire timer event/ }).click({ force: true })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toBeHidden()
+
+  await activeRow.getByTestId('client-quick-actions-trigger-inline').click()
+  await expect(page.getByRole('option', { name: /^Fire timer event/ })).not.toHaveAttribute('data-disabled')
+  await expect(page.getByRole('option', { name: /^Fire timer event/ })).toHaveText('Fire timer event')
+  await page.keyboard.press('Escape')
+
+  await activeRow.locator('input[type="checkbox"]').check()
+  await inactiveRow.locator('input[type="checkbox"]').check()
+  await page.getByTestId('client-quick-actions-trigger').first().click()
+  const timerOption = page.getByRole('option', { name: /^Fire timer event/ })
+  await expect(timerOption).not.toHaveAttribute('data-disabled')
+  await expect(timerOption).toHaveText('Fire timer event')
+  await timerOption.click()
+  const confirmation = page.getByRole('dialog')
+  await expect(confirmation).toContainText('Only clients with an enabled timer event are contacted.')
+  await confirmation.getByRole('button', { name: 'Fire timer event', exact: true }).click()
+
+  const results = page.getByRole('dialog')
+  await expect(results.getByRole('row').filter({ hasText: 'alpha.test.local' })).toContainText('Success')
+  await expect(results.getByRole('row').filter({ hasText: 'beta.test.local' })).toContainText('Skipped')
+  expect(rpcCalls).toEqual([{ client_ids: ['alpha.test.local'], method: 'fireEvent', params: ['timer'] }])
+})
+
 test('row selection and open panel remain independent', async ({ page }, testInfo) => {
   await page.goto(`${appPath}/clients`)
   const firstRow = page.locator('[id="clients-row-alpha.test.local"]')

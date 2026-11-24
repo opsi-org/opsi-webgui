@@ -238,6 +238,42 @@ test.describe('Quick Panel - tabs', () => {
 })
 
 test.describe('Quick Actions', () => {
+  for (const inline of [true, false]) {
+    test(`timer-event availability refreshes for ${inline ? 'row' : 'bulk'} hover, keyboard and click menus`, async ({ page }) => {
+      let enabled = true
+      const requests: string[][] = []
+      await page.route('**/opsidata/clients/timer-event-enabled', async (route) => {
+        const clientIds = route.request().postDataJSON() as string[]
+        requests.push(clientIds)
+        await route.fulfill({ json: Object.fromEntries(clientIds.map((id) => [id, enabled])) })
+      })
+      await page.goto('/clients')
+      if (!inline) await selectFirstClientForQuickActions(page)
+
+      const trigger = page.getByTestId(inline ? 'client-quick-actions-trigger-inline' : 'client-quick-actions-trigger').first()
+      const timerAction = page.getByRole('option', {
+        name: /^(Fire timer event|Timer-Ereignis feuern|Déclencher l'événement timer)$/,
+      })
+      const modes = ['hover', 'keyboard', 'click'] as const
+      for (const [index, mode] of modes.entries()) {
+        enabled = mode !== 'keyboard'
+        if (mode === 'hover') await trigger.hover()
+        else if (mode === 'keyboard') await trigger.press('Enter')
+        else await trigger.click()
+
+        await expect(page.getByRole('listbox')).toBeVisible()
+        await expect.poll(() => requests.length).toBe(index + 1)
+        expect(requests[index]!.length).toBeGreaterThan(0)
+        if (enabled) await expect(timerAction).not.toHaveAttribute('data-disabled')
+        else await expect(timerAction).toHaveAttribute('data-disabled')
+
+        await page.mouse.move(0, 0)
+        await page.getByRole('link', { name: /^(Support|Unterstützung|Assistance)$/ }).focus()
+        await expect(page.getByRole('listbox')).toHaveCount(0)
+      }
+    })
+  }
+
   test('hover action menus keep search usable and close when keyboard focus leaves', async ({ page }) => {
     await page.goto('/clients')
     const trigger = page.getByTestId('client-quick-actions-trigger-inline').first()

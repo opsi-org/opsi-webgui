@@ -25,7 +25,7 @@
       </template>
     </USelectMenu>
   </span>
-  <USelectMenu v-else v-bind="accessibleAttrs" class="w-full">
+  <USelectMenu v-else v-bind="accessibleAttrs" class="w-full" @update:open="emit('update:open', $event)">
     <template v-for="(_, name) in $slots" :key="name" #[name]="slotData">
       <slot :name="name" v-bind="slotData || {}" />
     </template>
@@ -38,6 +38,7 @@
   defineOptions({ inheritAttrs: false })
 
   const props = defineProps<{ openOnHover?: boolean; borderless?: boolean; noCaret?: boolean; command?: boolean }>()
+  const emit = defineEmits<{ 'update:open': [open: boolean] }>()
   const attrs = useAttrs()
   const uiStore = useUiStore()
   const accessibleAttrs = computed(() => {
@@ -82,4 +83,6 @@
   })
 
   const { isOpen, triggerRef, scheduleOpen, scheduleClose, closeNow } = useHoverOpen()
+
+  watch(isOpen, (open) => emit('update:open', open))
 </script>
