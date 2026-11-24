@@ -53,6 +53,7 @@ export function formatApiErrorMessage(error: unknown): string {
 
 interface NormalizedActionResult {
   success: boolean
+  skipped?: boolean
   message?: string
 }
 
@@ -64,7 +65,8 @@ export function normalizeActionResults(results: Record<string, unknown> | null |
       return [
         clientId,
         {
-          success: result.success !== false && !hasError,
+          success: result.success !== false && !hasError && result.skipped !== true,
+          ...(result.skipped === true ? { skipped: true } : {}),
           message: hasError ? formatApiErrorMessage(result.error) : typeof result.message === 'string' ? result.message : undefined,
         },
       ]
@@ -348,6 +350,9 @@ export function useApiHelpers() {
   const triggerOnDemand = (clientIds: string[]) => triggerClientEvent(clientIds, 'on_demand')
 
   const triggerTimerEvent = (clientIds: string[]) => triggerClientEvent(clientIds, 'timer')
+
+  const getClientsTimerEventEnabled = (clientIds: string[]) =>
+    apiPost<Record<string, boolean>>('/opsidata/clients/timer-event-enabled', clientIds)
 
   const sendNotification = (clientIds: string[], message: string) => opsiclientdRpc(clientIds, 'showPopup', [message])
 
@@ -705,6 +710,7 @@ export function useApiHelpers() {
     triggerClientEvent,
     triggerOnDemand,
     triggerTimerEvent,
+    getClientsTimerEventEnabled,
     sendNotification,
     rebootClients,
     shutdownClients,

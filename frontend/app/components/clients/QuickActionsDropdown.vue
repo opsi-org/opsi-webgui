@@ -25,6 +25,7 @@
         :aria-label="String($t('clients.actions'))"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
         data-testid="client-quick-actions-trigger-inline"
+        @update:open="actionMenuOpen = $event"
         @update:model-value="handleActionSelect"
       >
         <CoreAppLoadingSpinner v-if="loading" size="xs" />
@@ -56,6 +57,7 @@
         :aria-label="`${clientIds.length} ${$t('clients.actions')}`"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
         data-testid="client-quick-actions-trigger"
+        @update:open="actionMenuOpen = $event"
         @update:model-value="handleActionSelect"
       >
         <CoreAppIcon :name="icons.client" class="w-4 h-4" />
@@ -141,6 +143,7 @@
           <p class="mb-2">
             {{ $t('actions.fireEventDesc', { event: 'timer' }) }}
           </p>
+          <p class="text-sm text-(--color-text-muted)">{{ $t('actions.timerEventScopeHelp') }}</p>
         </div>
 
         <div v-if="currentAction === 'notify'" class="mb-4">
@@ -316,6 +319,8 @@
   const deploymentStore = useDeploymentStore()
   const { isReadOnly, canCreateClients } = useUserPermissions()
   const { locale } = useI18n()
+  const actionMenuOpen = ref(false)
+  const { eligibleClientIds: timerClientIds, disabled: timerDisabled } = useClientTimerEvent(() => props.clientIds, actionMenuOpen)
 
   type ActionMenuItem = { label: string; icon: string; image?: string; darkImage?: string }
   const menuItem = (i: unknown): ActionMenuItem => i as ActionMenuItem
@@ -334,7 +339,7 @@
     password: '',
     type: 'windows',
   })
-  const actionResults = ref<Record<string, { success: boolean; message?: string }>>({})
+  const actionResults = ref<Record<string, { success: boolean; skipped?: boolean; message?: string }>>({})
   const statusMessage = ref<{ type: 'success' | 'error' | 'warning'; message: string } | null>(null)
   const resultFilter = ref<'all' | 'failed' | 'succeeded' | 'info'>('failed')
   const actionResultDetails = computed(() => Object.entries(actionResults.value).map(([clientId, result]) => ({ clientId, ...result })))
@@ -412,6 +417,7 @@
   })
 
   const canExecute = computed(() => {
+    if (currentAction.value === 'timer' && timerDisabled.value) return false
     if (currentAction.value === 'notify' && !notifyText.value.trim()) return false
     if (currentAction.value === 'deployClientAgent' && (!deployOptions.value.username || !deployOptions.value.password)) return false
     if (currentAction.value === 'rename' && (!renameHostname.value.trim() || !!renameValidation.value.message)) return false
@@ -440,7 +446,7 @@
         icon: action.icon,
         image: 'image' in action ? action.image : undefined,
         darkImage: 'darkImage' in action ? action.darkImage : undefined,
-        disabled: isReadOnly.value,
+        disabled: isReadOnly.value || (action.key === 'timer' && timerDisabled.value),
       })),
     )
 
@@ -471,7 +477,9 @@
   // CoreAppSelectMenu is a value-picker, not an action menu: the model is never actually
   // bound (kept null), so picking an item just fires this once instead of "selecting" it.
   function handleActionSelect(value: unknown) {
-    if (typeof value === 'string' && value) openConfirm(value)
+    if (typeof value !== 'string') return
+    const action = actionItems.value.flat().find((item) => item.value === value)
+    if (action && !action.disabled) openConfirm(value)
   }
 
   function openConfirm(action: string) {
@@ -509,7 +517,7 @@
     actionResults.value = {}
 
     try {
-      type ClientActionResult = { success?: boolean; error?: unknown; message?: string }
+      type ClientActionResult = { success?: boolean; skipped?: boolean; error?: unknown; message?: string }
       let result: Record<string, ClientActionResult> = {}
 
       switch (currentAction.value) {
@@ -521,9 +529,14 @@
         }
 
         case 'timer': {
-          const res = await triggerTimerEvent(props.clientIds)
+          const eligibleIds = [...timerClientIds.value]
+          const skippedIds = props.clientIds.filter((id) => !eligibleIds.includes(id))
+          const res = await triggerTimerEvent(eligibleIds)
           if (res.error) throw res.error
-          result = res.data || {}
+          result = { ...res.data }
+          for (const id of skippedIds) {
+            result[id] = { success: false, skipped: true, message: String($t('actions.timerEventInactive')) }
+          }
           break
         }
 
@@ -594,8 +607,7 @@
       const normalizedResults = normalizeActionResults(result)
       actionResults.value = Object.fromEntries(props.clientIds.map((id) => [id, normalizedResults[id] || { success: false }]))
 
-      const successCount = Object.values(actionResults.value).filter((r) => r.success).length
-      const failCount = props.clientIds.length - successCount
+      const failCount = Object.values(actionResults.value).filter((r) => !r.success && !r.skipped).length
 
       // Default to the failures view since that's what needs attention; fall back to all when nothing failed.
       resultFilter.value = failCount > 0 ? 'failed' : 'all'
