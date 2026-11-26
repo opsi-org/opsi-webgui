@@ -363,7 +363,8 @@
   }
 
   function ensureFocusedFieldVisible(event: FocusEvent) {
-    if (event.target instanceof HTMLElement) scrollFocusedFieldBelowAlerts(event.target)
+    // Pointer focus must not scroll between mousedown and mouseup, or the click is lost.
+    if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) scrollFocusedFieldBelowAlerts(event.target)
   }
 
   watch([configurationModeError, hasStagedPossibleValueRemovals, createConfigError], async () => {

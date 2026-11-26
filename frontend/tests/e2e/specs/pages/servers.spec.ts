@@ -64,6 +64,131 @@ async function expectConfigurationAlertBelowHeader(dialog: Locator) {
   expect(alertColors.alert.slice(0, 3)).not.toEqual(alertColors.surface.slice(0, 3))
 }
 
+const inlineMultilineValue = `${'inline-preview-'.repeat(7)}\nsecond line`
+const editMultilineValue = 'staged multiline value\nsecond line'
+
+async function setupGlobalConfigEditing(
+  page: Page,
+  overrides: Partial<{
+    possibleValues: string[]
+    defaultValues: string[]
+    value: string[]
+    editable: boolean
+  }> = {},
+) {
+  await page.setViewportSize({ width: 900, height: 420 })
+  const state = {
+    configuration: {
+      configId: 'general.editable',
+      description: 'Original description',
+      type: 'UnicodeConfig' as 'UnicodeConfig' | 'BoolConfig',
+      possibleValues: ['first', 'second', 'third', inlineMultilineValue, editMultilineValue],
+      defaultValues: ['first'],
+      value: ['first'],
+      multiValue: true,
+      editable: true,
+      ...overrides,
+    },
+    lockedConfiguration: {
+      configId: 'general.locked',
+      description: 'Non-editable values',
+      type: 'UnicodeConfig',
+      possibleValues: ['locked'],
+      defaultValues: ['locked'],
+      value: 'locked',
+      multiValue: false,
+      editable: false,
+    },
+    lastValueConfiguration: {
+      configId: 'general.last-value',
+      description: 'Last possible value',
+      type: 'UnicodeConfig',
+      possibleValues: ['only-value'],
+      defaultValues: ['only-value'],
+      value: 'only-value',
+      multiValue: false,
+      editable: true,
+    },
+    removalRequests: [] as Array<{ configId: string; value: string }>,
+    updateRequest: null as Record<string, unknown> | null,
+    lockedUpdateRequest: null as Record<string, unknown> | null,
+  }
+
+  await page.route('**/addons/webgui/api/**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname
+    let data: unknown = []
+    if (pathname.endsWith('/user/opsiserver')) data = 'config.test.local'
+    else if (pathname.endsWith('/user/configuration')) {
+      data = {
+        user: 'global-config-edit-test',
+        configuration: { read_only: false, server_write_access: true, client_creation: true },
+      }
+    } else if (pathname.endsWith('/opsidata/depots')) {
+      data = [{ id: 'config.test.local', depotId: 'config.test.local', type: 'OpsiConfigserver', description: 'Test depot' }]
+    } else if (/groups|icons/.test(pathname)) data = {}
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'X-Total-Count': String(Array.isArray(data) ? data.length : 1) },
+      body: JSON.stringify(data),
+    })
+  })
+  await page.route('**/opsidata/config**', async (route) => {
+    const method = route.request().method()
+    const pathname = new URL(route.request().url()).pathname
+    if (method === 'GET' && pathname.endsWith('/opsidata/config')) {
+      const { configId, description, type, possibleValues, value, multiValue, editable } = state.configuration
+      const configuration = { configId, description, type, possibleValues, value, multiValue, editable }
+      await route.fulfill({ json: { general: [configuration, state.lockedConfiguration, state.lastValueConfiguration] } })
+    } else if (method === 'POST' && pathname.endsWith('/opsidata/config/values/remove')) {
+      const request = route.request().postDataJSON() as { configId: string; value: string }
+      state.removalRequests.push(request)
+      if (request.configId === state.configuration.configId) {
+        state.configuration = {
+          ...state.configuration,
+          possibleValues: state.configuration.possibleValues.filter((value) => value !== request.value),
+          defaultValues: state.configuration.defaultValues.filter((value) => value !== request.value),
+          value: state.configuration.value.filter((value) => value !== request.value),
+        }
+      } else {
+        state.lastValueConfiguration = {
+          ...state.lastValueConfiguration,
+          possibleValues: state.lastValueConfiguration.possibleValues.filter((value) => value !== request.value),
+          defaultValues: state.lastValueConfiguration.defaultValues.filter((value) => value !== request.value),
+          value: '',
+        }
+      }
+      await route.fulfill({ json: 'removed' })
+    } else if (method === 'PUT' && pathname.endsWith('/opsidata/config/general.editable')) {
+      const body = route.request().postDataJSON() as Record<string, unknown>
+      state.updateRequest = body
+      state.configuration = {
+        configId: String(body.configId),
+        description: String(body.description ?? ''),
+        type: body.type === 'BoolConfig' ? 'BoolConfig' : 'UnicodeConfig',
+        possibleValues: Array.isArray(body.possibleValues) ? (body.possibleValues as string[]) : [],
+        defaultValues: Array.isArray(body.defaultValues) ? (body.defaultValues as string[]) : [],
+        value: Array.isArray(body.defaultValues) ? (body.defaultValues as string[]) : [],
+        multiValue: body.multiValue === true,
+        editable: body.editable === true,
+      }
+      await route.fulfill({ json: body })
+    } else if (method === 'PUT' && pathname.endsWith('/opsidata/config/general.locked')) {
+      state.lockedUpdateRequest = route.request().postDataJSON() as Record<string, unknown>
+      state.lockedConfiguration = { ...state.lockedConfiguration, description: String(state.lockedUpdateRequest.description ?? '') }
+      await route.fulfill({ json: state.lockedUpdateRequest })
+    } else {
+      await route.continue()
+    }
+  })
+
+  await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
+  await page.getByTestId('servers-open-global-parameters-panel').click()
+  const panel = page.getByTestId('detail-panel')
+  const row = panel.locator('.param-tree-node').filter({ hasText: state.configuration.configId }).last()
+  return { state, panel, row }
+}
+
 test.describe('Servers', () => {
   test('Bool configuration creation hides multivalue and submits one boolean default', async ({ page }) => {
     let submittedConfig: unknown
@@ -454,178 +579,49 @@ test.describe('Servers', () => {
     await expect(hostSpecificRow.getByRole('textbox', { name: en.common.value })).toHaveValue('host-specific value')
   })
 
-  test('global possible value removal is confirmed and configuration editing resets values on type change', async ({ page }) => {
-    await page.setViewportSize({ width: 900, height: 420 })
-    const inlineMultilineValue = `${'inline-preview-'.repeat(7)}\nsecond line`
-    const editMultilineValue = 'staged multiline value\nsecond line'
-    let configuration: {
-      configId: string
-      description: string
-      type: 'UnicodeConfig' | 'BoolConfig'
-      possibleValues: string[]
-      defaultValues: string[]
-      value: string[]
-      multiValue: boolean
-      editable: boolean
-    } = {
-      configId: 'general.editable',
-      description: 'Original description',
-      type: 'UnicodeConfig',
-      possibleValues: ['first', 'second', 'third', inlineMultilineValue, editMultilineValue],
-      defaultValues: ['first'],
-      value: ['first'],
-      multiValue: true,
-      editable: true,
-    }
-    let lockedConfiguration = {
-      configId: 'general.locked',
-      description: 'Non-editable values',
-      type: 'UnicodeConfig',
-      possibleValues: ['locked'],
-      defaultValues: ['locked'],
-      value: 'locked',
-      multiValue: false,
-      editable: false,
-    }
-    let lastValueConfiguration = {
-      configId: 'general.last-value',
-      description: 'Last possible value',
-      type: 'UnicodeConfig',
-      possibleValues: ['only-value'],
-      defaultValues: ['only-value'],
-      value: 'only-value',
-      multiValue: false,
-      editable: true,
-    }
-    const removalRequests: Array<{ configId: string; value: string }> = []
-    let updateRequest: Record<string, unknown> | null = null
-    let lockedUpdateRequest: Record<string, unknown> | null = null
+  test('selecting global possible values does not remove them', async ({ page }) => {
+    const { state, row } = await setupGlobalConfigEditing(page)
+    const valueControl = row.getByRole('button', { name: en.common.value, exact: true })
+    const firstRemovalConfirmationText = en.config.removePossibleValueConfirm
+      .replace('{value}', 'first')
+      .replace('{configId}', state.configuration.configId)
 
-    await page.route('**/addons/webgui/api/**', async (route) => {
-      const pathname = new URL(route.request().url()).pathname
-      let data: unknown = []
-      if (pathname.endsWith('/user/opsiserver')) data = 'config.test.local'
-      else if (pathname.endsWith('/user/configuration')) {
-        data = {
-          user: 'global-config-edit-test',
-          configuration: { read_only: false, server_write_access: true, client_creation: true },
-        }
-      } else if (pathname.endsWith('/opsidata/depots')) {
-        data = [
-          {
-            id: 'config.test.local',
-            depotId: 'config.test.local',
-            type: 'OpsiConfigserver',
-            description: 'Test depot',
-          },
-        ]
-      } else if (/groups|icons/.test(pathname)) data = {}
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'X-Total-Count': String(Array.isArray(data) ? data.length : 1) },
-        body: JSON.stringify(data),
-      })
-    })
-    await page.route('**/opsidata/config**', async (route) => {
-      const method = route.request().method()
-      const pathname = new URL(route.request().url()).pathname
-      if (method === 'GET' && pathname.endsWith('/opsidata/config')) {
-        await route.fulfill({
-          json: {
-            general: [
-              {
-                configId: configuration.configId,
-                description: configuration.description,
-                type: configuration.type,
-                possibleValues: configuration.possibleValues,
-                value: configuration.value,
-                multiValue: configuration.multiValue,
-                editable: configuration.editable,
-              },
-              lockedConfiguration,
-              lastValueConfiguration,
-            ],
-          },
-        })
-      } else if (method === 'POST' && pathname.endsWith('/opsidata/config/values/remove')) {
-        const request = route.request().postDataJSON() as { configId: string; value: string }
-        removalRequests.push(request)
-        if (request.configId === configuration.configId) {
-          configuration = {
-            ...configuration,
-            possibleValues: configuration.possibleValues.filter((value) => value !== request.value),
-            defaultValues: configuration.defaultValues.filter((value) => value !== request.value),
-            value: configuration.value.filter((value) => value !== request.value),
-          }
-        } else {
-          lastValueConfiguration = {
-            ...lastValueConfiguration,
-            possibleValues: lastValueConfiguration.possibleValues.filter((value) => value !== request.value),
-            defaultValues: lastValueConfiguration.defaultValues.filter((value) => value !== request.value),
-            value: '',
-          }
-        }
-        await route.fulfill({ json: 'removed' })
-      } else if (method === 'PUT' && pathname.endsWith('/opsidata/config/general.editable')) {
-        updateRequest = route.request().postDataJSON() as Record<string, unknown>
-        const body = updateRequest
-        configuration = {
-          configId: String(body.configId),
-          description: String(body.description ?? ''),
-          type: body.type === 'BoolConfig' ? 'BoolConfig' : 'UnicodeConfig',
-          possibleValues: Array.isArray(body.possibleValues) ? (body.possibleValues as string[]) : [],
-          defaultValues: Array.isArray(body.defaultValues) ? (body.defaultValues as string[]) : [],
-          value: Array.isArray(body.defaultValues) ? (body.defaultValues as string[]) : [],
-          multiValue: body.multiValue === true,
-          editable: body.editable === true,
-        }
-        await route.fulfill({ json: body })
-      } else if (method === 'PUT' && pathname.endsWith('/opsidata/config/general.locked')) {
-        lockedUpdateRequest = route.request().postDataJSON() as Record<string, unknown>
-        lockedConfiguration = {
-          ...lockedConfiguration,
-          description: String(lockedUpdateRequest.description ?? ''),
-        }
-        await route.fulfill({ json: lockedUpdateRequest })
-      } else {
-        await route.continue()
-      }
-    })
+    await valueControl.click()
+    await page.getByRole('button', { name: 'second', exact: true }).click()
+    await page.getByRole('button', { name: 'first', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'first', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByRole('button', { name: 'second', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText(firstRemovalConfirmationText, { exact: true })).toHaveCount(0)
+    expect(state.removalRequests).toHaveLength(0)
+  })
 
-    await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
-    await page.getByTestId('servers-open-global-parameters-panel').click()
-    const panel = page.getByTestId('detail-panel')
-    const row = panel.locator('.param-tree-node').filter({ hasText: configuration.configId }).last()
+  test('global possible value removal requires confirmation', async ({ page }) => {
+    const { state, row } = await setupGlobalConfigEditing(page)
+    const { configuration, removalRequests } = state
     const valueControl = row.getByRole('button', { name: en.common.value, exact: true })
     const firstRemovalConfirmationText = en.config.removePossibleValueConfirm
       .replace('{value}', 'first')
       .replace('{configId}', configuration.configId)
 
-    await valueControl.click()
-    await page.getByRole('button', { name: 'second', exact: true }).click()
-    await page.getByRole('button', { name: 'first', exact: true }).click()
-    await expect(page.getByText(firstRemovalConfirmationText, { exact: true })).toHaveCount(0)
-    expect(removalRequests).toHaveLength(0)
-
     const removeFirstLabel = en.config.removePossibleValue.replace('{value}', 'first')
-    let removeFirst = page.getByRole('button', { name: removeFirstLabel })
-    if (!(await removeFirst.isVisible())) await valueControl.click()
+    const removeFirst = page.getByRole('button', { name: removeFirstLabel })
+    await valueControl.click()
+    await removeFirst.focus()
     await removeFirst.click()
     let confirmation = page.getByRole('dialog').last()
     await expect(confirmation).toContainText(firstRemovalConfirmationText)
     await confirmation.getByRole('button', { name: en.common.cancel }).click()
     expect(removalRequests).toHaveLength(0)
 
-    removeFirst = page.getByRole('button', { name: removeFirstLabel })
     if (!(await removeFirst.isVisible())) await valueControl.click()
+    await removeFirst.focus()
     await removeFirst.click()
     confirmation = page.getByRole('dialog').last()
     const confirmFirstRemoval = confirmation.getByRole('button', { name: en.common.remove })
     await confirmFirstRemoval.focus()
     await page.keyboard.press('Enter')
     await expect.poll(() => removalRequests).toEqual([{ configId: 'general.editable', value: 'first' }])
-    await expect.poll(() => configuration.defaultValues).toEqual([])
+    await expect.poll(() => state.configuration.defaultValues).toEqual([])
 
     const inlineMultilineLabel = en.config.removePossibleValue.replace('{value}', inlineMultilineValue.replace(/\s+/g, ' '))
     let removeInlineMultiline = page.getByRole('button', { name: inlineMultilineLabel })
@@ -644,19 +640,25 @@ test.describe('Servers', () => {
     await expect(confirmation.getByRole('heading')).toHaveText(en.config.removePossibleValueTitle)
     await confirmation.getByRole('button', { name: en.common.remove }).click()
     await expect.poll(() => removalRequests).toHaveLength(2)
-    await expect.poll(() => configuration.possibleValues).not.toContain(inlineMultilineValue)
+    await expect.poll(() => state.configuration.possibleValues).not.toContain(inlineMultilineValue)
+  })
 
-    const lastValueRow = panel.locator('.param-tree-node').filter({ hasText: lastValueConfiguration.configId }).last()
+  test('removing the last global possible value keeps the configuration visible', async ({ page }) => {
+    const { state, panel } = await setupGlobalConfigEditing(page)
+    const lastValueRow = panel.locator('.param-tree-node').filter({ hasText: state.lastValueConfiguration.configId }).last()
     const lastValueControl = lastValueRow.getByRole('button', { name: en.common.value, exact: true })
     await lastValueControl.click()
     await page.getByRole('button', { name: en.config.removePossibleValue.replace('{value}', 'only-value') }).click()
-    confirmation = page.getByRole('dialog').last()
+    const confirmation = page.getByRole('dialog').last()
     await confirmation.getByRole('button', { name: en.common.remove }).click()
-    await expect.poll(() => lastValueConfiguration.possibleValues).toEqual([])
+    await expect.poll(() => state.lastValueConfiguration.possibleValues).toEqual([])
     await expect(lastValueRow).toBeVisible()
     await expect(page.getByRole('button', { name: en.config.removePossibleValue.replace('{value}', 'only-value') })).toHaveCount(0)
+  })
 
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', configuration.configId) }).click()
+  test('configuration editor confirms multivalue changes', async ({ page }) => {
+    const { state, row } = await setupGlobalConfigEditing(page)
+    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
     const editor = page.getByRole('dialog').last()
     const configIdInput = editor.getByPlaceholder(en.config.idPlaceholder)
     await expect(configIdInput).toBeDisabled()
@@ -664,8 +666,8 @@ test.describe('Servers', () => {
     const multiValueCheckbox = editor.getByRole('checkbox', { name: en.config.multiValue })
     await expect(multiValueCheckbox).toBeChecked()
     await multiValueCheckbox.click()
-    confirmation = page.getByRole('dialog').last()
-    await expect(confirmation).toContainText(en.config.multiValueChangeConfirm.replace('{configId}', configuration.configId))
+    let confirmation = page.getByRole('dialog').last()
+    await expect(confirmation).toContainText(en.config.multiValueChangeConfirm.replace('{configId}', state.configuration.configId))
     await confirmation.getByRole('button', { name: en.common.cancel }).click()
     await expect(multiValueCheckbox).toBeChecked()
 
@@ -682,7 +684,12 @@ test.describe('Servers', () => {
     await confirmMultiValueEnable.focus()
     await page.keyboard.press('Enter')
     await expect(multiValueCheckbox).toBeChecked()
+  })
 
+  test('staged configuration alerts stay visible while scrolling and discard on cancel', async ({ page }) => {
+    const { state, row } = await setupGlobalConfigEditing(page)
+    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
+    const editor = page.getByRole('dialog').last()
     const removeThirdLabel = en.config.removePossibleValue.replace('{value}', 'third')
     await editor.getByRole('button', { name: removeThirdLabel }).click()
     const stagedAlerts = editor.getByTestId('configuration-alerts')
@@ -709,20 +716,27 @@ test.describe('Servers', () => {
       })
       .toBe(true)
     await expect(page.getByRole('dialog')).toHaveCount(1)
-    expect(configuration.possibleValues).toContain('third')
+    expect(state.configuration.possibleValues).toContain('third')
     await editor.getByRole('button', { name: en.common.cancel, exact: true }).click()
-    expect(updateRequest).toBeNull()
-    expect(configuration.possibleValues).toContain('third')
+    expect(state.updateRequest).toBeNull()
+    expect(state.configuration.possibleValues).toContain('third')
+  })
 
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', configuration.configId) }).click()
+  test('configuration editor stages possible value changes until saved', async ({ page }) => {
+    const { state, row } = await setupGlobalConfigEditing(page, {
+      possibleValues: ['second', 'third', editMultilineValue],
+      defaultValues: [],
+      value: [],
+    })
+    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
     const stagedEditor = page.getByRole('dialog').last()
-    await stagedEditor.getByRole('button', { name: removeThirdLabel }).click()
+    await stagedEditor.getByRole('button', { name: en.config.removePossibleValue.replace('{value}', 'third') }).click()
     const removeEditMultilineLabel = en.config.removePossibleValue.replace('{value}', editMultilineValue.replace(/\s+/g, ' '))
     const removeEditMultilineButton = stagedEditor.getByRole('button', { name: removeEditMultilineLabel })
     await removeEditMultilineButton.click()
     await expect(stagedEditor).toContainText(en.config.possibleValueChangesStaged)
     await expect(page.getByRole('dialog')).toHaveCount(1)
-    expect(configuration.possibleValues).toContain(editMultilineValue)
+    expect(state.configuration.possibleValues).toContain(editMultilineValue)
 
     const newValueInput = stagedEditor.getByRole('textbox', { name: en.config.addPossibleValue })
     await newValueInput.fill('new-addition')
@@ -736,39 +750,49 @@ test.describe('Servers', () => {
     await expect(secondDefault).toBeVisible()
     await secondDefault.click()
     await expect(stagedEditor).toContainText(en.config.possibleValueChangesStaged)
-    expect(configuration.possibleValues).toContain('third')
-    expect(removalRequests).toHaveLength(3)
+    expect(state.configuration.possibleValues).toContain('third')
+    expect(state.removalRequests).toHaveLength(0)
 
     await stagedEditor.getByRole('button', { name: en.common.save, exact: true }).click()
-    await expect.poll(() => updateRequest).not.toBeNull()
-    expect(updateRequest).toMatchObject({
+    await expect.poll(() => state.updateRequest).not.toBeNull()
+    expect(state.updateRequest).toMatchObject({
       configId: 'general.editable',
       possibleValues: ['second', 'new-addition'],
       defaultValues: ['second'],
       editable: false,
     })
-    expect(configuration.possibleValues).toEqual(['second', 'new-addition'])
+    expect(state.configuration.possibleValues).toEqual(['second', 'new-addition'])
+  })
 
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', configuration.configId) }).click()
+  test('changing a configuration type requires confirmation and resets values', async ({ page }) => {
+    const { state, row } = await setupGlobalConfigEditing(page, {
+      possibleValues: ['second', 'new-addition'],
+      defaultValues: ['second'],
+      value: ['second'],
+      editable: false,
+    })
+    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
     const typeEditor = page.getByRole('dialog').last()
     await typeEditor.getByRole('textbox', { name: en.common.description }).fill('Updated description')
     await typeEditor.getByText('Unicode', { exact: true }).click()
     await page.getByRole('option', { name: 'Bool', exact: true }).click()
-    confirmation = page.getByRole('dialog').last()
-    await expect(confirmation).toContainText(en.config.typeChangeConfirm.replace('{configId}', configuration.configId))
+    let confirmation = page.getByRole('dialog').last()
+    await expect(confirmation).toContainText(en.config.typeChangeConfirm.replace('{configId}', state.configuration.configId))
     await confirmation.getByRole('button', { name: en.common.cancel }).click()
     await expect(typeEditor.getByText('second', { exact: true })).toBeVisible()
 
-    await typeEditor.getByText('Unicode', { exact: true }).click()
+    // The hover-open menu may already be open after canceling; clicking its trigger would close it.
+    const typeSelector = typeEditor.getByRole('button', { name: en.common.type })
+    await typeSelector.hover()
+    await expect(typeSelector).toHaveAttribute('aria-expanded', 'true')
     await page.getByRole('option', { name: 'Bool', exact: true }).click()
     confirmation = page.getByRole('dialog').last()
     const confirmTypeChange = confirmation.getByRole('button', { name: en.common.ok })
     await confirmTypeChange.focus()
     await page.keyboard.press('Enter')
-    updateRequest = null
     await typeEditor.getByRole('button', { name: en.common.save, exact: true }).click()
-    await expect.poll(() => updateRequest).not.toBeNull()
-    expect(updateRequest).toMatchObject({
+    await expect.poll(() => state.updateRequest).not.toBeNull()
+    expect(state.updateRequest).toMatchObject({
       configId: 'general.editable',
       description: 'Updated description',
       type: 'BoolConfig',
@@ -776,13 +800,20 @@ test.describe('Servers', () => {
       defaultValues: ['false'],
       editable: false,
     })
-    expect(updateRequest).not.toHaveProperty('possibleValues')
+    expect(state.updateRequest).not.toHaveProperty('possibleValues')
+  })
 
-    const lockedRow = panel.locator('.param-tree-node').filter({ hasText: lockedConfiguration.configId }).last()
+  test('non-editable configuration values can be enabled and disabled in the editor', async ({ page }) => {
+    const { state, panel } = await setupGlobalConfigEditing(page)
+    const lockedRow = panel.locator('.param-tree-node').filter({ hasText: state.lockedConfiguration.configId }).last()
     const removeLockedLabel = en.config.removePossibleValue.replace('{value}', 'locked')
     await expect(lockedRow.getByRole('button', { name: removeLockedLabel })).toHaveCount(0)
-    await lockedRow.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', lockedConfiguration.configId) }).click()
+    await lockedRow
+      .getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.lockedConfiguration.configId) })
+      .click()
     const lockedEditor = page.getByRole('dialog').last()
+    await page.mouse.move(0, 0)
+    await expect(lockedEditor.getByRole('button', { name: en.common.type })).toHaveAttribute('aria-expanded', 'false')
     const lockedEditable = lockedEditor.getByRole('checkbox', { name: en.common.editable })
     const lockedPossibleValueInput = lockedEditor.getByRole('textbox', { name: en.config.addPossibleValue })
     await expect(lockedEditor.getByRole('button', { name: removeLockedLabel })).toHaveCount(0)
@@ -797,8 +828,8 @@ test.describe('Servers', () => {
     await lockedDescription.fill('Updated non-editable definition')
     await expect(lockedDescription).toHaveValue('Updated non-editable definition')
     await lockedEditor.getByRole('button', { name: en.common.save, exact: true }).click()
-    await expect.poll(() => lockedUpdateRequest).not.toBeNull()
-    expect(lockedUpdateRequest).toMatchObject({
+    await expect.poll(() => state.lockedUpdateRequest).not.toBeNull()
+    expect(state.lockedUpdateRequest).toMatchObject({
       configId: 'general.locked',
       description: 'Updated non-editable definition',
       editable: false,
@@ -1192,7 +1223,8 @@ test.describe('Servers', () => {
       longMultiValuePicker.evaluate((element) => element.getBoundingClientRect()),
       longMultiValueRow.evaluate((element) => element.getBoundingClientRect()),
     ])
-    expect(longMultiPickerLayout[0].right).toBeLessThanOrEqual(longMultiPickerLayout[1].right)
+    // Firefox reports sub-pixel fractions for identical edges.
+    expect(longMultiPickerLayout[0].right - longMultiPickerLayout[1].right).toBeLessThan(1)
     await longMultiValuePicker.click()
     const longMultiOption = page.getByRole('button', { name: longPossibleValue, exact: true })
     await expect(longMultiOption).toHaveAttribute('aria-pressed', 'true')
