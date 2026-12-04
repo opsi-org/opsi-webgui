@@ -294,6 +294,10 @@
     "editMultilineValue": "Mehrzeiligen Wert bearbeiten",
     "editMultilineValueNumber": "Mehrzeiligen Wert {number} bearbeiten",
     "pressEnterToAdd": "Enter drücken zum Hinzufügen eines Einzelwerts",
+    "attributes": {
+      "smartCache": "Smart Cache",
+      "wanMode": "WAN-Modus"
+    },
     "attributeHelp": {
       "monitoring": "Steuert die opsiconfd-Gesundheitsprüfung für diesen Client."
     },

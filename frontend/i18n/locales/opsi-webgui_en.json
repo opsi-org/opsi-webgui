@@ -294,6 +294,10 @@
     "editMultilineValue": "Edit multiline value",
     "editMultilineValueNumber": "Edit multiline value {number}",
     "pressEnterToAdd": "Press Enter to add single-line value",
+    "attributes": {
+      "smartCache": "Smart Cache",
+      "wanMode": "WAN mode"
+    },
     "attributeHelp": {
       "monitoring": "Controls the opsiconfd health-check monitoring for this client."
     },
