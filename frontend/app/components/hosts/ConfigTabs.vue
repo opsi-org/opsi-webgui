@@ -159,7 +159,7 @@
                 :model-value="toBooleanAttribute(editableAttributes[key])"
                 :disabled="readonly"
                 :aria-label="getAttributeLabel(key)"
-                @update:model-value="(v: boolean | 'indeterminate') => (editableAttributes[key] = v === true)"
+                @update:model-value="(v: boolean | 'indeterminate') => setBooleanAttribute(key, v === true)"
               />
               <CoreAppPasswordInput
                 v-else-if="isPasswordAttribute(key)"
@@ -637,7 +637,15 @@
   )
 
   function discardSingleAttribute(key: string) {
-    editableAttributes.value = { ...editableAttributes.value, [key]: originalAttributes.value[key] }
+    const value = originalAttributes.value[key]
+    if (key === 'smartCache' || key === 'wanMode') setBooleanAttribute(key, toBooleanAttribute(value))
+    else editableAttributes.value = { ...editableAttributes.value, [key]: value }
+  }
+
+  function setBooleanAttribute(key: string, value: boolean) {
+    editableAttributes.value[key] = value
+    if (value && key === 'smartCache' && 'wanMode' in editableAttributes.value) editableAttributes.value.wanMode = false
+    if (value && key === 'wanMode' && 'smartCache' in editableAttributes.value) editableAttributes.value.smartCache = false
   }
 
   const READONLY_KEYS = ['type', 'created', 'lastSeen', 'systemUUID', 'hostId', 'depotId', 'id', 'uefi', 'uefi_value']
@@ -658,8 +666,6 @@
     oneTimePassword: 'One-Time Password',
     uefi: 'UEFI',
     uefi_value: 'UEFI boot value',
-    wanMode: 'WAN / VPN mode',
-    smartCache: 'SmartCache',
     installOnShutdown: 'Install pending software on shutdown',
     monitoring: 'Monitoring',
     type: 'Type',
@@ -677,11 +683,25 @@
   const isPasswordAttribute = (k: string) => PASSWORD_KEYS.includes(k)
   const isBooleanAttribute = (k: string) => typeof originalAttributes.value[k] === 'boolean' || BOOLEAN_ATTRIBUTE_KEYS.includes(k)
   const toBooleanAttribute = (value: unknown) => value === true || value === 1 || value === '1' || value === 'true'
-  const getAttributeLabel = (k: string) => ATTR_LABELS[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())
+  const getAttributeLabel = (k: string) => {
+    if (k === 'smartCache' || k === 'wanMode') return String($t(`config.attributes.${k}`))
+    return ATTR_LABELS[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())
+  }
   const getAttributeHelp = (k: string) => ATTRIBUTE_HELP[k]
 
   const readonlyAttrKeys = computed(() => Object.keys(editableAttributes.value).filter((k) => isReadonlyAttribute(k)))
-  const editableAttrKeys = computed(() => Object.keys(editableAttributes.value).filter((k) => !isReadonlyAttribute(k)))
+  const editableAttrKeys = computed(() => {
+    const keys = Object.keys(editableAttributes.value).filter((k) => !isReadonlyAttribute(k))
+    const smartCacheIndex = keys.indexOf('smartCache')
+    const wanModeIndex = keys.indexOf('wanMode')
+    if (smartCacheIndex !== -1 && wanModeIndex !== -1) {
+      const firstIndex = Math.min(smartCacheIndex, wanModeIndex)
+      const otherKeys = keys.filter((key) => key !== 'smartCache' && key !== 'wanMode')
+      otherKeys.splice(firstIndex, 0, 'smartCache', 'wanMode')
+      return otherKeys
+    }
+    return keys
+  })
   const filteredReadonlyAttrKeys = computed(() => {
     const matches = paramMatcher.value.test
     if (!matches) return readonlyAttrKeys.value
@@ -738,6 +758,9 @@
       const fetcher = props.hostType === 'server' ? getServerAttributes(props.hostId) : getHostAttributes(props.hostId)
       const { data } = await fetcher
       const attrs = (data as Array<Record<string, unknown>>)?.[0] || {}
+      for (const key of ['smartCache', 'wanMode']) {
+        if (key in attrs) attrs[key] = toBooleanAttribute(attrs[key])
+      }
       originalAttributes.value = { ...attrs }
       editableAttributes.value = { ...attrs }
       attributesLoadedHostId.value = props.hostId
