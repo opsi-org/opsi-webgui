@@ -44,7 +44,8 @@
         "GitHub.copilot-chat",
         "Vue.volar",
         "bradlc.vscode-tailwindcss",
-        "esbenp.prettier-vscode"
+        "esbenp.prettier-vscode",
+        "eamodio.gitlens"
       ]
     }
   },
