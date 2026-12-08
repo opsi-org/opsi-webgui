@@ -4,6 +4,7 @@ overrides:
   minimatch: '>=11.0.1'
   glob: '>=14.0.2'
   esbuild: '>=0.28.1'
+  tar@<8.0.2: ^8.0.2
 
 allowBuilds:
   '@parcel/watcher': true
