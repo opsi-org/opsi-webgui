@@ -262,12 +262,6 @@ export default defineAppConfig({
         },
       },
     },
-    toggle: {
-      slots: {
-        root: 'bg-(--color-border) data-[state=checked]:bg-(--color-primary)',
-        thumb: 'bg-white dark:bg-(--color-text)',
-      },
-    },
     formGroup: {
       slots: {
         root: 'rounded-lg p-1.5 -mx-1.5 transition-colors duration-100 hover:bg-(--color-surface-hover)/50',
