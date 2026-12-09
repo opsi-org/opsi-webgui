@@ -13,10 +13,15 @@ import os
 import socket
 import uuid
 from string import Template
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 import requests
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from webgui.python.api import products as products_api
 
 from .utils import (  # pylint: disable=unused-import
 	ADMIN_PASS,
@@ -35,6 +40,37 @@ depot_versions = {
 	"pytest-test-depot.uib.gmbh": "1.0-1",
 	"pytest-test-depot2.uib.gmbh": "2.0-1",
 }
+
+
+def test_product_icons_backend_route(monkeypatch: pytest.MonkeyPatch) -> None:
+	icon = Mock()
+	icon.serialize.return_value = {"productId": "allowed", "productVersion": "1", "packageVersion": "2", "data": b"png"}
+	get_icons = Mock(return_value=[icon])
+	monkeypatch.setattr(products_api, "backend", SimpleNamespace(productIcon_getObjects=get_icons))
+	monkeypatch.setattr(products_api, "get_username", lambda: "test-user")
+	monkeypatch.setattr(products_api, "user_register", lambda: True)
+	monkeypatch.setattr(products_api, "product_group_access_configured", lambda _: True)
+	monkeypatch.setattr(products_api, "get_allowed_group_objects", lambda _user, _type: ["allowed"])
+	app = FastAPI()
+	app.include_router(products_api.api_router)
+
+	with TestClient(app) as client:
+		assert client.get("/api/opsidata/producticons").status_code == 405
+		response = client.post("/api/opsidata/producticons", json=["allowed", "denied"])
+		assert response.status_code == 200
+		assert response.json() == [{"productId": "allowed", "productVersion": "1", "packageVersion": "2", "data": "cG5n"}]
+		get_icons.assert_called_once_with(
+			attributes=["productId", "productVersion", "packageVersion", "data"],
+			productId=["allowed"],
+			variant="default",
+			mediaType="image/png",
+		)
+		get_icons.reset_mock()
+		assert client.post("/api/opsidata/producticons", json=[]).json() == []
+		assert client.post("/api/opsidata/producticons", json=["denied"]).json() == []
+		assert client.post("/api/opsidata/producticons", json=["*"]).status_code == 422
+		get_icons.assert_not_called()
+
 
 test_data = [
 	(

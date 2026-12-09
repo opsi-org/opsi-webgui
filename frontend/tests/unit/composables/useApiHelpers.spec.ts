@@ -17,6 +17,38 @@ describe('buildQueryString', () => {
     expect(buildQueryString({ filterQuery: undefined, hardwareClass: null, page: 1, perPage: 100 })).toBe('?page=1&perPage=100')
   })
 
+  describe('product icons API', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('requests icons only for the supplied products', async () => {
+      const icon = { productId: 'product', productVersion: '1', packageVersion: '2', data: 'aW1hZ2U=' }
+      const raw = vi.fn().mockResolvedValue({ _data: [icon], headers: new Headers() })
+      vi.stubGlobal('useNuxtApp', () => ({ $customFetch: { raw } }))
+
+      const response = await useApiHelpers().getProductIcons(['product'])
+
+      expect(raw).toHaveBeenCalledWith('/opsidata/producticons', {
+        method: 'POST',
+        body: ['product'],
+      })
+      expect(response.data).toEqual([icon])
+      expect(response.error).toBeNull()
+    })
+
+    it('surfaces API and malformed response errors', async () => {
+      const raw = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('API failed'))
+        .mockResolvedValueOnce({ _data: [{}], headers: new Headers() })
+      vi.stubGlobal('useNuxtApp', () => ({ $customFetch: { raw } }))
+
+      expect((await useApiHelpers().getProductIcons(['product'])).error?.message).toBe('API failed')
+      expect((await useApiHelpers().getProductIcons(['product'])).error?.message).toBe('Invalid product icons response')
+    })
+  })
+
   describe('timer event API helpers', () => {
     afterEach(() => {
       vi.unstubAllGlobals()

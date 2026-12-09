@@ -10,6 +10,7 @@
  * useCachedData - Shared cached data composable for slow-changing data shared across pages.
  */
 import type { GroupTreeNodeData } from '~/types'
+import type { ProductIcon } from '~/composables/useApiHelpers'
 import { useUserStore } from '~/stores/userStore'
 import { extractRecursiveMembersFromDynamicResponse } from '../utils/groupMembers'
 
@@ -48,10 +49,17 @@ const disabledFeaturesState = reactive({
 
 // Product icons cache
 const productIconsState = reactive({
-  data: null as Record<string, unknown> | null,
-  loading: false,
-  fetched: false,
+  data: Object.create(null) as Record<string, ProductIcon[]>,
 })
+const fetchedProductIcons = new Set<string>()
+const loadingProductIcons = new Set<string>()
+
+export function getProductIconUrl(icons: ProductIcon[] | undefined, depotVersions?: string[]): string | undefined {
+  const icon = depotVersions?.length
+    ? icons?.find((item) => depotVersions.includes(`${item.productVersion}-${item.packageVersion}`))
+    : icons?.[0]
+  return icon ? `data:image/png;base64,${icon.data}` : undefined
+}
 
 // Changelogs cache
 const changelogsState = reactive({
@@ -341,19 +349,25 @@ export function useCachedData() {
 
   // Product icons
 
-  async function fetchProductIcons(force = false) {
-    if (productIconsState.fetched && !force) return productIconsState.data
-    productIconsState.loading = true
+  async function fetchProductIcons(productIds: string[]) {
+    const ids = [...new Set(productIds)].filter((id) => !fetchedProductIcons.has(id) && !loadingProductIcons.has(id))
+    if (!ids.length) return
+    ids.forEach((id) => loadingProductIcons.add(id))
     try {
-      const { data, error } = await getProductIcons()
-      if (!error && data?.result) {
-        productIconsState.data = data.result as Record<string, unknown>
-        productIconsState.fetched = true
+      const { data, error } = await getProductIcons(ids)
+      if (error || !data) {
+        console.error('Failed to fetch product icons:', error)
+        return
       }
+      for (const icon of data) {
+        if (!ids.includes(icon.productId) || !icon.data) continue
+        const icons = (productIconsState.data[icon.productId] ??= [])
+        icons.push(icon)
+      }
+      ids.forEach((id) => fetchedProductIcons.add(id))
     } finally {
-      productIconsState.loading = false
+      ids.forEach((id) => loadingProductIcons.delete(id))
     }
-    return productIconsState.data
   }
 
   // Changelogs

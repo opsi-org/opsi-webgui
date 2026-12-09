@@ -21,6 +21,13 @@ interface ApiRequestOptions {
   signal?: AbortSignal
 }
 
+export interface ProductIcon {
+  productId: string
+  productVersion: string
+  packageVersion: string
+  data: string
+}
+
 export function formatApiErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) {
     const responseData = (error as Error & { data?: unknown }).data
@@ -393,7 +400,25 @@ export function useApiHelpers() {
     actionResult?: string
   }) => apiPost<void>('/opsidata/clients/products', data)
 
-  const getProductIcons = () => apiGet<{ result: Record<string, unknown> }>('/opsidata/producticons')
+  const getProductIcons = async (productIds: string[]): Promise<ApiResponse<ProductIcon[]>> => {
+    const response = await apiPost<unknown>('/opsidata/producticons', productIds)
+    if (response.error) return { data: null, error: response.error, total: null }
+    if (
+      !Array.isArray(response.data) ||
+      !response.data.every(
+        (icon: unknown) =>
+          icon !== null &&
+          typeof icon === 'object' &&
+          typeof (icon as ProductIcon).productId === 'string' &&
+          typeof (icon as ProductIcon).productVersion === 'string' &&
+          typeof (icon as ProductIcon).packageVersion === 'string' &&
+          typeof (icon as ProductIcon).data === 'string',
+      )
+    ) {
+      return { data: null, error: new Error('Invalid product icons response'), total: null }
+    }
+    return { data: response.data, error: null, total: null }
+  }
 
   const getInstallationStatuses = () => apiGet<string[]>('/opsidata/products/installation-status')
 

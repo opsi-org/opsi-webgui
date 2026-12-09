@@ -172,8 +172,8 @@
       <template #cell-productId="{ row }">
         <div class="flex items-center gap-2">
           <img
-            v-if="productIcons[(row as ProductRow).productId]"
-            :src="productIcons[(row as ProductRow).productId]"
+            v-if="productIconUrl(row as ProductRow)"
+            :src="productIconUrl(row as ProductRow)"
             :alt="(row as ProductRow).productId"
             loading="lazy"
             class="w-5 h-5 shrink-0 rounded object-contain"
@@ -376,7 +376,13 @@
 
     <template #panel-title>
       <span class="flex items-center gap-2">
-        <CoreAppIcon :name="icons.product" class="w-4 h-4 shrink-0" />
+        <img
+          v-if="configProduct && productIconUrl(configProduct)"
+          :src="productIconUrl(configProduct)"
+          alt=""
+          class="w-4 h-4 shrink-0 rounded object-contain"
+        />
+        <CoreAppIcon v-else :name="icons.product" class="w-4 h-4 shrink-0" />
         {{ configProduct?.productId }}
       </span>
     </template>
@@ -432,6 +438,7 @@
   import { useDataTableFilterStore } from '~/stores/dataTableFilterStore'
   import { storeToRefs } from 'pinia'
   import { formatApiErrorMessage, normalizeProcessActionResult } from '~/composables/useApiHelpers'
+  import { getProductIconUrl } from '~/composables/useCachedData'
   import { applyBulkActionRequest } from '~/utils/actionRequest'
 
   interface Props {
@@ -564,7 +571,9 @@
       if (typeof id === 'string' && id) applyFavoriteFromRoute(id)
     },
   )
-  const productIcons = computed(() => (cachedProductIcons.value ?? {}) as Record<string, string>)
+  function productIconUrl(product: ProductRow): string | undefined {
+    return getProductIconUrl(cachedProductIcons.value[product.productId], product.depotVersions)
+  }
   const processActionsOpen = ref(false)
   const productLiveStatus = ref(new Map<string, ProductLiveStatus>())
 
@@ -1335,6 +1344,9 @@
       if (requestId !== fetchProductsRequestId.value) return
       if (result.error) throw result.error
       const newData = (result.data || []) as ProductRow[]
+      for (let offset = 0; offset < newData.length; offset += 1000) {
+        void fetchProductIcons(newData.slice(offset, offset + 1000).map((product) => product.productId))
+      }
       if (result.total !== null) totalItems.value = result.total
       if (!isReload && effectiveParams && effectiveParams.pageNumber > 1) {
         rowOffset.value += appendInfinitePage(products.value, newData, effectiveParams.perPage, (product) => product.productId)
@@ -1496,9 +1508,9 @@
     // clicks on a different favorite are handled by the watch() above (no remount happens).
     const savedSearchId = route.query.savedSearchId as string | undefined
     if (savedSearchId) {
-      await Promise.all([applyFavoriteFromRoute(savedSearchId), fetchProductIcons()])
+      await applyFavoriteFromRoute(savedSearchId)
     } else {
-      await Promise.all([fetchProducts(buildInitialPageParams(currentFilterQuery.value)), fetchProductIcons()])
+      await fetchProducts(buildInitialPageParams(currentFilterQuery.value))
     }
     tryOpenPanelFromRoute()
   })

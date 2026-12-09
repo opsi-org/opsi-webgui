@@ -9,10 +9,9 @@
 """Product-related API routes for the OPSI-WebGUI addon."""
 
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, Request, status
-from fastapi.responses import JSONResponse
 
 try:
 	from opsi.opsi.service.model.object import ProductOnClient
@@ -844,69 +843,32 @@ def save_poduct_on_client(  # pylint: disable=too-many-locals, too-many-statemen
 	return RESTResponse(http_status=http_status, data=result_data)
 
 
-# Cache for product icons (avoid scanning depot on every request)
-_product_icons_cache: dict[str, str] = {}
-_product_icons_cache_time: float = 0
-_PRODUCT_ICONS_CACHE_TTL: int = 300  # 5 minutes
+@api_router.post("/api/opsidata/producticons")
+@rest_api
+def product_icons_for_products(
+	product_ids: Annotated[list[Annotated[str, Field(min_length=1, pattern=r"^[^*]+$")]], Body(max_length=MAX_IDS_PER_REQUEST)],
+) -> RESTResponse:
+	"""Return default PNG icons for the requested products."""
+	if not product_ids:
+		return RESTResponse(data=[])
 
+	username = get_username()
+	if user_register() and product_group_access_configured(username):
+		allowed_products = get_allowed_group_objects(username, "ProductGroup")
+		if not allowed_products:
+			return RESTResponse(data=[])
+		allowed_products = set(allowed_products)
+		product_ids = [product_id for product_id in product_ids if product_id in allowed_products]
+		if not product_ids:
+			return RESTResponse(data=[])
 
-def _scan_product_icons() -> dict[str, str]:
-	"""Scan depot directory for product icon files.
-	Reads productIconFilePath from opsi-meta-data.toml when available.
-	"""
-	import os
-	import posixpath
-
-	try:
-		import tomllib
-	except ModuleNotFoundError:
-		import tomli as tomllib  # type: ignore[no-redef]
-
-	from opsiconfd.config import DEPOT_DIR  # type: ignore[import]
-
-	icons_map: dict[str, str] = {}
-	try:
-		for entry in os.scandir(DEPOT_DIR):
-			if not entry.is_dir():
-				continue
-			product_id = entry.name
-
-			meta_path = os.path.join(entry.path, "opsi-meta-data.toml")
-			if not os.path.isfile(meta_path):
-				continue
-			try:
-				with open(meta_path, "rb") as f:
-					meta = tomllib.load(f)
-				product_meta = meta.get("product", {})
-				icon_file = product_meta.get("productIconFilePath", "") or product_meta.get("product_icon_file_path", "")
-				if not icon_file:
-					continue
-				icon_file = icon_file.replace("\\", "/")
-				normalized = posixpath.normpath(icon_file)
-				if normalized.startswith("..") or normalized.startswith("/"):
-					continue
-				if os.path.isfile(os.path.join(entry.path, normalized)):
-					icons_map[product_id] = f"/depot/{product_id}/{normalized}"
-			except Exception:
-				pass
-	except Exception:
-		pass
-	return icons_map
-
-
-@api_router.get("/api/opsidata/producticons")
-def product_icons() -> JSONResponse:
-	import time
-
-	global _product_icons_cache, _product_icons_cache_time
-
-	now = time.time()
-	if _product_icons_cache and (now - _product_icons_cache_time) < _PRODUCT_ICONS_CACHE_TTL:
-		return JSONResponse({"result": _product_icons_cache})
-
-	_product_icons_cache = _scan_product_icons()
-	_product_icons_cache_time = now
-	return JSONResponse({"result": _product_icons_cache})
+	icons = backend.productIcon_getObjects(
+		attributes=["productId", "productVersion", "packageVersion", "data"],
+		productId=product_ids,
+		variant="default",
+		mediaType="image/png",
+	)
+	return RESTResponse(data=[icon.serialize() for icon in icons])
 
 
 class Property(BaseModel):  # pylint: disable=too-few-public-methods
