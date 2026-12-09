@@ -1,0 +1,36 @@
+image: node:26.3-bookworm-slim
+
+stages: [update, publish]
+
+variables:
+  CI: "true"
+
+dependency:update:
+  stage: update
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends git
+    - npm install -g corepack
+    - corepack enable pnpm
+  script:
+    - cd frontend
+    - pnpm update
+    - pnpm audit --fix
+    - pnpm install --no-frozen-lockfile
+    - cd ..
+    - git diff --binary -- frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml > dependency-update.patch
+  artifacts:
+    paths: [dependency-update.patch]
+    expire_in: 1 day
+
+dependency:publish:
+  stage: publish
+  variables:
+    GIT_STRATEGY: clone
+  needs: [dependency:update]
+  resource_group: dependency-update
+  environment:
+    name: dependency-update-publish
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends ca-certificates git curl
+  script:
+    - bash .gitlab/ci/publish-dependency-update.sh
