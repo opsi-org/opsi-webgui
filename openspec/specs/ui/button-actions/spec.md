@@ -61,6 +61,10 @@ Ordinary inline and row commands SHALL use neutral icons, transparent background
 - **AND** individual tooltips may override this default; programmatic focus is not categorically suppressed, so keyboard-driven dialog focus may open a tooltip
 - **AND** accessible names and dialog focus management remain unchanged
 
+#### Scenario: Leave a hover-opened action menu
+- **WHEN** a user clicks or moves keyboard focus outside a hover-opened action menu
+- **THEN** the menu closes immediately without blocking result dialogs or notification actions
+
 ### Requirement: Tabs expose selection consistently
 Tabs SHALL share a subtle surface. Only the active tab SHALL have a filled blue background, white text and icons, and a subtle shadow. Inactive tabs SHALL have muted text and no individual background. Selection SHALL be exposed to assistive technology and keyboard focus SHALL remain visible.
 

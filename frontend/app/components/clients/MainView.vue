@@ -267,11 +267,10 @@
     <template #panel-title>
       <span class="flex items-center gap-2">
         <CoreAppIcon
-          :name="panelType === 'products' ? icons.product : panelType === 'add' ? icons.add : icons.client"
+          :name="panelType === 'products' ? productScopeIcon : panelType === 'add' ? icons.add : icons.client"
           class="w-4 h-4 text-(--color-text) shrink-0"
         />
         <template v-if="panelType === 'products'">
-          <CoreAppIcon :name="productScopeIcon" class="w-3.5 h-3.5" />
           {{ productScopeLabel }}
         </template>
         <template v-else-if="panelType === 'add'">{{ $t('common.new') }}</template>

@@ -14,6 +14,61 @@ import { extractRecursiveMembersFromDynamicResponse } from '../../../app/utils/g
 
 vi.mock('~/stores/userStore', () => ({ useUserStore: () => ({}) }))
 
+describe('product icon cache', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('fetches each requested product once, including products without an icon', async () => {
+    vi.resetModules()
+    const icon = { productId: 'first', productVersion: '1', packageVersion: '1', data: 'aW1hZ2U=' }
+    const getProductIcons = vi.fn().mockResolvedValue({ data: [icon], error: null })
+    vi.stubGlobal('useApiHelpers', () => ({ getProductIcons }))
+    const { useCachedData } = await import('../../../app/composables/useCachedData')
+    const cache = useCachedData()
+
+    await cache.fetchProductIcons(['first', 'missing', 'first'])
+    await cache.fetchProductIcons(['missing', 'first'])
+
+    expect(getProductIcons).toHaveBeenCalledOnce()
+    expect(getProductIcons).toHaveBeenCalledWith(['first', 'missing'])
+    expect(cache.productIcons.value.first).toEqual([icon])
+    expect(cache.productIcons.value.missing).toBeUndefined()
+  })
+
+  it('uses the icon matching the depot version and falls back when none matches', async () => {
+    const { getProductIconUrl } = await import('../../../app/composables/useCachedData')
+    const icons = [
+      { productId: 'first', productVersion: '1', packageVersion: '1', data: 'b2xk' },
+      { productId: 'first', productVersion: '2', packageVersion: '3', data: 'bmV3' },
+    ]
+
+    expect(getProductIconUrl(icons, ['2-3'])).toBe('data:image/png;base64,bmV3')
+    expect(getProductIconUrl(icons, ['3-1'])).toBeUndefined()
+    expect(getProductIconUrl(icons)).toBe('data:image/png;base64,b2xk')
+    expect(getProductIconUrl(undefined)).toBeUndefined()
+  })
+
+  it('reports failures and retries on the next request', async () => {
+    vi.resetModules()
+    const getProductIcons = vi
+      .fn()
+      .mockResolvedValueOnce({ data: null, error: new Error('RPC failed') })
+      .mockResolvedValueOnce({ data: [], error: null })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('useApiHelpers', () => ({ getProductIcons }))
+    const { useCachedData } = await import('../../../app/composables/useCachedData')
+    const cache = useCachedData()
+
+    await cache.fetchProductIcons(['first'])
+    await cache.fetchProductIcons(['first'])
+
+    expect(log).toHaveBeenCalled()
+    expect(getProductIcons).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('recursive group-member caches', () => {
   const api = {
     getHostGroups: vi.fn(),
