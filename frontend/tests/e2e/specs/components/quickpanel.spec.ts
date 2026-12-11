@@ -10,7 +10,7 @@
 
 import { test, expect } from '../../fixtures'
 import { runUITest } from '../../runner/runUITest'
-import { ensureQuickPanelOpen, waitForTable } from '../../utils/ui'
+import { ensureQuickPanelOpen, seedClientSelection, waitForTable } from '../../utils/ui'
 import type { Page } from '@playwright/test'
 
 /** Quick-panel visual/a11y coverage and client/product quick-action checks. */
@@ -70,6 +70,12 @@ async function openClientQuickActionDialog(page: Page, actionName: RegExp): Prom
   await action.click()
   await page.waitForTimeout(400)
   await expect(page.locator('[role="dialog"]').first()).toBeVisible({ timeout: 5000 })
+}
+
+async function openInlineClientQuickActionDialog(page: Page, actionName: RegExp): Promise<void> {
+  await page.getByTestId('client-quick-actions-trigger-inline').first().click()
+  await page.getByRole('option', { name: actionName }).first().click()
+  await expect(page.getByRole('dialog').last()).toBeVisible()
 }
 
 async function submitPreviewDeployment(page: Page, keepOpen = false): Promise<void> {
@@ -238,13 +244,39 @@ test.describe('Quick Panel - tabs', () => {
 })
 
 test.describe('Quick Actions', () => {
-  test('rename form marks its optional domain field', async ({ page }) => {
+  test('rename form requires a domain without a required marker', async ({ page }) => {
     await page.goto('/clients')
     await page.getByTestId('client-quick-actions-trigger-inline').first().click()
     await page.getByRole('option', { name: /^(Rename|Umbenennen|Renommer)$/ }).click()
 
-    const dialog = page.getByTestId('client-quick-actions-dialog')
-    await expect(dialog.getByRole('textbox', { name: /^(Domain|Domaine) \((optional|optionnel)\)$/ })).toBeVisible()
+    const dialog = page.getByRole('dialog').last()
+    const hostname = dialog.getByRole('textbox', {
+      name: /^(Hostname \(without domain\)|Hostname \(ohne Domain\)|Nom d.hôte \(sans domaine\))$/i,
+    })
+    const domain = dialog.getByRole('textbox', { name: /^(Domain|Domaine)$/i })
+    const rename = dialog.getByRole('button', { name: /^(Rename|Umbenennen|Renommer)$/i })
+
+    await expect(hostname).toHaveAttribute('required', '')
+    await expect(domain).toHaveAttribute('required', '')
+    await expect(rename).toBeDisabled()
+
+    for (const width of [1552, 375]) {
+      await page.setViewportSize({ width, height: 920 })
+      const hostnameBox = await hostname.boundingBox()
+      const domainBox = await domain.boundingBox()
+      expect(hostnameBox).not.toBeNull()
+      expect(domainBox).not.toBeNull()
+      expect(hostnameBox!.y + hostnameBox!.height).toBeLessThanOrEqual(domainBox!.y)
+    }
+
+    await hostname.fill('rename-domain-required')
+    await domain.focus()
+    await domain.press('Control+A')
+    await domain.press('Backspace')
+    await expect(dialog).toContainText(/Domain is required|Domain ist erforderlich|Le domaine est requis/i)
+    await expect(rename).toBeDisabled()
+    await domain.press('Control+Enter')
+    await expect(dialog).toBeVisible()
   })
 
   for (const inline of [true, false]) {
@@ -304,6 +336,29 @@ test.describe('Quick Actions', () => {
     await expect(page).toHaveURL(/\/support$/)
   })
 
+  test('notification dialog remains keyboard accessible at narrow widths', async ({ page }) => {
+    await page.goto('/clients')
+    await openInlineClientQuickActionDialog(page, /^(Notify|Benachrichtigen|Notifier)$/i)
+
+    const dialog = page.getByRole('dialog').last()
+    const message = dialog.getByRole('textbox').first()
+    const notify = dialog.getByRole('button', { name: /^(Notify|Benachrichtigen|Notifier)$/i })
+    await expect(message).toHaveAttribute('required', '')
+    await expect(notify).toBeDisabled()
+
+    for (const width of [1552, 375]) {
+      await page.setViewportSize({ width, height: 920 })
+      await expect(message).toBeVisible()
+      const messageBox = await message.boundingBox()
+      expect(messageBox).not.toBeNull()
+    }
+
+    await message.fill('Keyboard notification test')
+    await message.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(notify).toBeFocused()
+  })
+
   test('deployment starts on Enter in the password field only with complete credentials', async ({ page }) => {
     let requests = 0
     let requestData: unknown
@@ -313,9 +368,14 @@ test.describe('Quick Actions', () => {
       return route.fulfill({ json: 'Keyboard deployment output' })
     })
     await page.goto('/clients')
-    await openClientQuickActionDialog(page, /deploy|agent/i)
+    await openInlineClientQuickActionDialog(page, /deploy|agent/i)
     const confirmation = page.getByRole('dialog').filter({ has: page.locator('input[type="password"]') })
     const password = confirmation.locator('input[type="password"]')
+
+    for (const width of [1552, 375]) {
+      await page.setViewportSize({ width, height: 920 })
+      await expect(password).toBeVisible()
+    }
 
     await password.press('Enter')
     await expect(confirmation).toBeVisible()
@@ -552,6 +612,65 @@ test.describe('Quick Actions', () => {
       finishFirst()
       finishSecond()
     }
+  })
+
+  test('product quick action condition fields are stacked', async ({ page }) => {
+    await seedClientSelection(page)
+    await page.goto('/products/LocalbootProduct', { waitUntil: 'domcontentloaded' })
+    await mockClientActionResponse(page)
+    await page.getByRole('main').getByTestId('product-quick-actions-trigger').click()
+    await expect(page.getByRole('dialog').last()).toBeVisible()
+    const status = page.getByTestId('product-quick-actions-installation-status')
+    const result = page.getByTestId('product-quick-actions-action-result')
+    await expect(status).toBeVisible()
+    await expect(result).toBeVisible()
+
+    for (const width of [1552, 375]) {
+      await page.setViewportSize({ width, height: 920 })
+      const statusBox = await status.boundingBox()
+      const resultBox = await result.boundingBox()
+      expect(statusBox).not.toBeNull()
+      expect(resultBox).not.toBeNull()
+      expect(statusBox!.y + statusBox!.height).toBeLessThanOrEqual(resultBox!.y)
+    }
+  })
+
+  test('process-action fields stay stacked at narrow widths', async ({ page }) => {
+    await seedClientSelection(page)
+    await page.goto('/products/LocalbootProduct', { waitUntil: 'domcontentloaded' })
+    const processActions = page.getByRole('main').getByRole('button', {
+      name: /^(Process actions|Prozessaktionen|Actions de processus)$/i,
+    })
+    await processActions.click()
+    const dialog = page.getByRole('dialog').filter({
+      has: page.getByRole('heading', { name: /^(Process actions|Prozessaktionen|Actions de processus)$/i }),
+    })
+    await expect(dialog).toBeVisible()
+
+    const productsLabel = dialog.getByText(/^(Products|Produkte|Produits)$/i)
+    const visibilityLabel = dialog.getByText(/^(Visibility|Sichtbarkeit|Visibilité)$/i)
+    const clientsLabel = dialog.getByText(/^(Clients|Kunden) \(\d+\)$/i)
+    const firstOption = dialog.getByRole('radio').first()
+    const reset = dialog.getByRole('button', { name: /^(Reset|Zurücksetzen|Réinitialiser)$/i })
+
+    for (const width of [1552, 375]) {
+      await page.setViewportSize({ width, height: 920 })
+      const productsBox = await productsLabel.boundingBox()
+      const optionBox = await firstOption.boundingBox()
+      const visibilityBox = await visibilityLabel.boundingBox()
+      const clientsBox = await clientsLabel.boundingBox()
+      const resetBox = await reset.boundingBox()
+      expect(productsBox).not.toBeNull()
+      expect(optionBox).not.toBeNull()
+      expect(visibilityBox).not.toBeNull()
+      expect(clientsBox).not.toBeNull()
+      expect(resetBox).not.toBeNull()
+      expect(productsBox!.y + productsBox!.height).toBeLessThanOrEqual(optionBox!.y)
+      expect(optionBox!.y + optionBox!.height).toBeLessThanOrEqual(visibilityBox!.y)
+      expect(visibilityBox!.y).toBeLessThan(clientsBox!.y)
+      expect(clientsBox!.y + clientsBox!.height).toBeLessThanOrEqual(resetBox!.y)
+    }
+    await expect(dialog.getByRole('button').last()).toBeEnabled()
   })
 
   test('client quick actions dropdown open', async ({ page }) => {

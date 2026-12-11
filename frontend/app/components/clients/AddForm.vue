@@ -63,34 +63,29 @@
             <CoreAppHeading size="xs" tag="h2">{{ $t('clients.create.title') }}</CoreAppHeading>
           </div>
           <div class="space-y-3">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <CoreAppFormField
-                :label="$t('fields.hostname')"
-                :description="$t('fields.hostnameHelp')"
-                :error="formErrors.clientId || undefined"
-                required
-              >
+            <div class="space-y-3">
+              <CoreAppFormField :label="$t('fields.hostnameWithoutDomain')" :error="formErrors.clientId || undefined" required>
                 <CoreAppInput v-model="clientName" :disabled="loading" size="sm" required />
               </CoreAppFormField>
-              <CoreAppFormField :label="`${$t('fields.domain')} (${String($t('common.optional'))})`" :description="$t('fields.domainHelp')">
-                <CoreAppInput v-model="domain" :disabled="loading" size="sm" />
+              <CoreAppFormField :label="$t('fields.domain')" :error="formErrors.domain || undefined" required>
+                <CoreAppInput v-model="domain" :disabled="loading" size="sm" required />
               </CoreAppFormField>
             </div>
-            <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
+            <CoreAppFormField :label="$t('common.description')" optional>
               <CoreAppInput v-model="form.description" :disabled="loading" size="sm" class="w-full" />
             </CoreAppFormField>
-            <CoreAppFormField :label="`${$t('fields.inventory')} (${String($t('common.optional'))})`">
+            <CoreAppFormField :label="$t('fields.inventory')" optional>
               <CoreAppInput v-model="form.inventoryNumber" :disabled="loading" size="sm" class="w-full" />
             </CoreAppFormField>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <CoreAppFormField :label="`${$t('fields.ip')} (${String($t('common.optional'))})`" :description="$t('fields.ipHelp')">
+            <div class="space-y-3">
+              <CoreAppFormField :label="$t('fields.ip')" optional>
                 <CoreAppInput v-model="form.ipAddress" :disabled="loading" size="sm" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="`${$t('fields.mac')} (${String($t('common.optional'))})`" :description="$t('fields.macHelp')">
+              <CoreAppFormField :label="$t('fields.mac')" optional>
                 <CoreAppInput v-model="form.macAddress" :disabled="loading" size="sm" class="w-full" />
               </CoreAppFormField>
             </div>
-            <CoreAppFormField :label="`${$t('common.notes')} (${String($t('common.optional'))})`">
+            <CoreAppFormField :label="$t('common.notes')" optional>
               <CoreAppTextarea v-model="form.notes" :disabled="loading" size="sm" :rows="3" class="w-full" />
             </CoreAppFormField>
           </div>
@@ -111,18 +106,16 @@
                 class="w-full"
               />
             </CoreAppFormField>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all">
-                {{ $t('groups.title') }}
-              </span>
-              <div class="flex-1 min-w-0 space-y-1.5">
+            <fieldset class="min-w-0 space-y-1.5">
+              <legend class="text-sm font-medium">{{ $t('groups.title') }} ({{ $t('common.optional') }})</legend>
+              <div class="min-w-0 space-y-1.5">
+                <span id="client-groups-filter-label" class="text-sm font-medium">{{ $t('common.filter') }}</span>
                 <CoreAppFilterInput
                   v-model="groupSearch"
+                  aria-labelledby="client-groups-filter-label"
                   size="xs"
                   input-class="w-full"
-                  :placeholder="$t('common.filter') + '...'"
+                  hide-placeholder
                   :disabled="loading"
                 />
                 <div class="border border-(--color-border) rounded-md overflow-hidden">
@@ -172,7 +165,7 @@
                 </div>
                 <div class="text-xs text-(--color-text-muted)">{{ form.groups.length }} {{ $t('common.selected') }}</div>
               </div>
-            </div>
+            </fieldset>
           </div>
         </div>
 
@@ -322,7 +315,7 @@
     groups: [] as Array<{ label: string; value: string }>,
   })
 
-  const formErrors = reactive({ clientId: '', depotId: '' })
+  const formErrors = reactive({ clientId: '', domain: '', depotId: '' })
   const depots = ref<Array<{ depotId: string; description: string }>>([])
   const netbootProductOptions = ref<Array<{ label: string; value: string }>>([])
   const groupSearch = ref('')
@@ -371,6 +364,7 @@
   const canCreate = computed(
     () =>
       clientName.value.length > 0 &&
+      domain.value.trim().length > 0 &&
       !Number.isInteger(parseInt(clientName.value.charAt(0))) &&
       !clientIds.value.includes(clientName.value + domain.value) &&
       form.depotId &&
@@ -536,6 +530,7 @@
 
   watch([clientName, domain], () => {
     formErrors.clientId = ''
+    formErrors.domain = domain.value.trim() ? '' : String($t('clients.domainRequired'))
     if (!clientName.value) return
     if (Number.isInteger(parseInt(clientName.value.charAt(0)))) {
       formErrors.clientId = $t('clients.validation.noNumber')
@@ -548,6 +543,7 @@
 
   function validateForm(): boolean {
     formErrors.clientId = ''
+    formErrors.domain = ''
     formErrors.depotId = ''
     let valid = true
 
@@ -559,6 +555,11 @@
       valid = false
     } else if (clientIds.value.includes(clientName.value + domain.value)) {
       formErrors.clientId = String($t('clients.validation.exists'))
+      valid = false
+    }
+
+    if (!domain.value.trim()) {
+      formErrors.domain = String($t('clients.domainRequired'))
       valid = false
     }
 

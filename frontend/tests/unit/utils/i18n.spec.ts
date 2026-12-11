@@ -53,7 +53,7 @@ it('provides equivalent localized form labels, guidance, and validation copy', (
     'fields.domain',
     'fields.domainHelp',
     'fields.hostname',
-    'fields.hostnameHelp',
+    'fields.hostnameWithoutDomain',
     'fields.hostname.required',
     'fields.ip',
     'fields.ipHelp',

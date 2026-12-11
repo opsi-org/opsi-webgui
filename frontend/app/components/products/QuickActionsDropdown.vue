@@ -92,12 +92,9 @@
             />
 
             <div class="shrink-0 max-h-[44%] min-h-0 divide-y divide-(--color-border) overflow-auto pr-1">
-              <div class="form-row flex flex-col md:flex-row items-start gap-y-1 gap-x-4 py-2.5">
-                <span class="text-sm font-medium text-(--color-text-muted) md:w-1/3 shrink-0">
-                  {{ $t('products.conditions') }}
-                </span>
-                <div class="flex-1 space-y-2">
-                  <div class="grid grid-cols-2 gap-2">
+              <CoreAppFormField :label="$t('products.conditions')">
+                <div class="space-y-2">
+                  <div class="space-y-2">
                     <div>
                       <span class="text-xs text-(--color-text-muted) block mb-1">
                         {{ $t('products.status') }}
@@ -134,40 +131,30 @@
                     <span class="text-xs">{{ $t('products.outdated.onClient') }}</span>
                   </span>
                 </div>
-              </div>
+              </CoreAppFormField>
 
-              <div class="form-row flex flex-col md:flex-row items-start gap-y-1 gap-x-4 py-2.5">
-                <span class="text-sm font-medium text-(--color-text-muted) md:w-1/3 shrink-0">
-                  {{ $t('actions.request') }}
-                </span>
-                <div class="flex-1">
-                  <CoreAppSelectMenu
-                    v-model="actionRequest"
-                    :items="actionRequestOptions"
-                    size="sm"
-                    class="w-full"
-                    :aria-label="`${$t('actions.request')}: ${actionRequestOptions.find((option) => option.value === actionRequest)?.label ?? actionRequest}`"
-                    data-testid="product-quick-actions-action-request"
-                  />
-                </div>
-              </div>
+              <CoreAppFormField :label="$t('actions.request')">
+                <CoreAppSelectMenu
+                  v-model="actionRequest"
+                  :items="actionRequestOptions"
+                  size="sm"
+                  class="w-full"
+                  :aria-label="`${$t('actions.request')}: ${actionRequestOptions.find((option) => option.value === actionRequest)?.label ?? actionRequest}`"
+                  data-testid="product-quick-actions-action-request"
+                />
+              </CoreAppFormField>
 
-              <div class="form-row flex flex-col md:flex-row items-start gap-y-1 gap-x-4 py-2.5">
-                <span class="text-sm font-medium text-(--color-text-muted) md:w-1/3 shrink-0">
-                  {{ $t('fields.scope') }}
-                </span>
-                <div class="flex-1">
-                  <CoreAppSelectMenu
-                    v-model="scope"
-                    :items="scopeOptions"
-                    size="sm"
-                    class="w-full"
-                    :aria-label="`${$t('fields.scope')}: ${scopeOptions.find((option) => option.value === scope)?.label ?? scope}`"
-                    data-testid="product-quick-actions-scope"
-                  />
-                  <p class="mt-1 text-xs text-(--color-text-muted)">{{ scopeHelpText }}</p>
-                </div>
-              </div>
+              <CoreAppFormField :label="$t('fields.scope')">
+                <CoreAppSelectMenu
+                  v-model="scope"
+                  :items="scopeOptions"
+                  size="sm"
+                  class="w-full"
+                  :aria-label="`${$t('fields.scope')}: ${scopeOptions.find((option) => option.value === scope)?.label ?? scope}`"
+                  data-testid="product-quick-actions-scope"
+                />
+                <p class="mt-1 text-xs text-(--color-text-muted)">{{ scopeHelpText }}</p>
+              </CoreAppFormField>
             </div>
 
             <div class="flex-1 min-h-0 flex flex-col">

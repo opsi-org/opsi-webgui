@@ -220,17 +220,12 @@
           <p class="text-sm text-(--color-text-muted) mb-1">
             {{ $t('clients.rename.desc') }}
           </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <CoreAppFormField
-              :label="$t('fields.hostname')"
-              :description="$t('fields.hostnameHelp')"
-              :error="renameValidation.message || undefined"
-              required
-            >
+          <div class="space-y-3">
+            <CoreAppFormField :label="$t('fields.hostnameWithoutDomain')" :error="renameValidation.message || undefined" required>
               <CoreAppInput v-model="renameHostname" required :color="renameValidation.color as any" />
             </CoreAppFormField>
-            <CoreAppFormField :label="`${$t('fields.domain')} (${String($t('common.optional'))})`" :description="$t('fields.domainHelp')">
-              <CoreAppInput v-model="renameDomain" />
+            <CoreAppFormField :label="$t('fields.domain')" :error="renameValidation.domainMessage || undefined" required>
+              <CoreAppInput v-model="renameDomain" required />
             </CoreAppFormField>
           </div>
         </div>
@@ -387,19 +382,28 @@
 
   const renameValidation = computed(() => {
     const hostname = renameHostname.value.trim()
-    if (!hostname) return { color: undefined, message: '' }
+    const domain = renameDomain.value.trim()
+    if (!domain)
+      return {
+        color: undefined,
+        message: '',
+        domainMessage: String($t('clients.domainRequired')),
+      }
+    if (!hostname) return { color: undefined, message: '', domainMessage: '' }
     if (/^\d/.test(hostname))
       return {
         color: 'error',
         message: String($t('clients.validation.noNumber')),
+        domainMessage: '',
       }
-    const newId = hostname + '.' + renameDomain.value.trim()
+    const newId = hostname + '.' + domain
     if (props.clientIds.length === 1 && newId === props.clientIds[0])
       return {
         color: 'error',
         message: String($t('clients.validation.exists')),
+        domainMessage: '',
       }
-    return { color: undefined, message: '' }
+    return { color: undefined, message: '', domainMessage: '' }
   })
 
   const currentActionIcon = computed(() => {
@@ -416,7 +420,11 @@
     if (currentAction.value === 'timer' && timerDisabled.value) return false
     if (currentAction.value === 'notify' && !notifyText.value.trim()) return false
     if (currentAction.value === 'deployClientAgent' && (!deployOptions.value.username || !deployOptions.value.password)) return false
-    if (currentAction.value === 'rename' && (!renameHostname.value.trim() || !!renameValidation.value.message)) return false
+    if (
+      currentAction.value === 'rename' &&
+      (!renameHostname.value.trim() || !renameDomain.value.trim() || !!renameValidation.value.message)
+    )
+      return false
     return true
   })
 

@@ -12,7 +12,7 @@
 <template>
   <CoreAppInput
     v-model="model"
-    :placeholder="placeholder || $t('common.filter')"
+    :placeholder="hidePlaceholder ? undefined : placeholder || $t('common.filter')"
     :aria-label="placeholder || $t('common.filter')"
     :icon="icons.filter"
     :size="effectiveSize"
@@ -95,6 +95,7 @@
   const props = withDefaults(
     defineProps<{
       placeholder?: string
+      hidePlaceholder?: boolean
       size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
       inputClass?: string
       showOptions?: boolean
@@ -103,6 +104,7 @@
     }>(),
     {
       size: 'sm',
+      hidePlaceholder: false,
       inputClass: 'w-full sm:w-72 md:w-80 lg:w-96',
       showOptions: false,
       saveable: false,

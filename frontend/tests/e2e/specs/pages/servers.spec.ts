@@ -1439,7 +1439,7 @@ test.describe('Servers', () => {
       const configIdInput = dialog.getByRole('textbox', { name: messages.config.id, exact: true })
       await expect(configIdInput).toBeVisible()
       await expect(configIdInput).not.toHaveAttribute('placeholder')
-      await expect(dialog.getByText(messages.config.idHelp, { exact: true })).toBeVisible()
+      await expect(dialog.getByText(messages.config.idHelp, { exact: true })).toHaveCount(0)
       await expect(
         dialog.getByRole('textbox', {
           name: `${messages.common.description} (${messages.common.optional})`,

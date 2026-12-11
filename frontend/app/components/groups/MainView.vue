@@ -320,7 +320,7 @@
                 @close="modalStatusMessage = null"
               />
               <CoreAppFormField :label="$t('groups.id')" required>
-                <CoreAppInput v-model="createForm.groupId" class="w-full" />
+                <CoreAppInput v-model="createForm.groupId" class="w-full" required />
               </CoreAppFormField>
               <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="createForm.description" :rows="2" class="w-full" />

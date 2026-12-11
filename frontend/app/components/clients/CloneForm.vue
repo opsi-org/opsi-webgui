@@ -63,26 +63,21 @@
         </div>
         <div>
           <div class="space-y-3">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <CoreAppFormField
-                :label="$t('fields.hostname')"
-                :description="$t('fields.hostnameHelp')"
-                :error="formErrors.newId || undefined"
-                required
-              >
+            <div class="space-y-3">
+              <CoreAppFormField :label="$t('fields.hostnameWithoutDomain')" :error="formErrors.newId || undefined" required>
                 <CoreAppInput v-model="clientName" :disabled="loading" size="sm" required />
               </CoreAppFormField>
-              <CoreAppFormField :label="`${$t('fields.domain')} (${String($t('common.optional'))})`" :description="$t('fields.domainHelp')">
-                <CoreAppInput v-model="domain" :disabled="loading" size="sm" />
+              <CoreAppFormField :label="$t('fields.domain')" :error="formErrors.domain || undefined" required>
+                <CoreAppInput v-model="domain" :disabled="loading" size="sm" required />
               </CoreAppFormField>
             </div>
-            <CoreAppFormField :label="`${$t('fields.ip')} (${String($t('common.optional'))})`" :description="$t('fields.ipHelp')">
+            <CoreAppFormField :label="$t('fields.ip')" optional>
               <CoreAppInput v-model="cloneclient.target.ipAddress" :disabled="loading" size="sm" class="w-full" />
             </CoreAppFormField>
-            <CoreAppFormField :label="`${$t('fields.mac')} (${String($t('common.optional'))})`" :description="$t('fields.macHelp')">
+            <CoreAppFormField :label="$t('fields.mac')" optional>
               <CoreAppInput v-model="cloneclient.target.hardwareAddress" :disabled="loading" size="sm" class="w-full" />
             </CoreAppFormField>
-            <CoreAppFormField :label="`${$t('fields.uuid')} (${String($t('common.optional'))})`" :description="$t('fields.uuidHelp')">
+            <CoreAppFormField :label="$t('fields.uuid')" optional>
               <CoreAppInput v-model="cloneclient.target.systemUUID" :disabled="loading" size="sm" class="w-full" />
             </CoreAppFormField>
           </div>
@@ -217,14 +212,22 @@
     clientIds.value = result.data || []
   }
 
-  const formErrors = reactive({ newId: '' })
+  const formErrors = reactive({ newId: '', domain: '' })
   const canClone = computed(
     () =>
-      !!props.sourceId && !!clientName.value.trim() && !formErrors.newId && !loading.value && canCreateClients.value && !isReadOnly.value,
+      !!props.sourceId &&
+      !!clientName.value.trim() &&
+      !!domain.value.trim() &&
+      !formErrors.newId &&
+      !loading.value &&
+      canCreateClients.value &&
+      !isReadOnly.value,
   )
 
   watch([clientName, domain, clientIds], () => {
     formErrors.newId = ''
+    formErrors.domain = ''
+    if (!domain.value.trim()) formErrors.domain = String($t('clients.domainRequired'))
     const hostname = clientName.value.trim()
     if (!hostname) return
     if (/^\d/.test(hostname)) {
@@ -238,7 +241,12 @@
   })
 
   function checkValid() {
-    return !!clientName.value.trim() && !formErrors.newId && !clientIds.value.includes(clientName.value.trim() + domain.value)
+    return (
+      !!clientName.value.trim() &&
+      !!domain.value.trim() &&
+      !formErrors.newId &&
+      !clientIds.value.includes(clientName.value.trim() + domain.value)
+    )
   }
 
   async function cloneClient() {
@@ -275,6 +283,7 @@
       productProperties: false,
     }
     formErrors.newId = ''
+    formErrors.domain = ''
     error.value = null
     success.value = false
   }

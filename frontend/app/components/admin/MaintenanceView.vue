@@ -333,6 +333,7 @@
                   type="file"
                   :aria-label="String($t('backup.file'))"
                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  required
                   @change="handleFileSelect"
                 />
                 <div

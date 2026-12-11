@@ -10,7 +10,7 @@
   CoreAppFormField - UI library wrapper for form field rendering.
 -->
 <template>
-  <UFormField v-bind="$attrs" orientation="vertical">
+  <UFormField v-bind="$attrs" :label="displayLabel" orientation="vertical">
     <template v-for="(_, name) in $slots" :key="name" #[name]="slotData">
       <slot :name="name" v-bind="slotData || {}" />
     </template>
@@ -19,4 +19,20 @@
 
 <script setup lang="ts">
   defineOptions({ inheritAttrs: false })
+
+  const props = withDefaults(
+    defineProps<{
+      label?: string
+      optional?: boolean
+      required?: boolean
+    }>(),
+    {
+      label: '',
+      optional: false,
+      required: false,
+    },
+  )
+
+  const { t } = useI18n()
+  const displayLabel = computed(() => (props.optional ? `${props.label} (${String(t('common.optional'))})` : props.label))
 </script>

@@ -72,7 +72,7 @@
               @close="createConfigError = null"
             />
           </div>
-          <CoreAppFormField :label="$t('config.id')" :description="$t('config.idHelp')" required>
+          <CoreAppFormField :label="$t('config.id')" required>
             <CoreAppInput v-model="newConfig.configId" :disabled="isEditMode" size="sm" required />
           </CoreAppFormField>
           <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
