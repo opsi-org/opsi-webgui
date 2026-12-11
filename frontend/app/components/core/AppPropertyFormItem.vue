@@ -226,7 +226,6 @@
                 class="flex-1 basis-24 min-w-0"
                 size="xs"
                 :aria-label="controlAriaLabel"
-                :placeholder="arrayValue.length === 0 ? $t('config.pressEnterToAdd') : ''"
                 @keydown.enter.prevent="addCustomMultiItem"
                 @keydown.backspace="handleTagBackspace"
               />
@@ -242,6 +241,9 @@
                 @click="openMultilineAddDialog"
               />
             </span>
+            <p v-if="editable && !disabled && arrayValue.length === 0" class="m-0 text-xs text-(--color-text-muted)">
+              {{ $t('config.pressEnterToAdd') }}
+            </p>
           </div>
           <CoreAppButton
             size="xs"
@@ -326,13 +328,14 @@
             <template #content>
               <div class="max-h-64 overflow-y-auto">
                 <div class="sticky top-0 z-10 bg-(--color-surface-elevated) border-b border-(--color-border) px-2 py-1">
-                  <CoreAppInput
-                    v-model="editableSearchInput"
-                    :placeholder="$t('common.enterValue')"
-                    size="xs"
-                    class="w-full"
-                    @keydown.enter.prevent="applyEditableCustomValue"
-                  />
+                  <CoreAppFormField :label="$t('config.addValue')" :description="$t('config.valueHelp')">
+                    <CoreAppInput
+                      v-model="editableSearchInput"
+                      size="xs"
+                      class="w-full"
+                      @keydown.enter.prevent="applyEditableCustomValue"
+                    />
+                  </CoreAppFormField>
                 </div>
                 <button
                   type="button"
@@ -479,7 +482,9 @@
       :ui="{ content: 'max-w-sm sm:max-w-xl max-h-[85vh]' }"
     >
       <template #body>
-        <CoreAppTextarea v-model="multilineEditValue" :aria-label="controlAriaLabel" class="w-full" :rows="12" :disabled="disabled" />
+        <CoreAppFormField :label="$t('common.editValue')" :description="$t('config.valueHelp')">
+          <CoreAppTextarea v-model="multilineEditValue" class="w-full" :rows="12" :disabled="disabled" />
+        </CoreAppFormField>
       </template>
       <template #footer>
         <div class="flex gap-2 justify-end">
@@ -496,13 +501,9 @@
       :ui="{ content: 'max-w-sm sm:max-w-xl max-h-[85vh]' }"
     >
       <template #body>
-        <CoreAppTextarea
-          v-model="multilineAddValue"
-          :aria-label="String($t('config.addMultilineValue'))"
-          :placeholder="String($t('config.valuePlaceholder'))"
-          class="w-full"
-          :rows="8"
-        />
+        <CoreAppFormField :label="$t('config.addMultilineValue')" :description="$t('config.valueHelp')">
+          <CoreAppTextarea v-model="multilineAddValue" class="w-full" :rows="8" />
+        </CoreAppFormField>
       </template>
       <template #footer>
         <div class="flex gap-2 justify-end">
@@ -520,13 +521,9 @@
       :ui="{ content: 'max-w-sm sm:max-w-xl max-h-[85vh]' }"
     >
       <template #body>
-        <CoreAppTextarea
-          v-model="multilineMemberEditValue"
-          :aria-label="String($t('config.editMultilineValue'))"
-          :placeholder="String($t('config.valuePlaceholder'))"
-          class="w-full"
-          :rows="8"
-        />
+        <CoreAppFormField :label="$t('config.editMultilineValue')" :description="$t('config.valueHelp')">
+          <CoreAppTextarea v-model="multilineMemberEditValue" class="w-full" :rows="8" />
+        </CoreAppFormField>
       </template>
       <template #footer>
         <div class="flex gap-2 justify-end">

@@ -218,15 +218,9 @@
                 {{ $t('backup.optional') }}
               </div>
               <div class="space-y-3 border border-(--color-warning)/50 rounded-lg p-2">
-                <CoreAppFormField :label="$t('fields.addressExceptions')">
+                <CoreAppFormField :label="$t('fields.addressExceptions')" :description="$t('depot.networkAddress')">
                   <div class="flex gap-2">
-                    <CoreAppInput
-                      v-model="addressExceptionInput"
-                      :placeholder="$t('depot.networkAddress')"
-                      size="sm"
-                      class="flex-1"
-                      @keydown.enter.prevent="addAddressException"
-                    />
+                    <CoreAppInput v-model="addressExceptionInput" size="sm" class="flex-1" @keydown.enter.prevent="addAddressException" />
                     <CoreAppButton color="primary" size="sm" :icon="icons.add" @click="addAddressException">{{
                       $t('common.add')
                     }}</CoreAppButton>
@@ -309,15 +303,8 @@
                 <span class="font-medium text-sm">{{ $t('redis.data') }}</span>
               </div>
             </div>
-            <CoreAppFormField :label="$t('auth.password') + ' (' + $t('common.optional') + ')'">
-              <CoreAppInput
-                v-model="backupOptions.password"
-                type="password"
-                :placeholder="$t('backup.encrypt')"
-                :aria-label="String($t('backup.encrypt'))"
-                size="sm"
-                class="w-full"
-              />
+            <CoreAppFormField :label="$t('auth.password') + ' (' + $t('common.optional') + ')'" :description="$t('backup.encrypt')">
+              <CoreAppInput v-model="backupOptions.password" type="password" size="sm" class="w-full" />
             </CoreAppFormField>
             <CoreAppButton
               block
@@ -405,24 +392,13 @@
                     {{ opt.label }}
                   </CoreAppButton>
                 </div>
-                <CoreAppInput
-                  v-if="serverIdOption === 'new'"
-                  v-model="restoreOptions.server_id"
-                  :placeholder="$t('fields.newId')"
-                  size="sm"
-                  class="mt-2 w-full"
-                />
+                <CoreAppFormField v-if="serverIdOption === 'new'" :label="$t('fields.newId')" :description="$t('fields.newIdHelp')">
+                  <CoreAppInput v-model="restoreOptions.server_id" size="sm" class="w-full" />
+                </CoreAppFormField>
               </div>
             </CoreAppFormField>
-            <CoreAppFormField :label="$t('backup.password') + ' (' + $t('common.optional') + ')'">
-              <CoreAppInput
-                v-model="restoreOptions.password"
-                type="password"
-                :placeholder="$t('backup.decrypt')"
-                :aria-label="String($t('backup.decrypt'))"
-                size="sm"
-                class="w-full"
-              />
+            <CoreAppFormField :label="$t('backup.password') + ' (' + $t('common.optional') + ')'" :description="$t('backup.decrypt')">
+              <CoreAppInput v-model="restoreOptions.password" type="password" size="sm" class="w-full" />
             </CoreAppFormField>
             <div v-if="uploadProgress > 0 && uploadProgress < 100" class="mb-3">
               <div class="flex justify-between text-xs text-(--color-text-muted) mb-1">

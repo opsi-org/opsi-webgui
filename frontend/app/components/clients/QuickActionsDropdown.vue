@@ -147,7 +147,9 @@
         </div>
 
         <div v-if="currentAction === 'notify'" class="mb-4">
-          <CoreAppTextarea v-model="notifyText" :placeholder="$t('notifications.text')" :rows="3" class="w-full" />
+          <CoreAppFormField :label="$t('notifications.text')" required>
+            <CoreAppTextarea v-model="notifyText" :rows="3" class="w-full" required />
+          </CoreAppFormField>
         </div>
 
         <div v-if="currentAction === 'reboot'" class="mb-3 p-2 bg-(--color-warning-soft-bg) rounded border border-(--color-warning)/30">
@@ -199,42 +201,38 @@
               }}
             </NuxtLink>
           </div>
-          <div>
-            <span class="block text-xs text-(--color-text-muted) mb-1">{{ $t('auth.username') }}</span>
-            <CoreAppInput v-model="deployOptions.username" :placeholder="$t('fields.adminUsername')" size="sm" class="w-full" />
-          </div>
-          <div>
-            <span class="block text-xs text-(--color-text-muted) mb-1">{{ $t('auth.password') }}</span>
+          <CoreAppFormField :label="$t('auth.username')" required>
+            <CoreAppInput v-model="deployOptions.username" size="sm" class="w-full" required />
+          </CoreAppFormField>
+          <CoreAppFormField :label="$t('auth.password')" required>
             <CoreAppInput
               v-model="deployOptions.password"
               type="password"
-              :placeholder="$t('auth.enterPassword')"
               size="sm"
               class="w-full"
+              required
               @keydown.enter.prevent="executeAction"
             />
-          </div>
+          </CoreAppFormField>
         </div>
 
         <div v-if="currentAction === 'rename'" class="space-y-3 mb-4">
           <p class="text-sm text-(--color-text-muted) mb-1">
             {{ $t('clients.rename.desc') }}
           </p>
-          <CoreAppFormField :label="$t('fields.newId')">
-            <div class="flex gap-1 items-center">
-              <CoreAppInput
-                v-model="renameHostname"
-                :placeholder="String($t('fields.hostname.enter'))"
-                class="flex-1"
-                :color="renameValidation.color as any"
-              />
-              <span class="text-sm text-(--color-text-muted)">.</span>
-              <CoreAppInput v-model="renameDomain" :placeholder="String($t('fields.domain'))" class="flex-1" />
-            </div>
-            <p v-if="renameValidation.message" class="text-xs mt-1" :class="renameValidation.textClass">
-              {{ renameValidation.message }}
-            </p>
-          </CoreAppFormField>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <CoreAppFormField
+              :label="$t('fields.hostname')"
+              :description="$t('fields.hostnameHelp')"
+              :error="renameValidation.message || undefined"
+              required
+            >
+              <CoreAppInput v-model="renameHostname" required :color="renameValidation.color as any" />
+            </CoreAppFormField>
+            <CoreAppFormField :label="`${$t('fields.domain')} (${String($t('common.optional'))})`" :description="$t('fields.domainHelp')">
+              <CoreAppInput v-model="renameDomain" />
+            </CoreAppFormField>
+          </div>
         </div>
 
         <div v-if="currentAction === 'delete'" class="mb-3 p-2 bg-(--color-error-soft-bg) rounded border border-(--color-error)/30">
@@ -389,21 +387,19 @@
 
   const renameValidation = computed(() => {
     const hostname = renameHostname.value.trim()
-    if (!hostname) return { color: undefined, message: '', textClass: '' }
+    if (!hostname) return { color: undefined, message: '' }
     if (/^\d/.test(hostname))
       return {
         color: 'error',
-        message: String($t('fields.hostname.required')),
-        textClass: 'text-(--color-error)',
+        message: String($t('clients.validation.noNumber')),
       }
     const newId = hostname + '.' + renameDomain.value.trim()
     if (props.clientIds.length === 1 && newId === props.clientIds[0])
       return {
         color: 'error',
         message: String($t('clients.validation.exists')),
-        textClass: 'text-(--color-error)',
       }
-    return { color: undefined, message: '', textClass: '' }
+    return { color: undefined, message: '' }
   })
 
   const currentActionIcon = computed(() => {

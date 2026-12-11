@@ -272,7 +272,7 @@ test.describe('Product property round trip between OPSI and WebGUI', () => {
             await page.getByRole('button', { name: value, exact: true }).click()
             await page.getByRole('button', { name: value, exact: true }).click()
           } else if (!scenario.multiValue && initial[0]) {
-            const input = page.getByPlaceholder(/enter value|wert eingeben|saisir/i)
+            const input = page.getByRole('textbox', { name: /add value|wert hinzufügen|ajouter une valeur/i })
             await input.fill(String(initial[0]))
             await input.press('Enter')
           } else if (!scenario.multiValue) {
@@ -297,7 +297,7 @@ test.describe('Product property round trip between OPSI and WebGUI', () => {
             await input.press('Enter')
             submitted = [...initial.filter((value) => value !== removed).map(String), added]
           } else {
-            const input = page.getByPlaceholder(/enter value|wert eingeben|saisir/i)
+            const input = page.getByRole('textbox', { name: /add value|wert hinzufügen|ajouter une valeur/i })
             await input.fill(scenario.changed[0]!)
             await input.press('Enter')
             submitted = scenario.changed[0]!
@@ -322,7 +322,7 @@ test.describe('Product property round trip between OPSI and WebGUI', () => {
             await page.getByRole('button', { name: value, exact: true }).click()
             await page.getByRole('button', { name: value, exact: true }).click()
           } else {
-            const input = page.getByPlaceholder(/enter value|wert eingeben|saisir/i)
+            const input = page.getByRole('textbox', { name: /add value|wert hinzufügen|ajouter une valeur/i })
             await input.fill(scenario.changed[0]!)
             await input.press('Enter')
           }
@@ -341,7 +341,7 @@ test.describe('Product property round trip between OPSI and WebGUI', () => {
               await input.fill(String(initial[0]))
               await input.press('Enter')
             } else {
-              const input = page.getByPlaceholder(/enter value|wert eingeben|saisir/i)
+              const input = page.getByRole('textbox', { name: /add value|wert hinzufügen|ajouter une valeur/i })
               await input.fill(String(initial[0]))
               await input.press('Enter')
             }

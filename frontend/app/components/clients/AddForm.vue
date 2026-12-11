@@ -62,114 +62,37 @@
           <div class="flex items-center justify-between mb-2">
             <CoreAppHeading size="xs" tag="h2">{{ $t('clients.create.title') }}</CoreAppHeading>
           </div>
-          <div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all"> {{ $t('clients.id') }} <span class="text-error">*</span> </span>
-              <div class="flex-1 flex flex-col items-start gap-1 min-w-0">
-                <div class="flex items-center gap-2 w-full">
-                  <CoreAppInput
-                    v-model="clientName"
-                    :disabled="loading"
-                    size="sm"
-                    :placeholder="String($t('fields.hostname.enter'))"
-                    class="flex-1"
-                  />
-                  <CoreAppInput
-                    v-model="domain"
-                    :disabled="loading"
-                    size="sm"
-                    :placeholder="String($t('fields.domainExample'))"
-                    class="flex-1"
-                  />
-                </div>
-                <div v-if="formErrors.clientId" class="text-xs text-error">
-                  {{ formErrors.clientId }}
-                </div>
-              </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CoreAppFormField
+                :label="$t('fields.hostname')"
+                :description="$t('fields.hostnameHelp')"
+                :error="formErrors.clientId || undefined"
+                required
+              >
+                <CoreAppInput v-model="clientName" :disabled="loading" size="sm" required />
+              </CoreAppFormField>
+              <CoreAppFormField :label="`${$t('fields.domain')} (${String($t('common.optional'))})`" :description="$t('fields.domainHelp')">
+                <CoreAppInput v-model="domain" :disabled="loading" size="sm" />
+              </CoreAppFormField>
             </div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all">
-                {{ $t('common.description') }}
-              </span>
-              <div class="flex-1">
-                <CoreAppInput
-                  v-model="form.description"
-                  :disabled="loading"
-                  size="sm"
-                  :placeholder="String($t('common.description'))"
-                  class="w-full"
-                />
-              </div>
+            <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
+              <CoreAppInput v-model="form.description" :disabled="loading" size="sm" class="w-full" />
+            </CoreAppFormField>
+            <CoreAppFormField :label="`${$t('fields.inventory')} (${String($t('common.optional'))})`">
+              <CoreAppInput v-model="form.inventoryNumber" :disabled="loading" size="sm" class="w-full" />
+            </CoreAppFormField>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CoreAppFormField :label="`${$t('fields.ip')} (${String($t('common.optional'))})`" :description="$t('fields.ipHelp')">
+                <CoreAppInput v-model="form.ipAddress" :disabled="loading" size="sm" class="w-full" />
+              </CoreAppFormField>
+              <CoreAppFormField :label="`${$t('fields.mac')} (${String($t('common.optional'))})`" :description="$t('fields.macHelp')">
+                <CoreAppInput v-model="form.macAddress" :disabled="loading" size="sm" class="w-full" />
+              </CoreAppFormField>
             </div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all">
-                {{ $t('fields.inventory') }}
-              </span>
-              <div class="flex-1">
-                <CoreAppInput
-                  v-model="form.inventoryNumber"
-                  :disabled="loading"
-                  size="sm"
-                  :placeholder="String($t('fields.inventory'))"
-                  class="w-full"
-                />
-              </div>
-            </div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all">
-                {{ $t('fields.ip') }}
-              </span>
-              <div class="flex-1">
-                <CoreAppInput
-                  v-model="form.ipAddress"
-                  :disabled="loading"
-                  size="sm"
-                  :placeholder="String($t('fields.ipExample'))"
-                  class="w-full"
-                />
-              </div>
-            </div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all">
-                {{ $t('fields.mac') }}
-              </span>
-              <div class="flex-1">
-                <CoreAppInput
-                  v-model="form.macAddress"
-                  :disabled="loading"
-                  size="sm"
-                  :placeholder="String($t('fields.macExample'))"
-                  class="w-full"
-                />
-              </div>
-            </div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all">
-                {{ $t('common.notes') }}
-              </span>
-              <div class="flex-1">
-                <CoreAppTextarea
-                  v-model="form.notes"
-                  :disabled="loading"
-                  size="sm"
-                  :rows="3"
-                  :placeholder="String($t('common.notes'))"
-                  class="flex-1 w-full"
-                />
-              </div>
-            </div>
+            <CoreAppFormField :label="`${$t('common.notes')} (${String($t('common.optional'))})`">
+              <CoreAppTextarea v-model="form.notes" :disabled="loading" size="sm" :rows="3" class="w-full" />
+            </CoreAppFormField>
           </div>
         </div>
 
@@ -178,25 +101,16 @@
             <CoreAppHeading size="xs" tag="h2">{{ $t('common.assignments') }}</CoreAppHeading>
           </div>
           <div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all"> {{ $t('depot.title') }} <span class="text-error">*</span> </span>
-              <div class="flex-1 flex flex-col items-start gap-1 min-w-0">
-                <CoreAppSelectMenu
-                  v-model="form.depotId"
-                  :items="depotOptions"
-                  :loading="loadingDepots"
-                  :aria-label="`${$t('depot.title')}: ${depotOptions.find((option) => option.value === form.depotId)?.label ?? form.depotId}`"
-                  :disabled="loading"
-                  size="sm"
-                  class="w-full"
-                />
-                <div v-if="formErrors.depotId" class="text-xs text-error">
-                  {{ formErrors.depotId }}
-                </div>
-              </div>
-            </div>
+            <CoreAppFormField :label="$t('depot.title')" :error="formErrors.depotId || undefined" required>
+              <CoreAppSelectMenu
+                v-model="form.depotId"
+                :items="depotOptions"
+                :loading="loadingDepots"
+                :disabled="loading"
+                size="sm"
+                class="w-full"
+              />
+            </CoreAppFormField>
             <div
               class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
             >
@@ -267,17 +181,11 @@
             <CoreAppHeading size="xs" tag="h2">{{ $t('clients.initialSetup') }}</CoreAppHeading>
           </div>
           <div>
-            <div
-              class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-            >
-              <span class="text-sm min-w-0 md:w-1/3 break-all">
-                {{ $t('products.netboot') }}
-              </span>
-              <div class="flex-1 flex items-center gap-2 min-w-0">
+            <CoreAppFormField :label="`${$t('products.netboot')} (${String($t('common.optional'))})`">
+              <div class="flex items-center gap-2 min-w-0">
                 <CoreAppSelectMenu
                   v-model="form.netbootProduct"
                   :items="netbootProductOptions"
-                  :aria-label="String($t('products.netboot'))"
                   :disabled="loading"
                   size="sm"
                   class="w-full"
@@ -293,7 +201,7 @@
                   @click="form.netbootProduct = ''"
                 />
               </div>
-            </div>
+            </CoreAppFormField>
             <div
               class="form-row w-full flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
             >
@@ -357,41 +265,12 @@
                   </NuxtLink>
                 </div>
               </div>
-              <div
-                class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-              >
-                <span class="text-sm min-w-0 md:w-1/3 break-all flex items-center gap-1.5">
-                  <CoreAppIcon :name="icons.user" class="w-4 h-4 text-(--color-text-muted)" />
-                  {{ $t('auth.username') }}
-                </span>
-                <div class="flex-1 flex items-center gap-2 min-w-0">
-                  <CoreAppInput
-                    v-model="form.agentUsername"
-                    :disabled="loading"
-                    size="sm"
-                    :placeholder="String($t('fields.adminUsername'))"
-                    class="w-full"
-                  />
-                </div>
-              </div>
-              <div
-                class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-              >
-                <span class="text-sm min-w-0 md:w-1/3 break-all flex items-center gap-1.5">
-                  <CoreAppIcon :name="icons.key" class="w-4 h-4 text-(--color-text-muted)" />
-                  {{ $t('auth.password') }}
-                </span>
-                <div class="flex-1 flex items-center gap-2 min-w-0">
-                  <CoreAppInput
-                    v-model="form.agentPassword"
-                    :disabled="loading"
-                    size="sm"
-                    type="password"
-                    :placeholder="String($t('auth.enterPassword'))"
-                    class="w-full"
-                  />
-                </div>
-              </div>
+              <CoreAppFormField :label="$t('auth.username')">
+                <CoreAppInput v-model="form.agentUsername" :disabled="loading" size="sm" class="w-full" />
+              </CoreAppFormField>
+              <CoreAppFormField :label="$t('auth.password')">
+                <CoreAppInput v-model="form.agentPassword" :disabled="loading" size="sm" type="password" class="w-full" />
+              </CoreAppFormField>
             </div>
           </div>
         </div>

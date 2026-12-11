@@ -26,42 +26,21 @@ test.describe('Login', () => {
         await expect(p.locator('input[type="password"]')).toBeVisible({ timeout: 15000 })
         await expect(p.locator('button[type="submit"]')).toBeVisible()
 
-        // Verify user-facing identification for both fields (label/aria/placeholder)
-        const usernameLabel = p
-          .locator('label')
-          .filter({ hasText: /username|benutzername|benutzer/i })
-          .first()
-        const passwordLabel = p
-          .locator('label')
-          .filter({ hasText: /password|passwort/i })
-          .first()
-
-        const usernameNamed = await p
-          .locator(
-            'input#login-username, input[aria-label*="user" i], input[aria-label*="benutzer" i], input[placeholder*="user" i], input[placeholder*="benutzer" i]',
-          )
-          .first()
-          .isVisible()
-          .catch(() => false)
-        const passwordNamed = await p
-          .locator('input#login-password, input[type="password"][aria-label*="pass" i], input[type="password"][placeholder*="pass" i]')
-          .first()
-          .isVisible()
-          .catch(() => false)
-
-        const usernameLabelVisible = await usernameLabel.isVisible().catch(() => false)
-        const passwordLabelVisible = await passwordLabel.isVisible().catch(() => false)
-        expect(usernameLabelVisible || usernameNamed).toBeTruthy()
-        expect(passwordLabelVisible || passwordNamed).toBeTruthy()
+        const usernameInput = p.getByLabel(/^(Username|Benutzername)$/)
+        const passwordInput = p.getByLabel(/^(Password|Passwort)$/)
+        await expect(usernameInput).toBeVisible()
+        await expect(passwordInput).toBeVisible()
+        await expect(usernameInput).not.toHaveAttribute('placeholder')
+        await expect(passwordInput).not.toHaveAttribute('placeholder')
 
         // Tab order: username -> password
-        const usernameInput = p.locator('#login-username').first()
-        const passwordInput = p.locator('#login-password').first()
-        await usernameInput.waitFor({ state: 'visible', timeout: 15000 })
-        await usernameInput.click()
-        await expect(usernameInput).toBeFocused()
+        const usernameControl = p.locator('#login-username').first()
+        const passwordControl = p.locator('#login-password').first()
+        await usernameControl.waitFor({ state: 'visible', timeout: 15000 })
+        await usernameControl.click()
+        await expect(usernameControl).toBeFocused()
         await p.keyboard.press('Tab')
-        await expect(passwordInput).toBeFocused()
+        await expect(passwordControl).toBeFocused()
 
         // Ensure core fields expose accessible names
         const unnamedCount = await p.locator('input#login-username, input#login-password').evaluateAll((els) => {

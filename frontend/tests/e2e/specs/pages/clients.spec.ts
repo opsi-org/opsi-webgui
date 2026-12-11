@@ -682,18 +682,13 @@ test.describe('Clients', () => {
     await expect(hostname).toHaveValue('')
     await expect(configs).toBeChecked()
     await navigateClientPanel(page, clientId, 'clone')
-    await panel
-      .getByRole('button', { name: /clone|klonen|cloner/i })
-      .last()
-      .click()
+    const clone = panel.getByRole('button', { name: /clone|klonen|cloner/i }).last()
+    await expect(clone).toBeDisabled()
     await expect.poll(() => writes.length).toBe(0)
-    await expect(panel.locator('.text-error').first()).toBeVisible()
     await hostname.fill('panel-clone-test')
     await properties.check()
-    await panel
-      .getByRole('button', { name: /clone|klonen|cloner/i })
-      .last()
-      .click()
+    await expect(clone).toBeEnabled()
+    await clone.click()
     await expect
       .poll(() => writes)
       .toEqual([

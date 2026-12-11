@@ -322,10 +322,10 @@
               <CoreAppFormField :label="$t('groups.id')" required>
                 <CoreAppInput v-model="createForm.groupId" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.description')">
+              <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="createForm.description" :rows="2" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.notes')">
+              <CoreAppFormField :label="`${$t('common.notes')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="createForm.notes" :rows="2" class="w-full" />
               </CoreAppFormField>
               <div :class="createAddMembersEnabled ? 'flex-1 min-h-0 flex flex-col' : ''">
@@ -432,17 +432,12 @@
                 @close="modalStatusMessage = null"
               />
               <CoreAppFormField :label="$t('groups.parent')" class="add-border">
-                <CoreAppSelectMenu
-                  v-model="editForm.parentGroupId"
-                  :items="editParentGroupSelectItems"
-                  :placeholder="$t('common.none')"
-                  class="w-full"
-                />
+                <CoreAppSelectMenu v-model="editForm.parentGroupId" :items="editParentGroupSelectItems" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.description')">
+              <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="editForm.description" :rows="2" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.notes')">
+              <CoreAppFormField :label="`${$t('common.notes')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="editForm.notes" :rows="2" class="w-full" />
               </CoreAppFormField>
             </CoreAppForm>
@@ -850,7 +845,7 @@
 
   const editForm = reactive({
     groupId: '',
-    parentGroupId: undefined as string | undefined,
+    parentGroupId: '',
     description: '',
     notes: '',
   })
@@ -1034,7 +1029,7 @@
 
   const editParentGroupSelectItems = computed(() => {
     if (!editForm.groupId) return []
-    const items: { label: string; value: string }[] = []
+    const items: { label: string; value: string }[] = [{ label: String($t('common.none')), value: '' }]
     const currentId = editForm.groupId
     const childIds = getChildGroupIds(currentTreeGroups.value, currentId)
 
@@ -1489,7 +1484,7 @@
     if (isAddingMembers.value) cancelAddMembers()
     if (!isPanelFormOpen.value) panelFormPreviousSidebar = showSidebar.value
     editForm.groupId = group.id
-    editForm.parentGroupId = group.parentId || undefined
+    editForm.parentGroupId = group.parentId || ''
     editForm.description = group.description || ''
     editForm.notes = group.notes || ''
     modalStatusMessage.value = null

@@ -10,7 +10,7 @@
   CoreAppFormField - UI library wrapper for form field rendering.
 -->
 <template>
-  <UFormField v-bind="$attrs">
+  <UFormField v-bind="$attrs" orientation="vertical">
     <template v-for="(_, name) in $slots" :key="name" #[name]="slotData">
       <slot :name="name" v-bind="slotData || {}" />
     </template>

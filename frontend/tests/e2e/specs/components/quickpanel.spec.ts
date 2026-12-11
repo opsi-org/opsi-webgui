@@ -238,6 +238,15 @@ test.describe('Quick Panel - tabs', () => {
 })
 
 test.describe('Quick Actions', () => {
+  test('rename form marks its optional domain field', async ({ page }) => {
+    await page.goto('/clients')
+    await page.getByTestId('client-quick-actions-trigger-inline').first().click()
+    await page.getByRole('option', { name: /^(Rename|Umbenennen|Renommer)$/ }).click()
+
+    const dialog = page.getByTestId('client-quick-actions-dialog')
+    await expect(dialog.getByRole('textbox', { name: /^(Domain|Domaine) \((optional|optionnel)\)$/ })).toBeVisible()
+  })
+
   for (const inline of [true, false]) {
     test(`timer-event availability refreshes for ${inline ? 'row' : 'bulk'} hover, keyboard and click menus`, async ({ page }) => {
       let enabled = true
@@ -351,7 +360,7 @@ test.describe('Quick Actions', () => {
 
     await page.getByRole('button', { name: /^(New|Neu|Nouveau)$/ }).click()
     await page
-      .getByPlaceholder(/hostname|hostnamen|nom d.hôte/i)
+      .getByRole('textbox', { name: /hostname|hostnamen|nom d.hôte/i })
       .first()
       .fill('unsaved-dialog-preview')
     await openDeploymentResult(page)
