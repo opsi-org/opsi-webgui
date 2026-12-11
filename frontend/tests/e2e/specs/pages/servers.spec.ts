@@ -239,7 +239,7 @@ test.describe('Servers', () => {
     await multiValue.click()
 
     const possibleValueInput = dialog.getByRole('textbox', {
-      name: `${en.config.addPossibleValue} (${en.common.optional})`,
+      name: en.config.addPossibleValue,
       exact: true,
     })
     for (const value of ['first', 'second', ...Array.from({ length: 12 }, (_, index) => `value-${index}`)]) {
@@ -300,7 +300,7 @@ test.describe('Servers', () => {
     await dialog.getByRole('checkbox', { name: en.config.multiValue }).click()
 
     const possibleValueInput = dialog.getByRole('textbox', {
-      name: `${en.config.addPossibleValue} (${en.common.optional})`,
+      name: en.config.addPossibleValue,
       exact: true,
     })
     await possibleValueInput.fill('first\nline')
@@ -337,15 +337,18 @@ test.describe('Servers', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('textbox', { name: en.config.id, exact: true }).fill('test.unicode.empty-defaults')
     await dialog.getByRole('checkbox', { name: en.config.multiValue }).click()
+    const noDefaults = dialog.getByRole('radio', { name: en.config.noDefaults, exact: true })
+    await expect(noDefaults).toBeChecked()
 
     const possibleValueInput = dialog.getByRole('textbox', {
-      name: `${en.config.addPossibleValue} (${en.common.optional})`,
+      name: en.config.addPossibleValue,
       exact: true,
     })
     for (const value of ['first', 'second']) {
       await possibleValueInput.fill(value)
       await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
     }
+    await expect(noDefaults).toBeChecked()
 
     const firstDefault = dialog.getByRole('checkbox', {
       name: en.config.defaultValueFor.replace('{value}', 'first'),
@@ -353,17 +356,19 @@ test.describe('Servers', () => {
     const secondDefault = dialog.getByRole('checkbox', {
       name: en.config.defaultValueFor.replace('{value}', 'second'),
     })
-    const clearSelection = dialog.getByRole('button', { name: en.common.clearSelection, exact: true })
-    await expect(clearSelection).toHaveCount(0)
+    await firstDefault.click()
+    await expect(noDefaults).not.toBeChecked()
+    await firstDefault.click()
+    await expect(noDefaults).toBeChecked()
     await firstDefault.click()
     await secondDefault.click()
-    await expect(clearSelection).toBeVisible()
-    await clearSelection.click()
+    await expect(noDefaults).not.toBeChecked()
+    await noDefaults.click()
     await expect(firstDefault).not.toBeChecked()
     await expect(secondDefault).not.toBeChecked()
-    await expect(clearSelection).toHaveCount(0)
+    await expect(noDefaults).toBeChecked()
 
-    const valuesRegion = dialog.getByRole('region', { name: en.common.values })
+    const valuesRegion = dialog.getByRole('region', { name: en.config.possibleValues })
     await expect(valuesRegion).toContainText('first')
     await expect(valuesRegion).toContainText('second')
     await dialog.getByRole('button', { name: en.common.create, exact: true }).click()
@@ -405,7 +410,7 @@ test.describe('Servers', () => {
     await expect(configIdInput).toBeFocused()
 
     const possibleValueInput = dialog.getByRole('textbox', {
-      name: `${en.config.addPossibleValue} (${en.common.optional})`,
+      name: en.config.addPossibleValue,
       exact: true,
     })
     for (let index = 0; index < 10; index++) {
@@ -431,7 +436,7 @@ test.describe('Servers', () => {
     await expect(dialog.getByRole('button', { name: en.common.cancel })).toBeVisible()
     await expect(dialog.getByRole('button', { name: en.common.create, exact: true })).toBeVisible()
 
-    const valuesRegion = dialog.getByRole('region', { name: en.common.values })
+    const valuesRegion = dialog.getByRole('region', { name: en.config.possibleValues })
     await expect(valuesRegion).toBeVisible()
     await expect(valuesRegion).toHaveCSS('overflow-y', 'auto')
     const dimensions = await valuesRegion.evaluate((element) => ({
@@ -1447,19 +1452,24 @@ test.describe('Servers', () => {
         }),
       ).toBeVisible()
       await expect(dialog.getByRole('checkbox', { name: messages.config.multiValue })).toBeVisible()
-      await expect(dialog.getByText(messages.common.values, { exact: true })).toBeVisible()
-      await expect(dialog.getByText(messages.config.defaultSelectionHint, { exact: true })).toBeVisible()
+      await expect(dialog.getByText(`${messages.config.possibleValues} (${messages.common.optional})`, { exact: true })).toBeVisible()
+      const noDefault = dialog.getByRole('radio', { name: messages.config.noDefault, exact: true })
+      await expect(noDefault).toBeChecked()
+      const valuesHelp = dialog.getByRole('button', { name: messages.config.valuesHelp, exact: true })
+      await valuesHelp.hover()
+      await expect(dialog.getByText(messages.config.valuesHelp, { exact: true })).toBeVisible()
       await expect(dialog.getByText(messages.common.default, { exact: true })).toHaveCount(0)
 
       const possibleValueInput = dialog.getByRole('textbox', {
-        name: `${messages.config.addPossibleValue} (${messages.common.optional})`,
+        name: messages.config.addPossibleValue,
         exact: true,
       })
       await expect(possibleValueInput).not.toHaveAttribute('placeholder')
-      await expect(dialog.getByText(messages.config.possibleValueHelp, { exact: true })).toBeVisible()
+      await expect(valuesHelp).toBeVisible()
       await possibleValueInput.fill('first')
       await dialog.getByRole('button', { name: messages.config.addPossibleValue }).click()
-      await expect(dialog.getByText(messages.config.defaultSelectionHint, { exact: true })).toBeVisible()
+      await expect(noDefault).toBeChecked()
+      await expect(valuesHelp).toBeVisible()
       await possibleValueInput.fill('second')
       await dialog.getByRole('button', { name: messages.config.addPossibleValue }).click()
       await dialog.getByRole('checkbox', { name: messages.config.multiValue }).click()
@@ -1467,11 +1477,11 @@ test.describe('Servers', () => {
         name: messages.config.defaultValueFor.replace('{value}', 'first'),
       })
       await firstDefault.click()
-      const clearSelection = dialog.getByRole('button', { name: messages.common.clearSelection, exact: true })
-      await expect(clearSelection).toBeVisible()
-      await clearSelection.click()
+      const noDefaults = dialog.getByRole('radio', { name: messages.config.noDefaults, exact: true })
+      await expect(noDefaults).not.toBeChecked()
+      await noDefaults.click()
       await expect(firstDefault).not.toBeChecked()
-      await expect(clearSelection).toHaveCount(0)
+      await expect(noDefaults).toBeChecked()
       await firstDefault.click()
       await dialog.getByRole('checkbox', { name: messages.config.defaultValueFor.replace('{value}', 'second') }).click()
       await dialog.getByRole('checkbox', { name: messages.config.multiValue }).click()

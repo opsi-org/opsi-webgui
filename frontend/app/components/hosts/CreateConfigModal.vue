@@ -105,38 +105,42 @@
             </p>
           </div>
           <div v-if="newConfig.type === 'UnicodeConfig'">
-            <span class="block text-sm font-medium mb-1">{{ $t('common.values') }}</span>
-            <p class="m-0 mb-2 text-xs text-(--color-text-muted)">{{ $t('config.defaultSelectionHint') }}</p>
-            <div v-if="newConfig.multiValue && newConfig.defaultValues.length > 0" class="flex justify-end mb-1">
+            <div class="flex items-center gap-1 mb-1">
+              <span class="text-sm font-medium">{{ $t('config.possibleValues') }} ({{ $t('common.optional') }})</span>
               <CoreAppButton
-                type="button"
                 size="xs"
+                :icon="icons.info"
                 variant="ghost"
                 color="neutral"
-                intent="inline"
-                :icon="icons.x"
-                @click="clearMultiDefaults"
-              >
-                {{ $t('common.clearSelection') }}
-              </CoreAppButton>
+                class="size-5! min-h-5! p-0!"
+                :aria-label="String($t('config.valuesHelp'))"
+              />
+            </div>
+            <div class="mb-1">
+              <CoreAppRadio
+                v-if="!newConfig.multiValue"
+                :model-value="singleDefaultValue"
+                value=""
+                name="unicode-default-value"
+                :label="String($t('config.noDefault'))"
+                @update:model-value="setSingleDefault"
+              />
+              <CoreAppRadio
+                v-else
+                :model-value="newConfig.defaultValues.length === 0"
+                :value="true"
+                name="unicode-multivalue-default"
+                :label="String($t('config.noDefaults'))"
+                @update:model-value="selectNoMultiDefaults"
+              />
             </div>
             <div
               v-if="newConfig.possibleValues.length > 0"
               role="region"
               tabindex="0"
-              :aria-label="String($t('common.values'))"
+              :aria-label="String($t('config.possibleValues'))"
               class="space-y-1 mb-2 max-h-48 overflow-y-auto overscroll-contain rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-1"
             >
-              <span v-if="!newConfig.multiValue" class="flex items-center gap-2 text-sm">
-                <CoreAppRadio
-                  class="flex-1 min-w-0"
-                  :model-value="singleDefaultValue"
-                  value=""
-                  name="unicode-default-value"
-                  :label="String($t('config.noDefault'))"
-                  @update:model-value="setSingleDefault"
-                />
-              </span>
               <div
                 v-for="(val, idx) in newConfig.possibleValues"
                 :key="idx"
@@ -191,11 +195,7 @@
                 </CoreAppButton>
               </div>
             </div>
-            <CoreAppFormField
-              v-if="canEditPossibleValues"
-              :label="`${$t('config.addPossibleValue')} (${String($t('common.optional'))})`"
-              :description="$t('config.possibleValueHelp')"
-            >
+            <CoreAppFormField v-if="canEditPossibleValues" :label="$t('config.addPossibleValue')">
               <div class="flex items-end gap-1">
                 <CoreAppTextarea v-model="newPossibleValue" :rows="3" size="sm" class="flex-1" />
                 <CoreAppButton
@@ -388,7 +388,8 @@
     if (newConfig.defaultValues.length <= 1) configurationModeError.value = null
   }
 
-  function clearMultiDefaults() {
+  function selectNoMultiDefaults(value: unknown) {
+    if (value !== true) return
     newConfig.defaultValues = []
     configurationModeError.value = null
   }
