@@ -484,6 +484,7 @@
     "leaveAnyway": "Quitter quand même",
     "navigateAway": "Vous avez des modifications non enregistrées. Si vous quittez, elles seront perdues. Continuer ?",
     "products": "Produits",
+    "quickAccess": "Afficher/masquer l'accès rapide",
     "redirect": "Redirection...",
     "servers": "Serveurs",
     "sidebar": "Basculer la barre latérale",
@@ -626,7 +627,6 @@
   },
   "quick": {
     "actions": "Actions rapides",
-    "panel": "Quick Panel",
     "selection": "Sélection rapide"
   },
   "redis": {
@@ -741,7 +741,7 @@
     "forms": "Formulaires",
     "save": "Enregistrer le formulaire actuel / toutes les modifications non enregistrées",
     "discard": "Abandonner les modifications non enregistrées",
-    "toggleQuickPanel": "Afficher/masquer le Quick Panel",
+    "toggleQuickPanel": "Afficher/masquer l'accès rapide",
     "closePanel": "Fermer la boîte de dialogue ou le panneau actif",
     "showShortcuts": "Afficher les raccourcis clavier disponibles",
     "openDetail": "Ouvrir le panneau de détails",

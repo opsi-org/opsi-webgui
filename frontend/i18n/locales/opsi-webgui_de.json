@@ -484,6 +484,7 @@
     "leaveAnyway": "Trotzdem verlassen",
     "navigateAway": "Sie haben ungespeicherte Änderungen. Wenn Sie die Seite verlassen, gehen diese verloren. Möchten Sie fortfahren?",
     "products": "Produkte",
+    "quickAccess": "Schnellzugriff ein-/ausblenden",
     "redirect": "Weiterleitung...",
     "servers": "Server",
     "sidebar": "Seitenleiste ein-/ausblenden",
@@ -626,7 +627,6 @@
   },
   "quick": {
     "actions": "Schnellaktionen",
-    "panel": "Quick Panel",
     "selection": "Schnellauswahl"
   },
   "redis": {

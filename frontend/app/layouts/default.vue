@@ -136,18 +136,6 @@
             <div class="w-0.5 h-8 bg-(--color-border) rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           <div class="p-2.5 flex-1 min-h-0 flex flex-col overflow-hidden">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-sm font-medium text-(--color-text)">{{ $t('quick.panel') }}</span>
-              <CoreAppButton
-                @click="setQuickpanelOpen(false)"
-                variant="ghost"
-                color="neutral"
-                :aria-label="String($t('common.close'))"
-                class="p-1! hover:bg-(--color-surface-hover)"
-              >
-                <CoreAppIcon :name="icons.x" class="w-4 h-4" />
-              </CoreAppButton>
-            </div>
             <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
               <QuickpanelMainView />
             </div>
@@ -176,8 +164,7 @@
               <div class="w-10 h-1 bg-(--color-border) rounded-full" />
             </div>
 
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-sm font-medium text-(--color-text)">{{ $t('quick.panel') }}</span>
+            <div class="flex items-center justify-end mb-2">
               <CoreAppButton
                 :icon="icons.x"
                 size="sm"

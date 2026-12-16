@@ -484,6 +484,7 @@
     "leaveAnyway": "Leave Anyway",
     "navigateAway": "You have unsaved changes. If you leave, they will be lost. Continue?",
     "products": "Products",
+    "quickAccess": "Toggle Quick Access",
     "redirect": "Redirecting...",
     "servers": "Servers",
     "sidebar": "Toggle Sidebar",
@@ -626,7 +627,6 @@
   },
   "quick": {
     "actions": "Quick Actions",
-    "panel": "Quick Panel",
     "selection": "Quick Selection"
   },
   "redis": {
@@ -738,7 +738,7 @@
     "forms": "Forms",
     "save": "Save the current editable form / save all for unsaved changes",
     "discard": "Discard unsaved changes",
-    "toggleQuickPanel": "Open/close the Quick Panel",
+    "toggleQuickPanel": "Toggle Quick Access",
     "closePanel": "Close the dialog or active panel",
     "showShortcuts": "Show available keyboard shortcuts",
     "openDetail": "Open detail panel",
