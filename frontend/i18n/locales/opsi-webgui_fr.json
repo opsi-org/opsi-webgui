@@ -571,7 +571,7 @@
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Avec résultat d'action en échec",
-      "scopeHelp": "Les filtres avancés s'appliquent toujours en plus des dépôts sélectionnés. Si des clients sont sélectionnés, ils ne concernent que ces clients, sinon tous les clients des dépôts sélectionnés.",
+      "scopeHelp": "Les filtres avancés s'appliquent également aux dépôts sélectionnés.\nSi des clients sont sélectionnés, les filtres ne s'appliquent qu'à ceux-ci ; sinon, ils s'appliquent à tous les clients des dépôts sélectionnés.",
       "hasPendingActionRequest": "A une demande d'action en attente",
       "unused": "Installé sur aucun client (non utilisé)"
     },

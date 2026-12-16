@@ -133,6 +133,7 @@
       :filter-storage-id="filterStorageId"
       :filter-query="currentFilterQuery"
       saved-searches-scope-id="products"
+      :filter-help="String($t('products.advancedFilters.scopeHelp'))"
       :advanced-filters="advancedFilters"
       row-key="productId"
       :selectable="true"

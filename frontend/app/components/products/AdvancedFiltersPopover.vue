@@ -10,8 +10,6 @@
   ProductsAdvancedFiltersPopover - Product table filters.
 -->
 <template>
-  <p class="m-0 text-xs text-(--color-text-muted)">{{ $t('products.advancedFilters.scopeHelp') }}</p>
-
   <div class="flex flex-col gap-1">
     <span class="text-xs font-semibold text-(--color-text)">{{ $t('products.status') }}</span>
     <CoreAppSelectMenu

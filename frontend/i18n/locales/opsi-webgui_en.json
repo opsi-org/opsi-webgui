@@ -571,7 +571,7 @@
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Has failed action result",
-      "scopeHelp": "Advanced filters always apply on top of the selected depots. If clients are selected, they look at those clients only; otherwise at every client of the selected depots.",
+      "scopeHelp": "Advanced filters also apply to the selected depots.\nIf clients are selected, filters apply only to those clients; otherwise, they apply to all clients in the selected depots.",
       "hasPendingActionRequest": "Has pending action request",
       "unused": "Not installed on any client (unused)"
     },

@@ -426,7 +426,8 @@ export default defineAppConfig({
     tooltip: {
       slots: {
         content:
-          'bg-(--color-background) text-(--color-text) text-xs px-2 py-1 rounded-lg shadow-lg border border-(--color-border) select-text',
+          'bg-(--color-background) text-(--color-text) text-xs px-2 py-1 rounded-lg shadow-lg border border-(--color-border) select-text max-w-80 h-auto items-start',
+        text: 'whitespace-pre-line break-words',
       },
     },
     modal: {

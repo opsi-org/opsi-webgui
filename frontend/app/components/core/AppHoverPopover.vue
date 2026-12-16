@@ -28,8 +28,13 @@
         @pointerleave="scheduleClose"
         @keydown.esc="closeNow"
       >
-        <h3 v-if="title" class="m-0 text-xs !font-bold !normal-case !tracking-normal text-(--color-text)">
+        <h3
+          v-if="title"
+          class="m-0 text-xs !font-bold !normal-case !tracking-normal text-(--color-text)"
+          :class="$slots['title-action'] ? 'flex items-center gap-1' : ''"
+        >
           {{ title }}
+          <slot name="title-action" />
         </h3>
         <slot name="content" />
       </div>
@@ -113,9 +118,8 @@
     if (!isOpen.value || closeTimer) return
     closeTimer = setTimeout(() => {
       closeTimer = null
-      // A select or menu opened from inside renders in its own portal, so the pointer
-      // "leaves" this popover while the user is still working in it. Selecting an option
-      // closes that portal instantly (removing it before this timeout re-checks), but focus
+      // Nested overlays render in their own portal, so the pointer "leaves" this popover.
+      // Selecting an option may close an overlay before this timeout re-checks, but focus
       // then lands back on an element inside the trigger/content, so check that too.
       if (nestedOverlayOpen() || (!openedByPointer.value && focusStillInside())) {
         scheduleClose()
@@ -127,7 +131,7 @@
 
   function nestedOverlayOpen(): boolean {
     if (import.meta.server) return false
-    return !!document.querySelector('[role="listbox"], [role="menu"]')
+    return !!document.querySelector('[role="listbox"], [role="menu"], [role="tooltip"]')
   }
 
   function focusStillInside(): boolean {

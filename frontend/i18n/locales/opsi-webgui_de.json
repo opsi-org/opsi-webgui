@@ -571,7 +571,7 @@
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Mit fehlgeschlagenem Aktionsergebnis",
-      "scopeHelp": "Erweiterte Filter gelten immer zusätzlich zu den ausgewählten Depots. Sind Clients ausgewählt, betrachten sie nur diese Clients, sonst alle Clients der ausgewählten Depots.",
+      "scopeHelp": "Erweiterte Filter gelten zusätzlich zu den ausgewählten Depots.\nSind Clients ausgewählt, gelten die Filter nur für diese; sonst für alle Clients der ausgewählten Depots.",
       "hasPendingActionRequest": "Hat offene Aktionsanforderung",
       "unused": "Auf keinem Client installiert (ungenutzt)"
     },

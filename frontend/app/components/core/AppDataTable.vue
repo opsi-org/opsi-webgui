@@ -53,6 +53,16 @@
             :aria-label="String($t('common.advancedFilters'))"
             content-class="min-w-80 max-w-100"
           >
+            <template v-if="filterHelp" #title-action>
+              <CoreAppButton
+                size="xs"
+                :icon="icons.info"
+                variant="ghost"
+                color="neutral"
+                class="size-5! min-h-5! p-0!"
+                :aria-label="filterHelp"
+              />
+            </template>
             <CoreAppButton
               :icon="icons.filter"
               :aria-label="String($t('common.advancedFilters'))"
@@ -563,6 +573,7 @@
     filterQuery?: string
     showRefresh?: boolean
     savedSearchesScopeId?: string
+    filterHelp?: string
     advancedFilters?: Record<string, unknown>
 
     maxHeight?: string
