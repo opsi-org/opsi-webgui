@@ -296,9 +296,15 @@ body {
   min-height: var(--opsi-control-height);
 }
 
-:where(.u-form-field label, .u-form-group label, .u-table thead th, .data-table thead th) {
+:where(.u-form-field label, .u-form-group label) {
   font-family: var(--font-family-heading) !important;
   text-transform: uppercase;
+  letter-spacing: 0.025em;
+  font-weight: 600;
+}
+
+:where(.u-table thead th, .data-table thead th) {
+  font-family: var(--font-family-heading) !important;
   letter-spacing: 0.025em;
   font-weight: 600;
 }
@@ -319,7 +325,6 @@ body {
 .data-table thead th,
 .data-table thead th * {
   font-family: var(--font-family-heading);
-  text-transform: uppercase;
   letter-spacing: 0.025em;
 }
 
@@ -332,7 +337,6 @@ h6,
 .font-heading {
   font-family: var(--font-family-heading) !important;
   font-weight: 600 !important;
-  text-transform: uppercase;
   letter-spacing: 0.025em;
 }
 

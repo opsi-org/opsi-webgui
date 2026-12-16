@@ -14,7 +14,7 @@
   <CoreAppCard fill scrollable>
     <template #header>
       <div class="flex items-center justify-between">
-        <h2 class="text-xs font-heading !font-bold uppercase tracking-wide m-0">
+        <h2 class="text-xs font-heading !font-bold tracking-wide m-0">
           {{ $t('diag.systemInfo') }}
         </h2>
       </div>

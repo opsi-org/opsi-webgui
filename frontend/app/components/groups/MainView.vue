@@ -564,7 +564,7 @@
                 style="background-color: var(--color-background)"
               >
                 <div class="flex items-center justify-between mb-1.5">
-                  <h2 class="text-xs font-heading uppercase tracking-wide text-(--color-text) m-0">
+                  <h2 class="text-xs font-heading tracking-wide text-(--color-text) m-0">
                     {{ memberListTitle }}
                     <span class="text-(--color-text-muted) font-normal">({{ allMembers.length }})</span>
                   </h2>
@@ -697,7 +697,7 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
                 <CoreAppIcon :name="icons.delete" class="w-5 h-5" />
-                <h3 class="text-sm font-heading !font-bold uppercase tracking-wide text-(--color-text) m-0">
+                <h3 class="text-sm font-heading !font-bold tracking-wide text-(--color-text) m-0">
                   {{ $t('common.delete') }}
                 </h3>
                 <p class="text-sm text-(--color-text-muted)">{{ groupToDelete?.id }}</p>

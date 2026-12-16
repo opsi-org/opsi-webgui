@@ -28,7 +28,13 @@ test.describe('DataTable - component', () => {
     await page.getByTestId('table-settings').click()
     const tableSettings = page.getByRole('dialog').first()
     await expect(tableSettings.locator('h3')).toHaveCSS('font-weight', '700')
+    await expect(tableSettings.locator('h3')).toHaveCSS('text-transform', 'none')
     await page.keyboard.press('Escape')
+
+    const clientIdHeader = page.getByRole('columnheader', { name: /^(Client ID|Client-ID|ID client)$/ })
+    await expect(clientIdHeader).toBeVisible()
+    await expect(clientIdHeader).toHaveCSS('text-transform', 'none')
+    await expect(clientIdHeader.locator('div').first()).toHaveCSS('text-transform', 'none')
 
     await page.getByTestId('filters-and-saved-searches').click()
     const filtersDialog = page.getByRole('dialog').first()
@@ -40,7 +46,10 @@ test.describe('DataTable - component', () => {
     await expect(notSeenInput).not.toHaveAttribute('placeholder')
     await expect(notSeenInput).toHaveAccessibleName(/not seen|nicht gesehen|non vu/i)
     await expect(
-      filtersDialog.locator('span').filter({ hasText: /not seen|nicht gesehen|non vu/i }).first(),
+      filtersDialog
+        .locator('span')
+        .filter({ hasText: /not seen|nicht gesehen|non vu/i })
+        .first(),
     ).toBeVisible()
 
     await page.keyboard.press('Escape')

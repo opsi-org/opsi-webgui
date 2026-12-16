@@ -106,7 +106,7 @@
       <template #content>
         <div class="p-4">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-sm font-heading !font-bold uppercase tracking-wide flex items-center gap-2 m-0">
+            <h3 class="text-sm font-heading !font-bold tracking-wide flex items-center gap-2 m-0">
               <CoreAppIcon :name="icons.onDemand" class="w-5 h-5" />
               {{ $t('common.results') }} - {{ $t('actions.processRequests') }}
             </h3>

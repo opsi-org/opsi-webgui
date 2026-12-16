@@ -115,7 +115,7 @@
     <template #content>
       <div class="p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-heading !font-bold uppercase">{{ $t('actions.processResults') }}</h3>
+          <h3 class="text-sm font-heading !font-bold">{{ $t('actions.processResults') }}</h3>
           <CoreAppButton :icon="icons.x" variant="ghost" :aria-label="String($t('common.close'))" @click="resultsOpen = false" />
         </div>
         <CoreAppAlertInline

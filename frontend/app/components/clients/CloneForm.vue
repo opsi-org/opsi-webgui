@@ -57,7 +57,7 @@
 
       <div class="opsi-card">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-heading !font-bold uppercase tracking-wide m-0">
+          <h2 class="text-xs font-heading !font-bold tracking-wide m-0">
             {{ $t('clients.create.title') }}
           </h2>
         </div>
@@ -86,7 +86,7 @@
 
       <div class="opsi-card h-full">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-heading uppercase tracking-wide m-0">
+          <h2 class="text-xs font-heading tracking-wide m-0">
             {{ $t('clients.clone.options') }}
           </h2>
         </div>

@@ -8,7 +8,7 @@ Defines shared content hierarchy, clarity, accessibility, and feedback rules for
 
 ### Requirement: Interactive surface headings follow a shared hierarchy
 
-Interactive surfaces SHALL style their primary title in bold and subordinate titles or subtitles in semibold. Modal dialogs and popovers SHALL present exactly one primary surface title. Applicability SHALL follow the semantic role of the text, not a closed list of pages or component names. Existing casing and color conventions SHALL be preserved unless a requirement below explicitly changes them.
+Interactive surfaces SHALL style their primary title in bold and subordinate titles or subtitles in semibold. Modal dialogs and popovers SHALL present exactly one primary surface title. Applicability SHALL follow the semantic role of the text, not a closed list of pages or component names. Existing color conventions SHALL be preserved unless a requirement below explicitly changes them.
 
 #### Scenario: Read headings on an interactive surface
 
@@ -19,7 +19,7 @@ Interactive surfaces SHALL style their primary title in bold and subordinate tit
 
 ### Requirement: Shared popover titles use clear utility styling
 
-Titles rendered by the shared hover-popover component SHALL be bold, sentence case, and full-contrast. This requirement does not change capitalization conventions outside those shared popover titles.
+Titles rendered by the shared hover-popover component SHALL be bold, sentence case, and full-contrast.
 
 #### Scenario: Open a titled popover
 
@@ -40,18 +40,23 @@ Multi-control settings surfaces, dialogs, and popovers SHALL use a one-column, t
 - **AND** section headings use semibold weight, while bold is reserved for the primary surface title
 - **AND** related controls and information are grouped together
 
-### Requirement: Global capitalization conventions remain out of scope
+### Requirement: Headings and table column headers use natural capitalization
 
-This change SHALL NOT alter global capitalization behavior for headings, general form labels, or table column headers. A broader capitalization policy requires a separate specification.
+Headings and table column headers SHALL use natural, locale-appropriate capitalization rather than all-capital styling. Meaningful uppercase in localized text, such as abbreviations and product names, SHALL be preserved.
 
-#### Scenario: Preserve existing global casing
+#### Scenario: View a heading or table column header
 
-- **WHEN** a heading, general form label, or table column header is not one of the explicitly standardized popover titles, settings labels, or Quick Panel section headings
-- **THEN** its existing capitalization convention is preserved
+- **WHEN** a heading or table column header is displayed
+- **THEN** its text uses natural capitalization for the active language rather than being transformed to all capitals for styling
+
+#### Scenario: Display a meaningful uppercase term
+
+- **WHEN** a heading or table column header contains an abbreviation or product name with intentional uppercase letters
+- **THEN** those uppercase letters remain intact
 
 ### Requirement: Quick Panel section headings use utility styling
 
-Quick Panel section headings SHALL be semibold, sentence case, and full-contrast. This requirement does not change global heading capitalization conventions.
+Quick Panel section headings SHALL be semibold, sentence case, and full-contrast.
 
 #### Scenario: View Quick Panel sections
 

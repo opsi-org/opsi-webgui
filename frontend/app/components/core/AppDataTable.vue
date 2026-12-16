@@ -247,7 +247,7 @@
               </div>
 
               <div class="mb-4">
-                <h4 class="m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-(--color-text)">
+                <h4 class="m-0 mb-1 text-xs font-semibold tracking-wider text-(--color-text)">
                   {{ $t('settings.columns') }}
                 </h4>
                 <div class="space-y-0.5 max-h-40 overflow-y-auto">
