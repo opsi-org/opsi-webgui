@@ -914,11 +914,7 @@ test.describe('Clients', () => {
         expect(await headers.count()).toBeGreaterThan(2)
 
         // Filtering
-        const filterInput = p
-          .locator(
-            'input[placeholder*="filter" i], input[placeholder*="suche" i], input[placeholder*="search" i], input[placeholder*="Filter" i]',
-          )
-          .first()
+        const filterInput = p.getByRole('textbox', { name: /^(Filter|Filtre)$/i }).first()
         await expect(filterInput).toBeVisible()
         const firstClientRow = clientRows.first()
         await expect(firstClientRow).toHaveAttribute('id', /^clients-row-.+$/)

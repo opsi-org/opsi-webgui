@@ -196,6 +196,12 @@ test.describe('Quick Panel - tabs', () => {
         await openQuickPanelTab(p, 0, 'quickpanel-tab-overview')
         await expect(p.getByTestId('quickpanel')).toBeVisible({ timeout: 5000 })
         await expect(p.getByTestId('quickpanel-tab-overview')).toBeVisible()
+        const selectionHeading = p.getByTestId('quickpanel-selection-section').locator('div.font-heading')
+        const actionsHeading = p.getByTestId('quickpanel-quick-actions-section').locator('div.font-heading')
+        await expect(selectionHeading).toHaveCSS('font-weight', '600')
+        await expect(selectionHeading).toHaveCSS('text-transform', 'none')
+        await expect(actionsHeading).toHaveCSS('font-weight', '600')
+        await expect(actionsHeading).toHaveCSS('text-transform', 'none')
       },
       checkpoints: [
         {
@@ -619,11 +625,16 @@ test.describe('Quick Actions', () => {
     await page.goto('/products/LocalbootProduct', { waitUntil: 'domcontentloaded' })
     await mockClientActionResponse(page)
     await page.getByRole('main').getByTestId('product-quick-actions-trigger').click()
-    await expect(page.getByRole('dialog').last()).toBeVisible()
+    const dialog = page.getByRole('dialog').last()
+    await expect(dialog).toBeVisible()
     const status = page.getByTestId('product-quick-actions-installation-status')
     const result = page.getByTestId('product-quick-actions-action-result')
     await expect(status).toBeVisible()
     await expect(result).toBeVisible()
+    const statusLabel = dialog.getByText(/^(Installation status|Installationsstatus|Statut d'installation)$/i)
+    const resultLabel = dialog.getByText(/^(Result|Ergebnis|Résultat)$/i)
+    await expect(statusLabel).toHaveCSS('font-weight', '500')
+    await expect(resultLabel).toHaveCSS('font-weight', '500')
 
     for (const width of [1552, 375]) {
       await page.setViewportSize({ width, height: 920 })

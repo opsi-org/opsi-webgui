@@ -10,12 +10,10 @@
   ProductsAdvancedFiltersPopover - Product table filters.
 -->
 <template>
-  <CoreAppSectionHeader :title="String($t('common.advancedFilters'))" />
-
   <p class="m-0 text-xs text-(--color-text-muted)">{{ $t('products.advancedFilters.scopeHelp') }}</p>
 
   <div class="flex flex-col gap-1">
-    <span class="text-xs text-(--color-text-muted)">{{ $t('products.status') }}</span>
+    <span class="text-xs font-semibold text-(--color-text)">{{ $t('products.status') }}</span>
     <CoreAppSelectMenu
       :model-value="modelValue.installationStatus || 'all'"
       :items="installationStatusOptions"

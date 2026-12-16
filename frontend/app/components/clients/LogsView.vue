@@ -12,18 +12,19 @@
 <template>
   <LayoutsPageLayout :loading="loading">
     <template #filters>
-      <CoreAppSelectMenu
-        v-model="selectedLogTypeValue"
-        :placeholder="$t('logs.selectType')"
-        :aria-label="`${$t('logs.selectType')}: ${selectedLogType?.label ?? ''}`"
-        :items="LOG_TYPES"
-        :loading="loading"
-        value-key="value"
-        label-key="label"
-        class="min-w-30"
-        size="xs"
-        open-on-hover
-      />
+      <div class="flex flex-col gap-0.5 min-w-30">
+        <span class="text-xs leading-tight text-(--color-text)">{{ $t('logs.selectType') }}</span>
+        <CoreAppSelectMenu
+          v-model="selectedLogTypeValue"
+          :aria-label="`${$t('logs.selectType')}: ${selectedLogType?.label ?? ''}`"
+          :items="LOG_TYPES"
+          :loading="loading"
+          value-key="value"
+          label-key="label"
+          size="xs"
+          open-on-hover
+        />
+      </div>
       <div v-if="logContent.length > 0" class="flex flex-col gap-1 min-w-30">
         <span class="text-xs font-medium text-muted">
           {{ $t('logs.level') }}: <span class="font-bold">{{ logLevel }}</span>

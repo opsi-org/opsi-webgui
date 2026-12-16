@@ -10,10 +10,8 @@
   ClientsAdvancedFiltersPopover - Client table filters.
 -->
 <template>
-  <CoreAppSectionHeader :title="String($t('common.advancedFilters'))" />
-
   <div class="flex flex-col gap-1">
-    <span class="text-xs text-(--color-text-muted)">{{ $t('clients.reachable.status') }}</span>
+    <span class="text-xs font-semibold text-(--color-text)">{{ $t('clients.reachable.status') }}</span>
     <div class="flex gap-1">
       <CoreAppButton
         size="xs"
@@ -62,7 +60,7 @@
   </div>
 
   <div class="flex flex-col gap-1">
-    <span class="text-xs text-(--color-text-muted)">{{ $t('common.operatingSystem') }}</span>
+    <span class="text-xs font-semibold text-(--color-text)">{{ $t('common.operatingSystem') }}</span>
     <CoreAppSelectMenu
       :model-value="modelValue.operatingSystem || 'all'"
       :items="operatingSystemOptions"
@@ -74,13 +72,12 @@
   </div>
 
   <div class="flex flex-col gap-1">
-    <span class="text-xs text-(--color-text-muted)">{{ $t('clients.advancedFilters.notSeenSince') }}</span>
+    <span class="text-xs font-medium text-(--color-text)">{{ $t('clients.advancedFilters.notSeenSince') }}</span>
     <CoreAppInput
       v-model.number="notSeenSinceDraft"
       type="number"
       min="0"
       size="sm"
-      :placeholder="String($t('common.days'))"
       :aria-label="String($t('clients.advancedFilters.notSeenSince'))"
       @blur="commitNotSeenSince"
       @keydown.enter.prevent="commitNotSeenSince"

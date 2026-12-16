@@ -38,7 +38,7 @@
         <CoreAppCard>
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-sm font-heading uppercase tracking-wide">{{ $t('clients.blocked') }}</span>
+              <span class="text-sm font-heading !font-bold uppercase tracking-wide">{{ $t('clients.blocked') }}</span>
               <CoreAppStatusBadge v-if="blockedClientsCount > 0" status="warning" :label="String(blockedClientsCount)" />
             </div>
           </template>
@@ -112,7 +112,7 @@
         <CoreAppCard>
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-sm font-heading uppercase tracking-wide">{{ $t('products.locked') }}</span>
+              <span class="text-sm font-heading !font-bold uppercase tracking-wide">{{ $t('products.locked') }}</span>
               <CoreAppStatusBadge v-if="lockedProductsCount > 0" status="warning" :label="String(lockedProductsCount)" />
             </div>
           </template>
@@ -191,7 +191,7 @@
         <CoreAppCard fill data-testid="admin-maintenance-app-state">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-sm font-heading uppercase tracking-wide">{{ $t('admin.appState') }}</span>
+              <span class="text-sm font-heading !font-bold uppercase tracking-wide">{{ $t('admin.appState') }}</span>
               <CoreAppStatusBadge :status="currentAppState === 'normal' ? 'success' : 'warning'" :label="currentAppState" size="lg" />
             </div>
           </template>
@@ -267,7 +267,7 @@
         <CoreAppCard fill>
           <template #header>
             <div class="flex items-center gap-2">
-              <span class="text-sm font-heading uppercase tracking-wide">{{ $t('backup.create') }}</span>
+              <span class="text-sm font-heading !font-bold uppercase tracking-wide">{{ $t('backup.create') }}</span>
             </div>
           </template>
           <div class="space-y-4 h-full flex flex-col">
@@ -322,7 +322,7 @@
         <CoreAppCard fill>
           <template #header>
             <div class="flex items-center gap-2">
-              <span class="text-sm font-heading uppercase tracking-wide">{{ $t('backup.restore') }}</span>
+              <span class="text-sm font-heading !font-bold uppercase tracking-wide">{{ $t('backup.restore') }}</span>
             </div>
           </template>
           <div class="space-y-4 h-full flex flex-col">

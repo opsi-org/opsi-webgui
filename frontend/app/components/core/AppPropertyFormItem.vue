@@ -96,7 +96,7 @@
                     <CoreAppInput
                       ref="multiAddInputRef"
                       v-model="customInput"
-                      :placeholder="$t('groups.membersSearch')"
+                      :aria-label="String($t('common.filter'))"
                       size="xs"
                       class="flex-1"
                       @keydown.enter.prevent="addCustomMultiItem"

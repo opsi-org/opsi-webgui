@@ -32,7 +32,7 @@
   })
 
   const headingClass = computed(() => [
-    'font-heading uppercase tracking-wide text-(--color-text) m-0 flex items-center gap-2',
+    'font-heading !font-bold uppercase tracking-wide text-(--color-text) m-0 flex items-center gap-2',
     props.size === 'xs' ? 'text-xs' : 'text-sm',
   ])
 

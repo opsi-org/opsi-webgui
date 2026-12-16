@@ -96,7 +96,7 @@
                 <div class="space-y-2">
                   <div class="space-y-2">
                     <div>
-                      <span class="text-xs text-(--color-text-muted) block mb-1">
+                      <span class="text-xs font-medium text-(--color-text) block mb-1">
                         {{ $t('products.status') }}
                       </span>
                       <CoreAppSelectMenu
@@ -109,7 +109,7 @@
                       />
                     </div>
                     <div>
-                      <span class="text-xs text-(--color-text-muted) block mb-1">
+                      <span class="text-xs font-medium text-(--color-text) block mb-1">
                         {{ $t('common.result') }}
                       </span>
                       <CoreAppSelectMenu

@@ -115,7 +115,6 @@
                   aria-labelledby="client-groups-filter-label"
                   size="xs"
                   input-class="w-full"
-                  hide-placeholder
                   :disabled="loading"
                 />
                 <div class="border border-(--color-border) rounded-md overflow-hidden">

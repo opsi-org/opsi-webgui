@@ -20,12 +20,7 @@
               <slot name="filters" />
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <CoreAppFilterInput
-                v-if="showFilter"
-                v-model="searchModel"
-                :placeholder="searchPlaceholder || $t('common.filter')"
-                size="sm"
-              />
+              <CoreAppFilterInput v-if="showFilter" v-model="searchModel" :label="searchLabel || String($t('common.filter'))" size="sm" />
               <slot name="tableControls" />
               <slot name="actions" />
               <slot name="saveActions" />
@@ -94,10 +89,10 @@
             </CoreAppButton>
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-x-1 min-w-0">
-                <span class="font-semibold truncate m-0 text-sm">
+                <span class="font-bold truncate m-0 text-sm">
                   <slot name="panel-title">{{ $t('common.details') }}</slot>
                 </span>
-                <span v-if="$slots['panel-subtitle']" class="text-xs text-(--color-text) truncate">
+                <span v-if="$slots['panel-subtitle']" class="text-xs font-semibold text-(--color-text) truncate">
                   <slot name="panel-subtitle" />
                 </span>
               </div>
@@ -182,7 +177,7 @@
   const props = withDefaults(
     defineProps<{
       showFilter?: boolean
-      searchPlaceholder?: string
+      searchLabel?: string
       showRefresh?: boolean
       loading?: boolean
       modelValue?: string

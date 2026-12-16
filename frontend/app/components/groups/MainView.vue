@@ -349,7 +349,7 @@
                     <CoreAppFilterInput
                       v-model="createMembersSearch"
                       size="sm"
-                      :placeholder="$t('groups.membersSearch')"
+                      :label="String($t('groups.membersSearch'))"
                       class="shrink-0"
                     />
                     <div class="flex-1 min-h-32 min-w-0 border border-(--color-border) rounded-lg overflow-hidden flex flex-col">
@@ -464,7 +464,7 @@
               <CoreAppFilterInput
                 v-model="availableMembersSearch"
                 size="sm"
-                :placeholder="$t('groups.membersSearch')"
+                :label="String($t('groups.membersSearch'))"
                 input-class="w-full mb-2"
               />
               <div class="flex items-center justify-between px-1">
@@ -599,7 +599,7 @@
                 <CoreAppFilterInput
                   v-if="allMembers.length > 5"
                   v-model="memberSearchQuery"
-                  :placeholder="$t('common.filter')"
+                  :label="String($t('common.filter'))"
                   size="sm"
                   input-class="w-full mb-2"
                 />
@@ -697,7 +697,7 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
                 <CoreAppIcon :name="icons.delete" class="w-5 h-5" />
-                <h3 class="text-sm font-heading uppercase tracking-wide text-(--color-text) m-0">
+                <h3 class="text-sm font-heading !font-bold uppercase tracking-wide text-(--color-text) m-0">
                   {{ $t('common.delete') }}
                 </h3>
                 <p class="text-sm text-(--color-text-muted)">{{ groupToDelete?.id }}</p>

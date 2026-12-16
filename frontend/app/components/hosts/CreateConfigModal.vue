@@ -25,7 +25,7 @@
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <CoreAppIcon :name="icons.add" class="w-5 h-5" />
-              <h3 class="text-sm font-heading uppercase tracking-wide text-(--color-text) m-0">
+              <h3 class="text-sm font-heading !font-bold uppercase tracking-wide text-(--color-text) m-0">
                 {{ isEditMode ? $t('config.edit') : $t('config.create') }}
               </h3>
             </div>

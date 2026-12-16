@@ -14,7 +14,7 @@
     v-model="filter"
     class="opsi-compact-page"
     show-filter
-    :search-placeholder="$t('common.filter')"
+    :search-label="$t('common.filter')"
     show-refresh
     :loading="loading"
     @refresh="refresh(true)"

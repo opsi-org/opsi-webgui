@@ -28,7 +28,7 @@
         @pointerleave="scheduleClose"
         @keydown.esc="closeNow"
       >
-        <h3 v-if="title" class="m-0 text-xs font-semibold uppercase tracking-wider text-(--color-text-muted)">
+        <h3 v-if="title" class="m-0 text-xs !font-bold !normal-case !tracking-normal text-(--color-text)">
           {{ title }}
         </h3>
         <slot name="content" />

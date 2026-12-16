@@ -96,7 +96,7 @@
     <template #content>
       <div class="p-3 min-w-87.5" @click.stop>
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-sm font-heading uppercase tracking-wide flex items-center gap-2 m-0">
+          <h3 class="text-sm font-heading !font-bold uppercase tracking-wide flex items-center gap-2 m-0">
             <CoreAppImage
               v-if="currentAction === 'deployClientAgent'"
               src="opsi-client-agent.svg"
@@ -134,13 +134,13 @@
         />
 
         <div v-if="currentAction === 'onDemand'" class="mb-3 p-2">
-          <p class="mb-2">
+          <p class="text-sm font-semibold text-(--color-text) mb-2">
             {{ $t('actions.fireEventDesc', { event: 'on_demand' }) }}
           </p>
         </div>
 
         <div v-if="currentAction === 'timer'" class="mb-3 p-2">
-          <p class="mb-2">
+          <p class="text-sm font-semibold text-(--color-text) mb-1">
             {{ $t('actions.fireEventDesc', { event: 'timer' }) }}
           </p>
           <p class="text-sm text-(--color-text-muted)">{{ $t('actions.timerEventScopeHelp') }}</p>
@@ -155,7 +155,7 @@
         <div v-if="currentAction === 'reboot'" class="mb-3 p-2 bg-(--color-warning-soft-bg) rounded border border-(--color-warning)/30">
           <div class="flex items-start gap-2">
             <CoreAppIcon :name="icons.warning" class="w-4 h-4 text-(--color-warning-soft-text) mt-0.5" />
-            <p class="text-sm text-(--color-warning-soft-text)">
+            <p class="text-sm font-semibold text-(--color-warning-soft-text)">
               {{ $t('clients.reboot.warn') }}
             </p>
           </div>
@@ -164,7 +164,7 @@
         <div v-if="currentAction === 'shutdown'" class="mb-3 p-2 bg-(--color-warning-soft-bg) rounded border border-(--color-warning)/30">
           <div class="flex items-start gap-2">
             <CoreAppIcon :name="icons.warning" class="w-4 h-4 text-(--color-warning-soft-text) mt-0.5" />
-            <p class="text-sm text-(--color-warning-soft-text)">
+            <p class="text-sm font-semibold text-(--color-warning-soft-text)">
               {{ $t('clients.shutdown.warn') }}
             </p>
           </div>
@@ -172,7 +172,7 @@
 
         <div v-if="currentAction === 'deployClientAgent'" class="space-y-3 mb-4">
           <div class="flex items-center gap-3 mb-1">
-            <p class="text-sm text-(--color-text-muted) m-0">{{ $t('clients.deployDesc') }}</p>
+            <p class="text-sm font-semibold text-(--color-text) m-0">{{ $t('clients.deployDesc') }}</p>
           </div>
           <div class="grid grid-cols-3 gap-2 mb-3">
             <CoreAppButton
@@ -217,7 +217,7 @@
         </div>
 
         <div v-if="currentAction === 'rename'" class="space-y-3 mb-4">
-          <p class="text-sm text-(--color-text-muted) mb-1">
+          <p class="text-sm font-semibold text-(--color-text) mb-1">
             {{ $t('clients.rename.desc') }}
           </p>
           <div class="space-y-3">
@@ -234,7 +234,7 @@
           <div class="flex items-start gap-2">
             <CoreAppIcon :name="icons.warning" class="w-4 h-4 text-(--color-error-soft-text) mt-0.5" />
             <div>
-              <p class="text-sm text-(--color-error-soft-text) font-medium">
+              <p class="text-sm font-semibold text-(--color-error-soft-text)">
                 {{ $t('clients.delete.warn') }}
               </p>
               <p class="text-sm text-(--color-error-soft-text) mt-1">
@@ -263,7 +263,7 @@
     <template #content>
       <div class="p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-heading uppercase tracking-wide flex items-center gap-2 m-0">
+          <h3 class="text-sm font-heading !font-bold uppercase tracking-wide flex items-center gap-2 m-0">
             <CoreAppIcon :name="currentActionIcon" class="w-5 h-5 text-(--color-text-muted)" />
             {{ $t('common.results') }} - {{ actionLabel(currentAction) }}
           </h3>

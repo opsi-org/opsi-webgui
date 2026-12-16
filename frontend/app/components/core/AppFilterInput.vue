@@ -12,8 +12,7 @@
 <template>
   <CoreAppInput
     v-model="model"
-    :placeholder="hidePlaceholder ? undefined : placeholder || $t('common.filter')"
-    :aria-label="placeholder || $t('common.filter')"
+    :aria-label="ariaLabelText"
     :icon="icons.filter"
     :size="effectiveSize"
     :class="[inputClass, model ? 'border-2 border-(--color-text)' : '']"
@@ -94,8 +93,10 @@
 
   const props = withDefaults(
     defineProps<{
+      label?: string
       placeholder?: string
       hidePlaceholder?: boolean
+      hideLabel?: boolean
       size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
       inputClass?: string
       showOptions?: boolean
@@ -104,6 +105,7 @@
     }>(),
     {
       size: 'sm',
+      hideLabel: false,
       hidePlaceholder: false,
       inputClass: 'w-full sm:w-72 md:w-80 lg:w-96',
       showOptions: false,
@@ -120,8 +122,15 @@
   const icons = useIcons()
   const { t: $t } = useI18n()
   const uiStore = useUiStore()
+  const attrs = useAttrs()
 
   const effectiveSize = computed(() => (uiStore.isMobile ? 'xs' : props.size))
+  const ariaLabelText = computed(() => {
+    if (typeof attrs['aria-label'] === 'string' && attrs['aria-label'].trim()) {
+      return attrs['aria-label']
+    }
+    return props.label || props.placeholder || String($t('common.filter'))
+  })
 
   // An invalid pattern is reported through the accessible name of the toggle, not by
   // colour alone.
