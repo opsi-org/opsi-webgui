@@ -194,14 +194,14 @@ async def clients(  # pylint: disable=too-many-branches, dangerous-default-value
 			params["filtered_groups"] = get_objects_of_group(filteredGroups, "HostGroup")
 		filter_query = parse_filter_query(commons.get("filterQuery"))
 		if isinstance(filter_query, dict):
-			for field, column in (("id", "h.hostId"), ("description", "h.description")):
+			for field, column_name in (("id", "h.hostId"), ("description", "h.description")):
 				value = filter_query.get(field)
 				if isinstance(value, list):
 					params[f"filter_{field}"] = value
-					where = and_(where, text(f"{column} IN :filter_{field}"))
+					where = and_(where, text(f"{column_name} IN :filter_{field}"))
 				elif value:
 					params[f"filter_{field}"] = f"%{value}%"
-					where = and_(where, text(f"{column} LIKE :filter_{field}"))
+					where = and_(where, text(f"{column_name} LIKE :filter_{field}"))
 		elif filter_query:
 			# Free text search covers every column the client table can display, not only id/description.
 			where = and_(
