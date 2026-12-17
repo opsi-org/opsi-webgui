@@ -55,9 +55,10 @@ const fetchedProductIcons = new Set<string>()
 const loadingProductIcons = new Set<string>()
 
 export function getProductIconUrl(icons: ProductIcon[] | undefined, depotVersions?: string[]): string | undefined {
-  const icon = depotVersions?.length
+  const matchingIcon = depotVersions?.length
     ? icons?.find((item) => depotVersions.includes(`${item.productVersion}-${item.packageVersion}`))
     : icons?.[0]
+  const icon = matchingIcon ?? icons?.find((item) => item.productVersion === '' && item.packageVersion === '')
   return icon ? `data:image/png;base64,${icon.data}` : undefined
 }
 

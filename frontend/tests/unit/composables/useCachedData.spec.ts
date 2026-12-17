@@ -48,6 +48,9 @@ describe('product icon cache', () => {
     expect(getProductIconUrl(icons, ['3-1'])).toBeUndefined()
     expect(getProductIconUrl(icons)).toBe('data:image/png;base64,b2xk')
     expect(getProductIconUrl(undefined)).toBeUndefined()
+    const depotIcon = { productId: 'first', productVersion: '', packageVersion: '', data: 'cG5n' }
+    expect(getProductIconUrl([depotIcon], ['1.0-6'])).toBe('data:image/png;base64,cG5n')
+    expect(getProductIconUrl([depotIcon, ...icons], ['2-3'])).toBe('data:image/png;base64,bmV3')
   })
 
   it('reports failures and retries on the next request', async () => {
