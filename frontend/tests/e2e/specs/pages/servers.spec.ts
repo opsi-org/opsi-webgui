@@ -405,7 +405,11 @@ test.describe('Servers', () => {
     expect(labelBounds!.y + labelBounds!.height).toBeLessThan(inputBounds!.y)
     expect(dialogBounds!.x).toBeGreaterThanOrEqual(0)
     expect(dialogBounds!.x + dialogBounds!.width).toBeLessThanOrEqual(390)
+    const formRegion = dialog.getByRole('region', { name: en.config.title })
     await dialog.getByRole('button', { name: en.common.close }).focus()
+    await page.keyboard.press('Tab')
+    await expect(formRegion).toBeFocused()
+    await expect(formRegion).not.toHaveCSS('box-shadow', 'none')
     await page.keyboard.press('Tab')
     await expect(configIdInput).toBeFocused()
 
@@ -422,7 +426,6 @@ test.describe('Servers', () => {
     await possibleValueInput.fill(multilineValue)
     await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
 
-    const formRegion = dialog.getByRole('region', { name: en.config.title })
     const modalBody = formRegion.locator('..')
     await expect(modalBody).toHaveCSS('overflow-y', 'auto')
     const modalDimensions = await modalBody.evaluate((element) => ({

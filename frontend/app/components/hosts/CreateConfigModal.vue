@@ -44,7 +44,7 @@
           ref="configurationForm"
           tabindex="0"
           :aria-label="String($t('config.title'))"
-          class="space-y-4 focus-visible:outline-none"
+          class="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary)"
           @focusin="ensureFocusedFieldVisible"
         >
           <div
