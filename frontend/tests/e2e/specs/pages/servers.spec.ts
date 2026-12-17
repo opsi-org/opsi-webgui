@@ -1291,7 +1291,9 @@ test.describe('Servers', () => {
     const multiValueRow = panel.getByText('general.multilineMulti', { exact: true }).locator('..').locator('..')
     const multiValuePicker = multiValueRow.getByRole('button', { name: en.common.value, exact: true })
     await multiValuePicker.click()
-    const multiValueSearch = page.getByRole('dialog', { name: en.common.value }).getByRole('textbox', { name: en.common.filter, exact: true })
+    const multiValueSearch = page
+      .getByRole('dialog', { name: en.common.value })
+      .getByRole('textbox', { name: en.common.filter, exact: true })
     const multiValueAddRow = multiValueSearch.locator('xpath=ancestor::div[contains(@class, "sticky")]')
     const multiValueAddButton = multiValueAddRow.getByRole('button', { name: en.config.addMultilineValue, exact: true })
     const customValueAddButton = multiValueAddRow.getByRole('button', { name: en.common.add, exact: true })
