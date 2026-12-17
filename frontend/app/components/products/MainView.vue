@@ -169,12 +169,12 @@
         />
       </template>
 
-      <template #cell-productId="{ row }">
+      <template #cell-name="{ row }">
         <div class="flex items-center gap-2">
           <img
             v-if="productIconUrl(row as ProductRow)"
             :src="productIconUrl(row as ProductRow)"
-            :alt="(row as ProductRow).productId"
+            :alt="(row as ProductRow).name?.trim() || (row as ProductRow).productId"
             loading="lazy"
             class="w-5 h-5 shrink-0 rounded object-contain"
             @error="($event.target as HTMLImageElement).style.display = 'none'"
@@ -186,6 +186,12 @@
             class="w-3.5 h-3.5 text-(--color-error) shrink-0"
             :title="$t('products.locked')"
           />
+          <span class="text-sm leading-5 text-(--color-text)">{{ (row as ProductRow).name?.trim() || (row as ProductRow).productId }}</span>
+        </div>
+      </template>
+
+      <template #cell-productId="{ row }">
+        <div class="flex items-center gap-2">
           <span class="text-sm leading-5 text-(--color-text)">{{ (row as ProductRow).productId }}</span>
         </div>
       </template>
@@ -682,6 +688,13 @@
   })
 
   const columns: DataTableColumnDef[] = [
+    {
+      key: 'name',
+      label: String($t('products.name')),
+      labelKey: 'products.name',
+      sortable: true,
+      alwaysVisible: true,
+    },
     {
       key: 'productId',
       label: String($t('products.id')),

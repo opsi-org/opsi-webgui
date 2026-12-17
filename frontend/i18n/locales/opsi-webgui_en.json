@@ -575,6 +575,7 @@
     "localboot": "Localboot Products",
     "locked": "Locked Products",
     "lockedNone": "No locked products",
+    "name": "Product name",
     "netboot": "Netboot Products",
     "none": "No Products",
     "notApplied": "- not applied -",
