@@ -49,12 +49,19 @@ export async function inspectA11y(page: Page, options?: InspectorOptions): Promi
       }
       const title = el.getAttribute('title')
       if (title && title.trim()) return title.trim()
+      if (
+        el instanceof HTMLButtonElement ||
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLSelectElement ||
+        el instanceof HTMLTextAreaElement
+      ) {
+        const label = Array.from(el.labels || [])
+          .map((item) => item.textContent?.trim() || '')
+          .filter(Boolean)
+          .join(' ')
+        if (label) return label
+      }
       if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
-        const id = el.getAttribute('id')
-        if (id) {
-          const label = document.querySelector(`label[for="${id}"]`)
-          if (label?.textContent?.trim()) return label.textContent.trim()
-        }
         const placeholder = el.getAttribute('placeholder')
         if (placeholder && placeholder.trim()) return placeholder.trim()
       }

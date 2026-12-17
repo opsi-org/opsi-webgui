@@ -1459,7 +1459,7 @@ test.describe('Servers', () => {
       await expect(noDefault).toBeChecked()
       const valuesHelp = dialog.getByRole('button', { name: messages.config.valuesHelp, exact: true })
       await valuesHelp.hover()
-      await expect(dialog.getByText(messages.config.valuesHelp, { exact: true })).toBeVisible()
+      await expect(page.getByRole('tooltip', { name: messages.config.valuesHelp, exact: true })).toBeVisible()
       await expect(dialog.getByText(messages.common.default, { exact: true })).toHaveCount(0)
 
       const possibleValueInput = dialog.getByRole('textbox', {
