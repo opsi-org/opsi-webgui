@@ -292,7 +292,7 @@ test.describe('Product property round trip between OPSI and WebGUI', () => {
             const added = scenario.changed.find((value) => !scenario.initial.includes(value))!
             if (removed === '') await page.locator('button[aria-pressed="true"]').click()
             else if (removed !== undefined) await page.getByRole('button', { name: String(removed), exact: true }).click()
-            const input = page.getByPlaceholder(/add or search|hinzufügen oder suchen|ajouter ou rechercher/i)
+            const input = page.getByRole('dialog', { name: 'test-value' }).getByRole('textbox', { name: /^(filter|filtre)$/i })
             await input.fill(added)
             await input.press('Enter')
             submitted = [...initial.filter((value) => value !== removed).map(String), added]
@@ -337,7 +337,7 @@ test.describe('Product property round trip between OPSI and WebGUI', () => {
             await reloadedControl.click()
             if (scenario.multiValue) {
               await page.getByRole('button', { name: scenario.changed[0], exact: true }).click()
-              const input = page.getByPlaceholder(/add or search|hinzufügen oder suchen|ajouter ou rechercher/i)
+              const input = page.getByRole('dialog', { name: 'test-value' }).getByRole('textbox', { name: /^(filter|filtre)$/i })
               await input.fill(String(initial[0]))
               await input.press('Enter')
             } else {
