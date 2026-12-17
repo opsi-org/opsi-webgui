@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+
+uvx --refresh ruff --version
+uvx ruff format --check backend
+uvx ruff check backend
+
+cd frontend
+pnpm run lint
+pnpm run format:check

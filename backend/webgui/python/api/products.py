@@ -311,14 +311,14 @@ def products(  # pylint: disable=too-many-locals, too-many-branches, too-many-st
 			params["filtered_groups"] = get_objects_of_group(filteredGroups, "ProductGroup")
 		filter_query = parse_filter_query(commons.get("filterQuery"))
 		if isinstance(filter_query, dict):
-			for field, column in (("id", "pod.productId"), ("description", "pr.description")):
+			for field, column_name in (("id", "pod.productId"), ("description", "pr.description")):
 				value = filter_query.get(field)
 				if isinstance(value, list):
 					params[f"filter_{field}"] = value
-					where = and_(where, text(f"{column} IN :filter_{field}"))
+					where = and_(where, text(f"{column_name} IN :filter_{field}"))
 				elif value:
 					params[f"filter_{field}"] = f"%{value}%"
-					where = and_(where, text(f"{column} LIKE :filter_{field}"))
+					where = and_(where, text(f"{column_name} LIKE :filter_{field}"))
 		elif filter_query:
 			where = and_(
 				where,
