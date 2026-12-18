@@ -10,7 +10,7 @@
   SettingsLanguageDropdown - Language selection dropdown.
 -->
 <template>
-  <div v-if="field" class="space-y-3">
+  <div v-if="field" class="space-y-1">
     <CoreAppSelectMenu
       :model-value="currentLocale"
       :items="

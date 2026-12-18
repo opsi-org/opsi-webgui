@@ -162,8 +162,7 @@
                   </div>
                 </div>
 
-                <div v-if="filterModeOptions.length > 1" class="flex flex-col gap-1">
-                  <span class="text-xs font-semibold text-(--color-text)">{{ $t('common.filterBy') }}</span>
+                <div v-if="filterModeOptions.length > 1" class="flex flex-col" role="group" :aria-label="String($t('common.filterBy'))">
                   <div class="flex gap-0.5">
                     <CoreAppButton
                       v-if="filterModeOptions.includes('primary')"

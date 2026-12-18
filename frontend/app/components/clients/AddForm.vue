@@ -109,14 +109,7 @@
             <fieldset class="min-w-0 space-y-3">
               <legend class="text-sm font-medium">{{ $t('groups.title') }} ({{ $t('common.optional') }})</legend>
               <div class="min-w-0 space-y-3">
-                <span id="client-groups-filter-label" class="text-sm font-medium">{{ $t('common.filter') }}</span>
-                <CoreAppFilterInput
-                  v-model="groupSearch"
-                  aria-labelledby="client-groups-filter-label"
-                  size="xs"
-                  input-class="w-full"
-                  :disabled="loading"
-                />
+                <CoreAppFilterInput v-model="groupSearch" size="xs" input-class="w-full" :disabled="loading" />
                 <div class="border border-(--color-border) rounded-md overflow-hidden">
                   <div class="max-h-40 overflow-auto px-1 py-0.5">
                     <div
