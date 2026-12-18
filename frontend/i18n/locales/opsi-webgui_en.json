@@ -328,7 +328,7 @@
     "possibleValueChangesStaged": "Possible value changes will be applied when you save this configuration.",
     "possibleValues": "Possible Values",
     "possibleValuePlaceholder": "Enter a possible value (line breaks are allowed)",
-    "valuesHelp": "Select values to use as defaults; select multiple in multi-value mode. Possible values may contain line breaks.",
+    "valuesHelp": "Add possible values and select which ones are defaults. Multiple defaults are allowed in multi-value mode. Values may contain line breaks.",
     "removePossibleValue": "Remove possible value: {value}",
     "removePossibleValueConfirm": "Remove \"{value}\" from configuration \"{configId}\"? This will also clear it from the default selection.",
     "removePossibleValueTitle": "Remove possible value?",

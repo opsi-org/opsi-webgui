@@ -116,22 +116,13 @@
                 :aria-label="String($t('config.valuesHelp'))"
               />
             </div>
-            <div class="mb-1">
+            <div v-if="!newConfig.multiValue" class="mb-1">
               <CoreAppRadio
-                v-if="!newConfig.multiValue"
                 :model-value="singleDefaultValue"
                 value=""
                 name="unicode-default-value"
                 :label="String($t('config.noDefault'))"
                 @update:model-value="setSingleDefault"
-              />
-              <CoreAppRadio
-                v-else
-                :model-value="newConfig.defaultValues.length === 0"
-                :value="true"
-                name="unicode-multivalue-default"
-                :label="String($t('config.noDefaults'))"
-                @update:model-value="selectNoMultiDefaults"
               />
             </div>
             <div
@@ -195,6 +186,16 @@
                 </CoreAppButton>
               </div>
             </div>
+            <CoreAppButton
+              v-if="newConfig.multiValue && newConfig.defaultValues.length > 0"
+              type="button"
+              intent="inline"
+              size="xs"
+              class="mb-2"
+              @click="clearMultiDefaults"
+            >
+              {{ $t('common.clearSelection') }}
+            </CoreAppButton>
             <CoreAppFormField v-if="canEditPossibleValues" :label="$t('config.addPossibleValue')">
               <div class="flex items-end gap-1">
                 <CoreAppTextarea v-model="newPossibleValue" :rows="3" size="sm" class="flex-1" />
@@ -388,8 +389,7 @@
     if (newConfig.defaultValues.length <= 1) configurationModeError.value = null
   }
 
-  function selectNoMultiDefaults(value: unknown) {
-    if (value !== true) return
+  function clearMultiDefaults() {
     newConfig.defaultValues = []
     configurationModeError.value = null
   }
@@ -397,25 +397,25 @@
   function handleMultiValueChange(value: boolean | 'indeterminate') {
     if (value === 'indeterminate') return
     if (value === newConfig.multiValue) return
-    if (!value && newConfig.defaultValues.length > 1) {
-      configurationModeError.value = String($t('config.resolveDefaultsBeforeSingleValue'))
-      return
-    }
     if (isEditMode.value) {
       pendingMultiValue.value = value
       showMultiValueChangeConfirmation.value = true
       return
     }
+    applyMultiValueChange(value)
+  }
+
+  function applyMultiValueChange(value: boolean) {
     newConfig.multiValue = value
+    if (!value) newConfig.defaultValues = newConfig.defaultValues.slice(0, 1)
     configurationModeError.value = null
   }
 
   function confirmMultiValueChange() {
     if (pendingMultiValue.value === null) return
-    newConfig.multiValue = pendingMultiValue.value
+    applyMultiValueChange(pendingMultiValue.value)
     pendingMultiValue.value = null
     showMultiValueChangeConfirmation.value = false
-    configurationModeError.value = null
   }
 
   function cancelMultiValueChange() {

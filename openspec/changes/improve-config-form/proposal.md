@@ -8,7 +8,7 @@ The configuration creation dialog lets users define Unicode possible values and 
 
 - Hide multivalue selection for Bool configurations and ensure Bool configurations are created as single-valued.
 - Let users enter each Unicode possible value once and mark entries as defaults from the same list. Single-value configurations allow at most one default; multivalue configurations allow several.
-- When changing from multivalue to single-value mode with multiple defaults selected, require the user to resolve the selection rather than silently dropping defaults.
+- When changing from multivalue to single-value mode, retain the first selected default.
 - Support newline-containing Unicode values during creation and preserve each member as a distinct value when editing multivalue configurations.
 - Name the Unicode value-entry section "Values" and explain that selecting a value marks it as a default.
 - Keep entered values in a vertically scrollable area and align each remove control at the far right consistently in single- and multivalue modes.

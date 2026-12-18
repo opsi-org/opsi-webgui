@@ -328,7 +328,7 @@
     "possibleValueChangesStaged": "Änderungen an möglichen Werten werden beim Speichern dieser Konfiguration übernommen.",
     "possibleValues": "Mögliche Werte",
     "possibleValuePlaceholder": "Möglichen Wert eingeben (Zeilenumbrüche sind möglich)",
-    "valuesHelp": "Wählen Sie Werte als Standard aus; im Mehrfachwertmodus auch mehrere. Mögliche Werte dürfen Zeilenumbrüche enthalten.",
+    "valuesHelp": "Legen Sie mögliche Werte fest und wählen Sie aus, welche als Standard gelten. Bei Mehrfachwerten sind mehrere Standardwerte möglich. Werte dürfen Zeilenumbrüche enthalten.",
     "removePossibleValue": "Möglichen Wert entfernen: {value}",
     "removePossibleValueConfirm": "\"{value}\" aus der Konfiguration \"{configId}\" entfernen? Der Wert wird auch aus der Standardauswahl entfernt.",
     "removePossibleValueTitle": "Möglichen Wert entfernen?",

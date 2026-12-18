@@ -328,7 +328,7 @@
     "possibleValueChangesStaged": "Les modifications des valeurs possibles seront appliquées lors de l'enregistrement de cette configuration.",
     "possibleValues": "Valeurs possibles",
     "possibleValuePlaceholder": "Saisissez une valeur possible (les retours à la ligne sont acceptés)",
-    "valuesHelp": "Sélectionnez les valeurs par défaut ; plusieurs en mode multivaleur. Les valeurs possibles peuvent contenir des retours à la ligne.",
+    "valuesHelp": "Ajoutez les valeurs possibles et sélectionnez celles qui serviront de valeurs par défaut. Le mode multivaleur permet plusieurs valeurs par défaut. Les valeurs peuvent contenir des retours à la ligne.",
     "removePossibleValue": "Supprimer la valeur possible : {value}",
     "removePossibleValueConfirm": "Supprimer \"{value}\" de la configuration \"{configId}\" ? Cette valeur sera également retirée de la sélection par défaut.",
     "removePossibleValueTitle": "Supprimer la valeur possible ?",
