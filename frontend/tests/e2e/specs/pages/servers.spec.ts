@@ -349,10 +349,16 @@ test.describe('Servers', () => {
     await multiValue.click()
     await expect(multiValue).not.toBeChecked()
     await expect(
-      dialog.getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'second') }).locator('..').getByRole('radio'),
+      dialog
+        .getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'second') })
+        .locator('..')
+        .getByRole('radio'),
     ).toBeChecked()
     await expect(
-      dialog.getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'first') }).locator('..').getByRole('radio'),
+      dialog
+        .getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'first') })
+        .locator('..')
+        .getByRole('radio'),
     ).not.toBeChecked()
     await expect(dialog.getByText(en.config.resolveDefaultsBeforeSingleValue)).toHaveCount(0)
     await dialog.getByRole('button', { name: en.common.create, exact: true }).click()
@@ -771,10 +777,16 @@ test.describe('Servers', () => {
     await page.keyboard.press('Enter')
     await expect(multiValueCheckbox).not.toBeChecked()
     await expect(
-      editor.getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'second') }).locator('..').getByRole('radio'),
+      editor
+        .getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'second') })
+        .locator('..')
+        .getByRole('radio'),
     ).toBeChecked()
     await expect(
-      editor.getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'first') }).locator('..').getByRole('radio'),
+      editor
+        .getByRole('region', { name: en.config.possibleValueContent.replace('{value}', 'first') })
+        .locator('..')
+        .getByRole('radio'),
     ).not.toBeChecked()
 
     await multiValueCheckbox.click()
@@ -1550,7 +1562,10 @@ test.describe('Servers', () => {
       await expect(dialog.getByText(messages.config.resolveDefaultsBeforeSingleValue)).toHaveCount(0)
       await expect(dialog.getByRole('checkbox', { name: messages.config.multiValue })).not.toBeChecked()
       await expect(
-        dialog.getByRole('region', { name: messages.config.possibleValueContent.replace('{value}', 'first') }).locator('..').getByRole('radio'),
+        dialog
+          .getByRole('region', { name: messages.config.possibleValueContent.replace('{value}', 'first') })
+          .locator('..')
+          .getByRole('radio'),
       ).toBeChecked()
     })
 
