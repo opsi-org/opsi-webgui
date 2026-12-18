@@ -91,10 +91,10 @@
               @close="errorMessage = null"
             />
 
-            <div class="shrink-0 max-h-[44%] min-h-0 divide-y divide-(--color-border) overflow-auto pr-1">
+            <div class="shrink-0 max-h-[44%] min-h-0 overflow-auto pr-1 space-y-4">
               <CoreAppFormField :label="$t('products.conditions')">
-                <div class="space-y-2">
-                  <div class="space-y-2">
+                <div class="space-y-3">
+                  <div class="space-y-3">
                     <div>
                       <span class="text-xs font-medium text-(--color-text) block mb-1">
                         {{ $t('products.status') }}

@@ -42,7 +42,7 @@
 
     <CoreAppEmptyState v-if="!sourceId && !loading" :icon="icons.client" :message="String($t('clients.selectClone'))" class="flex-1" />
 
-    <div v-else class="flex-1 overflow-y-auto space-y-3 opsi-dense-form opsi-compact-page">
+    <div v-else class="flex-1 overflow-y-auto space-y-4 opsi-dense-form opsi-compact-page">
       <CoreAppAlertInline v-if="success" color="success" :title="String($t('common.success'))" closable @close="success = false">
         <template #description>{{ $t('clients.clone.ok') }}</template>
       </CoreAppAlertInline>
@@ -56,7 +56,7 @@
       />
 
       <div class="opsi-card">
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center justify-between mb-4">
           <h2 class="text-xs font-heading !font-bold tracking-wide m-0">
             {{ $t('clients.create.title') }}
           </h2>
@@ -85,67 +85,15 @@
       </div>
 
       <div class="opsi-card h-full">
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center justify-between mb-4">
           <h2 class="text-xs font-heading tracking-wide m-0">
             {{ $t('clients.clone.options') }}
           </h2>
         </div>
-        <div>
-          <div
-            class="form-row w-full flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <CoreAppButton
-              type="button"
-              variant="ghost"
-              color="neutral"
-              class="text-sm! min-w-0! md:w-1/3! break-all! text-left! justify-start!"
-              :aria-pressed="cloneclient.options.configs"
-              @click="cloneclient.options.configs = !cloneclient.options.configs"
-            >
-              {{ $t('config.items') }}
-            </CoreAppButton>
-            <div class="flex-1 flex items-center gap-2 min-w-0">
-              <CoreAppCheckbox v-model="cloneclient.options.configs" :aria-label="String($t('config.items'))" :disabled="loading" />
-            </div>
-          </div>
-          <div
-            class="form-row w-full flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <CoreAppButton
-              type="button"
-              variant="ghost"
-              color="neutral"
-              class="text-sm! min-w-0! md:w-1/3! break-all! text-left! justify-start!"
-              :aria-pressed="cloneclient.options.products"
-              @click="cloneclient.options.products = !cloneclient.options.products"
-            >
-              {{ $t('products.title') }}
-            </CoreAppButton>
-            <div class="flex-1 flex items-center gap-2 min-w-0">
-              <CoreAppCheckbox v-model="cloneclient.options.products" :aria-label="String($t('products.title'))" :disabled="loading" />
-            </div>
-          </div>
-          <div
-            class="form-row w-full flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <CoreAppButton
-              type="button"
-              variant="ghost"
-              color="neutral"
-              class="text-sm! min-w-0! md:w-1/3! break-all! text-left! justify-start!"
-              :aria-pressed="cloneclient.options.productProperties"
-              @click="cloneclient.options.productProperties = !cloneclient.options.productProperties"
-            >
-              {{ $t('products.properties') }}
-            </CoreAppButton>
-            <div class="flex-1 flex items-center gap-2 min-w-0">
-              <CoreAppCheckbox
-                v-model="cloneclient.options.productProperties"
-                :aria-label="String($t('products.properties'))"
-                :disabled="loading"
-              />
-            </div>
-          </div>
+        <div class="space-y-3">
+          <CoreAppCheckbox v-model="cloneclient.options.configs" :label="String($t('config.items'))" :disabled="loading" />
+          <CoreAppCheckbox v-model="cloneclient.options.products" :label="String($t('products.title'))" :disabled="loading" />
+          <CoreAppCheckbox v-model="cloneclient.options.productProperties" :label="String($t('products.properties'))" :disabled="loading" />
         </div>
       </div>
     </div>

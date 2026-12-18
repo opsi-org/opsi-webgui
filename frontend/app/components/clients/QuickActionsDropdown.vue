@@ -170,7 +170,7 @@
           </div>
         </div>
 
-        <div v-if="currentAction === 'deployClientAgent'" class="space-y-3 mb-4">
+        <div v-if="currentAction === 'deployClientAgent'" class="space-y-4 mb-4">
           <div class="flex items-center gap-3 mb-1">
             <p class="text-sm font-semibold text-(--color-text) m-0">{{ $t('clients.deployDesc') }}</p>
           </div>
@@ -216,7 +216,7 @@
           </CoreAppFormField>
         </div>
 
-        <div v-if="currentAction === 'rename'" class="space-y-3 mb-4">
+        <div v-if="currentAction === 'rename'" class="space-y-4 mb-4">
           <p class="text-sm font-semibold text-(--color-text) mb-1">
             {{ $t('clients.rename.desc') }}
           </p>

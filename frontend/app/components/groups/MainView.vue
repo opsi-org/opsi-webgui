@@ -308,7 +308,7 @@
           </div>
 
           <div v-if="isCreatingGroup" class="flex-1 min-h-0 overflow-auto p-3 flex flex-col" data-testid="group-create-form">
-            <CoreAppForm @submit="doCreateGroup" class="h-full min-h-0 flex flex-col space-y-4">
+            <CoreAppForm @submit="doCreateGroup" class="h-full min-h-0 flex flex-col space-y-3">
               <CoreAppAlertInline
                 v-if="modalStatusMessage"
                 :title="$t('common.error')"
@@ -329,7 +329,7 @@
                 <CoreAppTextarea v-model="createForm.notes" :rows="2" class="w-full" />
               </CoreAppFormField>
               <div :class="createAddMembersEnabled ? 'flex-1 min-h-0 flex flex-col' : ''">
-                <div :class="createAddMembersEnabled ? 'flex-1 min-h-0 flex flex-col space-y-2' : 'space-y-2'">
+                <div :class="createAddMembersEnabled ? 'flex-1 min-h-0 flex flex-col space-y-3' : 'space-y-3'">
                   <div class="shrink-0 flex items-center gap-2 select-none">
                     <CoreAppCheckbox
                       :model-value="createAddMembersEnabled"
@@ -420,7 +420,7 @@
             </CoreAppForm>
           </div>
           <div v-else-if="isEditingGroup" class="flex-1 min-h-0 overflow-auto p-3" data-testid="group-edit-form">
-            <CoreAppForm @submit="doEditGroup" class="space-y-4">
+            <CoreAppForm @submit="doEditGroup" class="space-y-3">
               <CoreAppAlertInline
                 v-if="modalStatusMessage"
                 :title="$t('common.error')"

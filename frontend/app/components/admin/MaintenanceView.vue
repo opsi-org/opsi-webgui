@@ -379,7 +379,7 @@
               </div>
             </div>
             <CoreAppFormField :label="$t('backup.serverIdHandling')">
-              <div class="space-y-2">
+              <div class="space-y-3">
                 <div class="flex flex-wrap gap-2">
                   <CoreAppButton
                     v-for="opt in serverIdOptions"

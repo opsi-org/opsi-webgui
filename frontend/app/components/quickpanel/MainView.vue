@@ -35,7 +35,7 @@
       </div>
     </div>
 
-    <div class="mt-auto shrink-0 border-t border-(--color-border) pt-1.5 space-y-2.5">
+    <div class="mt-auto shrink-0 border-t border-(--color-border) pt-1.5 space-y-3">
       <div data-testid="quickpanel-quick-actions-section">
         <div class="font-heading text-xs !font-semibold !font-sans !normal-case !tracking-normal text-(--color-text) mb-0.5">
           {{ $t('quick.actions') }}

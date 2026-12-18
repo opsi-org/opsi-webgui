@@ -16,28 +16,31 @@
     :ui="{ content: 'w-[calc(100vw-2rem)] max-w-md max-h-[85dvh]', body: 'overflow-y-auto' }"
   >
     <template #body>
-      <div class="space-y-5" data-testid="settings-dialog">
-        <CoreAppFormField :label="$t('settings.language')" name="language">
-          <SettingsLanguageDropdown field />
-        </CoreAppFormField>
-        <CoreAppFormField :label="$t('settings.appearance')" name="appearance">
-          <SettingsThemeToggle field />
-        </CoreAppFormField>
-        <CoreAppFormField :label="$t('nav.defaultPage')" name="default-page">
-          <CoreAppSelectMenu
-            :model-value="defaultPage"
-            :items="defaultPageOptions"
-            :aria-label="$t('nav.defaultPage')"
-            :search-input="false"
-            data-testid="default-page-select"
-            @update:model-value="setDefaultPage"
-          />
-        </CoreAppFormField>
+      <div data-testid="settings-dialog">
+        <div class="space-y-3">
+          <CoreAppFormField :label="$t('settings.language')" name="language">
+            <SettingsLanguageDropdown field />
+          </CoreAppFormField>
+          <CoreAppFormField :label="$t('settings.appearance')" name="appearance">
+            <SettingsThemeToggle field />
+          </CoreAppFormField>
+          <CoreAppFormField :label="$t('nav.defaultPage')" name="default-page">
+            <CoreAppSelectMenu
+              :model-value="defaultPage"
+              :items="defaultPageOptions"
+              :aria-label="$t('nav.defaultPage')"
+              :search-input="false"
+              data-testid="default-page-select"
+              @update:model-value="setDefaultPage"
+            />
+          </CoreAppFormField>
+        </div>
         <CoreAppCheckbox
           v-model="autoRefreshEnabled"
           :label="$t('settings.autoRefresh')"
           :description="$t('settings.autoRefreshTooltip')"
           data-testid="auto-refresh-checkbox"
+          class="mt-4"
         />
       </div>
     </template>

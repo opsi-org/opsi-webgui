@@ -44,14 +44,14 @@
           ref="configurationForm"
           tabindex="0"
           :aria-label="String($t('config.title'))"
-          class="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary)"
+          class="space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary)"
           @focusin="ensureFocusedFieldVisible"
         >
           <div
             v-if="hasStagedPossibleValueRemovals || createConfigError"
             ref="configurationAlerts"
             data-testid="configuration-alerts"
-            class="sticky top-0 z-20 -mt-3 space-y-2 pb-4 sm:-mt-5"
+            class="sticky top-0 z-20 -mt-3 space-y-3 pb-4 sm:-mt-5"
           >
             <CoreAppAlertInline
               v-if="hasStagedPossibleValueRemovals"

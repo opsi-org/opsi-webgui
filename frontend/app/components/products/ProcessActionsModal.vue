@@ -28,7 +28,7 @@
         </template>
 
         <div class="flex-1 min-h-0 flex flex-col gap-3">
-          <div class="divide-y divide-(--color-border) flex-1 min-h-0 overflow-auto">
+          <div class="flex-1 min-h-0 overflow-auto space-y-4">
             <CoreAppFormField :label="$t('products.title')">
               <div class="flex flex-col gap-2">
                 <CoreAppRadio v-model="productMode" value="all" :label="$t('products.all')" />
@@ -41,7 +41,7 @@
               </div>
               <div
                 v-if="productMode === 'selected' && selectedProductIds.length > 0"
-                class="mt-2 overflow-auto border border-(--color-border) rounded p-2 bg-(--color-surface) max-h-36"
+                class="mt-2 overflow-auto border border-(--color-border) rounded-lg p-2 bg-(--color-surface) max-h-36"
               >
                 <div v-for="id in selectedProductIds" :key="id">{{ id }}</div>
               </div>
@@ -70,7 +70,7 @@
               </div>
               <div
                 v-if="clientIds.length > 0"
-                class="overflow-auto border border-(--color-border) rounded p-2 bg-(--color-surface) max-h-40"
+                class="overflow-auto border border-(--color-border) rounded-lg p-2 bg-(--color-surface) max-h-40"
               >
                 <div v-for="id in clientIds" :key="id" class="flex items-center justify-between">
                   <span>{{ id }}</span>

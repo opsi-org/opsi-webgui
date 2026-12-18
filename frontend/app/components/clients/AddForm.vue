@@ -57,9 +57,9 @@
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto space-y-2">
+      <div class="flex-1 overflow-y-auto space-y-4">
         <div class="opsi-card">
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-4">
             <CoreAppHeading size="xs" tag="h2">{{ $t('clients.create.title') }}</CoreAppHeading>
           </div>
           <div class="space-y-3">
@@ -92,10 +92,10 @@
         </div>
 
         <div class="opsi-card">
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-4">
             <CoreAppHeading size="xs" tag="h2">{{ $t('common.assignments') }}</CoreAppHeading>
           </div>
-          <div>
+          <div class="space-y-4">
             <CoreAppFormField :label="$t('depot.title')" :error="formErrors.depotId || undefined" required>
               <CoreAppSelectMenu
                 v-model="form.depotId"
@@ -106,9 +106,9 @@
                 class="w-full"
               />
             </CoreAppFormField>
-            <fieldset class="min-w-0 space-y-1.5">
+            <fieldset class="min-w-0 space-y-3">
               <legend class="text-sm font-medium">{{ $t('groups.title') }} ({{ $t('common.optional') }})</legend>
-              <div class="min-w-0 space-y-1.5">
+              <div class="min-w-0 space-y-3">
                 <span id="client-groups-filter-label" class="text-sm font-medium">{{ $t('common.filter') }}</span>
                 <CoreAppFilterInput
                   v-model="groupSearch"
@@ -169,10 +169,10 @@
         </div>
 
         <div class="opsi-card">
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-4">
             <CoreAppHeading size="xs" tag="h2">{{ $t('clients.initialSetup') }}</CoreAppHeading>
           </div>
-          <div>
+          <div class="space-y-3">
             <CoreAppFormField :label="`${$t('products.netboot')} (${String($t('common.optional'))})`">
               <div class="flex items-center gap-2 min-w-0">
                 <CoreAppSelectMenu
@@ -210,7 +210,7 @@
                 <CoreAppCheckbox v-model="form.agentSetup" :aria-label="String($t('clients.deploy'))" :disabled="loading" />
               </div>
             </div>
-            <div v-if="form.agentSetup" class="ml-4 border-l-2 border-(--color-border) pl-4 space-y-0">
+            <div v-if="form.agentSetup" class="ml-4 border-l-2 border-(--color-border) pl-4 space-y-3">
               <div
                 class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
               >

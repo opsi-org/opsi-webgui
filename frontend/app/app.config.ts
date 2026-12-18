@@ -482,8 +482,9 @@ export default defineAppConfig({
     },
     formField: {
       slots: {
-        root: 'rounded-lg p-1.5 -mx-1.5 transition-colors duration-100 hover:bg-(--color-surface-hover)/50',
+        root: 'rounded-lg',
         label: 'text-sm font-medium text-(--color-text)',
+        container: '',
       },
     },
     drawer: {
