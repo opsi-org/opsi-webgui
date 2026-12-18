@@ -244,7 +244,7 @@ test.describe('Servers', () => {
     })
     for (const value of ['first', 'second', ...Array.from({ length: 12 }, (_, index) => `value-${index}`)]) {
       await possibleValueInput.fill(value)
-      await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+      await dialog.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
     }
     await dialog.getByRole('checkbox', { name: en.config.defaultValueFor.replace('{value}', 'first') }).click()
     const secondDefault = dialog.getByRole('checkbox', { name: en.config.defaultValueFor.replace('{value}', 'second') })
@@ -305,9 +305,9 @@ test.describe('Servers', () => {
       exact: true,
     })
     await possibleValueInput.fill('first\nline')
-    await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+    await dialog.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
     await possibleValueInput.fill('second')
-    await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+    await dialog.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
 
     const defaultSelectors = dialog.getByRole('checkbox', { name: /Set as default:/ })
     await defaultSelectors.nth(0).click()
@@ -342,7 +342,7 @@ test.describe('Servers', () => {
     const input = dialog.getByRole('textbox', { name: en.config.addPossibleValue, exact: true })
     for (const value of ['first', 'second']) {
       await input.fill(value)
-      await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+      await dialog.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
     }
     await dialog.getByRole('checkbox', { name: en.config.defaultValueFor.replace('{value}', 'second') }).click()
     await dialog.getByRole('checkbox', { name: en.config.defaultValueFor.replace('{value}', 'first') }).click()
@@ -398,7 +398,7 @@ test.describe('Servers', () => {
     })
     for (const value of ['first', 'second']) {
       await possibleValueInput.fill(value)
-      await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+      await dialog.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
     }
     await expect(clearDefaults).toHaveCount(0)
 
@@ -471,12 +471,12 @@ test.describe('Servers', () => {
     })
     for (let index = 0; index < 10; index++) {
       await possibleValueInput.fill(`entry-${index}`)
-      await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+      await dialog.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
     }
 
     const multilineValue = Array.from({ length: 12 }, (_, index) => `line-${index}`).join('\n')
     await possibleValueInput.fill(multilineValue)
-    await dialog.getByRole('button', { name: en.config.addPossibleValue }).click()
+    await dialog.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
 
     const modalBody = formRegion.locator('..')
     await expect(modalBody).toHaveCSS('overflow-y', 'auto')
@@ -853,7 +853,7 @@ test.describe('Servers', () => {
 
     const newValueInput = stagedEditor.getByRole('textbox', { name: en.config.addPossibleValue })
     await newValueInput.fill('new-addition')
-    await stagedEditor.getByRole('button', { name: en.config.addPossibleValue }).click()
+    await stagedEditor.getByRole('button', { name: en.config.addPossibleValue, exact: true }).click()
     await stagedEditor.getByRole('checkbox', { name: en.common.editable }).click()
     await expect(stagedEditor.getByRole('button', { name: en.config.removePossibleValue.replace('{value}', 'second') })).toHaveCount(0)
     await expect(newValueInput).toHaveCount(0)
@@ -1540,11 +1540,11 @@ test.describe('Servers', () => {
       await expect(possibleValueInput).not.toHaveAttribute('placeholder')
       await expect(valuesHelp).toBeVisible()
       await possibleValueInput.fill('first')
-      await dialog.getByRole('button', { name: messages.config.addPossibleValue }).click()
+      await dialog.getByRole('button', { name: messages.config.addPossibleValue, exact: true }).click()
       await expect(noDefault).toBeChecked()
       await expect(valuesHelp).toBeVisible()
       await possibleValueInput.fill('second')
-      await dialog.getByRole('button', { name: messages.config.addPossibleValue }).click()
+      await dialog.getByRole('button', { name: messages.config.addPossibleValue, exact: true }).click()
       await dialog.getByRole('checkbox', { name: messages.config.multiValue }).click()
       const firstDefault = dialog.getByRole('checkbox', {
         name: messages.config.defaultValueFor.replace('{value}', 'first'),
