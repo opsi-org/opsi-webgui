@@ -14,6 +14,7 @@ The multivalue editor has two layouts in `AppPropertyFormItem`: a searchable pop
 - Allow editing a free-entry multiline member in place without changing other members; keep predefined-option members non-editable.
 - Make the multiline-add action visibly distinct from single-line addition and position it beside the inline single-line add control where present.
 - Preserve individual deselection or removal.
+- Retain the clear-all selection action for efficiently resetting selected values while keeping possible-value options available.
 - Preserve existing single-line entry and single-value multiline editing behavior.
 
 **Non-Goals:**
@@ -37,15 +38,15 @@ In the predefined-options layout, keep the searchable possible-value popover and
 
 Preserve the current exact-string duplicate check and whitespace-only rejection when adding multiline members. Preserve complete text, including line breaks, when adding or editing a value.
 
-### Remove bulk clearing, retain individual removal
+### Retain bulk clearing and individual removal
 
-Remove the clear-all action from the predefined-options picker. Keep checkbox toggling for predefined and selected custom options, and keep each free-entry tag's individual remove control. Provide localized tooltips and accessible names for icon-only multiline-add actions and translated accessible names for edit actions.
+Keep the clear-all action in the predefined-options picker for efficiently resetting the selected values without removing the available possible-value options. Keep checkbox toggling for predefined and selected custom options, and keep each free-entry tag's individual remove control. Provide localized tooltips and accessible names for icon-only multiline-add actions and translated accessible names for edit actions.
 
 ## Risks / Trade-offs
 
 - [Predefined-option members cannot be corrected in place] -> Keep this mode's values non-editable as specified; users can deselect a custom member and add a corrected value.
 - [A dialog adds an extra step compared with inline entry] -> Keep the dialog limited to one textarea and explicit Add/Cancel actions; leave single-line entry inline.
-- [Removing bulk clear requires deselecting multiple values individually] -> Preserve visible per-option selection state and individual removal controls.
+- [Bulk clear can be triggered unintentionally] -> Keep the action clearly labeled and grouped with the selection controls; individual deselection and removal remain available.
 
 ## Migration Plan
 

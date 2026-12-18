@@ -38,10 +38,14 @@ The predefined-options multivalue editor SHALL NOT provide a way to change the c
 - **WHEN** a user views members in a multivalue configuration with predefined possible values
 - **THEN** no edit action is provided for changing a member's content
 
-### Requirement: Multivalue members are removed individually
-The existing-configuration multivalue editor SHALL allow individual values to be deselected or removed and SHALL NOT provide a bulk clear-selection action.
+### Requirement: Multivalue selection can be cleared individually or together
+The existing-configuration multivalue editor SHALL allow individual values to be deselected or removed and SHALL provide a bulk clear-selection action. Clearing the selection SHALL NOT remove the configured possible-value options.
 
 #### Scenario: Remove one selected member
 - **WHEN** a user removes or deselects one selected member
 - **THEN** only that member is removed and other selected members remain unchanged
-- **AND** no bulk clear-selection action is available
+
+#### Scenario: Clear all selected members
+- **WHEN** a user activates the clear-all action in the predefined-options picker
+- **THEN** all selected members are cleared
+- **AND** the configured possible-value options remain available for selection
