@@ -17,8 +17,8 @@ variables:
 stages: [setup, validate, build, release]
 
 # TEMPLATES
-.pybuilder:
-  image: docker.uib.gmbh/opsi/dev/pybuilder:deb12
+.opsi-builder:
+  image: docker.uib.gmbh/opsi/dev/opsi-builder:default
 
 .only-tags:
   rules:
@@ -63,7 +63,7 @@ setup:spa:
 
 setup:i18n:
   stage: setup
-  extends: .pybuilder
+  extends: .opsi-builder
   before_script:
     - opsi-dev-cli self upgrade
   script:
@@ -81,7 +81,7 @@ setup:i18n:
 
 setup:changelog:
   stage: setup
-  extends: .pybuilder
+  extends: .opsi-builder
   script:
     - opsi-dev-cli -l 5 changelog from-git output
     - chmod 666 output/*
@@ -91,7 +91,7 @@ setup:changelog:
 
 setup:versions:
   stage: setup
-  extends: .pybuilder
+  extends: .opsi-builder
   script:
     - wget -q https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/bin/yq && chmod +x /usr/bin/yq
     - |
@@ -106,7 +106,7 @@ setup:patch-version:
   # For commits: append pipeline ID (e.g., 1.0.0~12345)
   # For tags: use version as-is (e.g., 1.0.0)
   stage: setup
-  extends: .pybuilder
+  extends: .opsi-builder
   before_script:
     - opsi-dev-cli self upgrade
   script:
@@ -166,7 +166,7 @@ validate:backend-style:
         -v "$LOCAL_WORKSPACE_DIR:/workspace" \
         -w /workspace \
         opsi-webgui-dev:latest \
-        bash -lc '
+        bash -c '
           set -euo pipefail
           cd /workspace/docker/opsiconfd
           uv sync
@@ -384,16 +384,16 @@ release:sbom:
 
 release:binary-index:
   stage: release
-  extends: [.pybuilder, .only-tags]
+  extends: [.opsi-builder, .only-tags]
   needs: [build:addon, setup:versions, release:sbom, setup:changelog]
   script:
     - opsi-dev-cli self upgrade
-    - opsi-dev-cli -l 6 binary push opsi-webgui.zip --product=opsi-webgui.zip
+    - opsi-dev-cli -l 6 binary push opsi-webgui.zip --system all --architecture all --product=opsi-webgui.zip
     - "[ -f output/changelog.md ] && opsi-dev-cli -l 6 release-service register-package-version opsi-webgui.zip TOOL --changelog-file output/changelog.md --files=opsi-webgui.zip --sbom-file frontend/sbom.cyclonedx.json || true"
 
 release:obs-external:
   stage: release
-  extends: [.pybuilder, .only-tags]
+  extends: [.opsi-builder, .only-tags]
   needs: [build:addon, setup:versions, setup:changelog]
   script:
     - opsi-dev-cli self upgrade
