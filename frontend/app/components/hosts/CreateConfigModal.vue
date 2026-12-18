@@ -105,16 +105,20 @@
             </p>
           </div>
           <div v-if="newConfig.type === 'UnicodeConfig'">
-            <div class="flex items-center gap-1 mb-1">
-              <span class="text-sm font-medium">{{ $t('config.possibleValues') }} ({{ $t('common.optional') }})</span>
-              <CoreAppButton
-                size="xs"
-                :icon="icons.info"
-                variant="ghost"
-                color="neutral"
-                class="size-5! min-h-5! p-0!"
-                :aria-label="String($t('config.valuesHelp'))"
-              />
+            <div class="mb-1">
+              <div class="flex items-center gap-1">
+                <span class="text-sm font-medium">{{ $t('common.values') }}</span>
+                <span class="text-xs text-(--color-text-muted)">({{ $t('common.optional') }})</span>
+                <CoreAppButton
+                  size="xs"
+                  :icon="icons.info"
+                  variant="ghost"
+                  color="neutral"
+                  class="size-5! min-h-5! p-0!"
+                  :aria-label="String($t('config.valuesHelp'))"
+                />
+              </div>
+              <p class="m-0 mt-1 text-xs text-(--color-text-muted)">{{ $t('config.defaultSelectionHint') }}</p>
             </div>
             <div v-if="!newConfig.multiValue" class="mb-1">
               <CoreAppRadio

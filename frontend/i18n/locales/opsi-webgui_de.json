@@ -307,6 +307,8 @@
     "edit": "Konfiguration bearbeiten",
     "updateSuccess": "Konfiguration erfolgreich aktualisiert.",
     "defaultValueFor": "Als Standard festlegen: {value}",
+    "defaultSelectionHint": "Wählen Sie einen Wert aus, um ihn als Standard festzulegen. Im Mehrfachwertmodus können mehrere Werte ausgewählt werden.",
+    "deselectAllValues": "Alle ausgewählten Werte abwählen",
     "deleteConfiguration": "Konfiguration \"{configId}\" löschen",
     "deleteConfigurationConfirm": "Konfiguration \"{configId}\" einschließlich aller möglichen und Standardwerte sowie aller hostspezifischen Zustände löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
     "editConfiguration": "Konfiguration {configId} bearbeiten",

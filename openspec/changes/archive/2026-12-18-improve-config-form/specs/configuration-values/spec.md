@@ -73,7 +73,7 @@ The Unicode creation form SHALL provide a translated, accessible clear-all actio
 - **AND** if the form is submitted, the request contains no default values
 
 ### Requirement: Existing multivalue selections can be cleared together
-The existing-configuration multivalue picker SHALL provide an accessible clear-selection action when one or more values are selected. Invoking it SHALL clear all selected values, including manually added values, without changing the configured possible-values options.
+The existing-configuration multivalue picker SHALL provide an accessible action, distinctly labeled as deselecting all selected values, when one or more values are selected. Invoking it SHALL clear all selected values, including manually added values, without changing the configured possible-values options.
 
 #### Scenario: Clear all selected multivalue entries
 - **WHEN** a user invokes the clear-selection action in the existing-configuration multivalue picker

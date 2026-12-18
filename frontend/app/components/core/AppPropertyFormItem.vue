@@ -120,6 +120,18 @@
                       :aria-label="String($t('config.addMultilineValue'))"
                       @click="openMultilineAddDialog"
                     />
+                    <CoreAppTooltip v-if="arrayValue.length > 0 && !disabled" :text="String($t('config.deselectAllValues'))">
+                      <CoreAppButton
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        color="neutral"
+                        intent="dismiss"
+                        :icon="icons.xCircle"
+                        :aria-label="String($t('config.deselectAllValues'))"
+                        @click="clearMultiValueSelection"
+                      />
+                    </CoreAppTooltip>
                   </div>
                 </div>
                 <div
@@ -706,6 +718,11 @@
     if (idx >= 0) current.splice(idx, 1)
     else current.push(value)
     emit('update:modelValue', current)
+  }
+
+  function clearMultiValueSelection() {
+    if (!props.editable || props.disabled || arrayValue.value.length === 0) return
+    emit('update:modelValue', [])
   }
 
   function removeMultiItem(idx: number) {

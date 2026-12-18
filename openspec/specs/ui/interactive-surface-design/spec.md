@@ -56,12 +56,35 @@ Headings and table column headers SHALL use natural, locale-appropriate capitali
 
 ### Requirement: Quick Panel section headings use utility styling
 
-Quick Panel section headings SHALL be semibold, sentence case, and full-contrast.
+Quick Panel section headings SHALL be semibold, sentence case, and full-contrast. When the panel's sections are individually headed, it SHALL NOT display a redundant overall title.
 
 #### Scenario: View Quick Panel sections
 
 - **WHEN** the Quick Panel presents section headings
 - **THEN** each section heading is semibold, sentence case, and full-contrast
+- **AND** no redundant overall panel title is displayed
+
+### Requirement: Quick Panel toggle and dismissal remain clear
+
+The Quick Panel SHALL use a localized top-bar toggle whose accessible name indicates that the panel can be shown or hidden. The toggle's expanded state SHALL reflect panel visibility. Desktop side-panel mode SHALL NOT require a separate in-panel close control; full-screen mobile mode SHALL provide a visible in-panel close control.
+
+#### Scenario: Toggle the Quick Panel
+
+- **WHEN** the user activates the top-bar toggle
+- **THEN** the Quick Panel visibility changes
+- **AND** the toggle's accessible name indicates that the panel can be shown or hidden
+- **AND** the toggle's expanded state reflects the new visibility
+
+#### Scenario: Close the desktop side panel with the toggle
+
+- **GIVEN** the Quick Panel is open in desktop side-panel mode
+- **WHEN** the user activates the top-bar toggle
+- **THEN** the panel closes without a separate in-panel close control
+
+#### Scenario: Close the full-screen mobile panel
+
+- **WHEN** the Quick Panel is open in full-screen mobile mode
+- **THEN** a visible close control is available inside the panel
 
 ### Requirement: Interactive controls remain identifiable
 
