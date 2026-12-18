@@ -1,4 +1,4 @@
-FROM docker.uib.gmbh/opsi/dev/pybuilder:deb12
+FROM node:26-bookworm
 
 ARG USER
 ARG UID
@@ -35,10 +35,11 @@ RUN mkdir -p /usr/local/share/keyrings \
 	&& rm -rf /var/lib/apt/lists/*
 
 ENV UV_PYTHON=3.15 \
-	PATH="/root/.local/bin:${PATH}"
+	RUSTUP_HOME=/opt/rustup \
+	PATH="/opt/cargo/bin:/root/.local/bin:${PATH}"
 
-# Update uv and install specified Python version for subsequent builds and scripts
-RUN uv self update \
+# Install uv and install specified Python version for subsequent builds and scripts
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
 	&& uv --version \
 	&& uv python install "$UV_PYTHON" \
 	&& chmod a+rx /root /root/.local /root/.local/bin \
@@ -46,7 +47,8 @@ RUN uv self update \
 
 # Ensure Rust toolchain is set to stable for subsequent builds and scripts
 # Required by blake3 for Python 3.15, since it needs a Rust compiler to build wheel.
-RUN rustup default stable
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | CARGO_HOME=/opt/cargo sh -s -- -y --no-modify-path \
+	&& rustup default stable
 
 COPY docker/files/ /
 
@@ -107,11 +109,8 @@ RUN mkdir -p /var/lib/opsiconfd/addons \
 # Addon symlink
 RUN ln -sf /workspace/backend/${ADDON_ID} /var/lib/opsiconfd/addons/${ADDON_ID}
 
-# Node.js 22 LTS + pnpm
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-	&& apt-get install -y --no-install-recommends nodejs \
-	&& npm install -g pnpm @fission-ai/openspec@1.16.0 \
-	&& apt-get clean && rm -rf /var/lib/apt/lists/*
+# Install OpenSpec CLI globally using npm
+RUN npm install -g pnpm @fission-ai/openspec@1.16.0
 
 # Playwright / Chromium system libraries for the e2e suite.
 RUN apt-get update \

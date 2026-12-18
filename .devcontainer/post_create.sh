@@ -58,9 +58,6 @@ if [ -d "$OPSICONFD_DIR" ]; then
         echo "[post_create] Removing broken venv (incompatible Python path)..."
         rm -rf .venv
     fi
-    # In Dockerfile we already call rustup default stable to make it available for pipelines,
-    # but we still need to run it here, to ensure the Rust toolchain is active in this environment
-    rustup default stable
     uv sync
     # Symlink static directory
     rm -f "$OPSICONFD_DIR/static"
