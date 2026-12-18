@@ -49,9 +49,20 @@
         <UFieldGroup v-if="filterable" class="min-w-0">
           <CoreAppHoverPopover
             v-if="savedSearchesScopeId"
+            :title="String($t('common.advancedFilters'))"
             :aria-label="String($t('common.advancedFilters'))"
             content-class="min-w-80 max-w-100"
           >
+            <template v-if="filterHelp" #title-action>
+              <CoreAppButton
+                size="xs"
+                :icon="icons.info"
+                variant="ghost"
+                color="neutral"
+                class="size-5! min-h-5! p-0!"
+                :aria-label="filterHelp"
+              />
+            </template>
             <CoreAppButton
               :icon="icons.filter"
               :aria-label="String($t('common.advancedFilters'))"
@@ -103,7 +114,7 @@
           <CoreAppFilterInput
             v-model="filterQueryInternal"
             v-model:options="filterOptions"
-            :placeholder="String($t('common.filter'))"
+            :label="String($t('common.filter'))"
             size="sm"
             show-options
             :saveable="!!savedSearchesScopeId"
@@ -124,14 +135,14 @@
           />
           <template #content>
             <div class="max-h-[70vh] overflow-y-auto">
-              <div class="mb-3 grid grid-cols-[6.5rem_1fr] items-center gap-x-2 gap-y-2.5">
-                <template v-if="selectable">
-                  <span class="text-xs text-(--color-text-muted)">{{ $t('settings.selection') }}</span>
+              <div class="mb-4 space-y-3">
+                <div v-if="selectable" class="flex flex-col gap-1">
+                  <span class="text-xs font-semibold text-(--color-text)">{{ $t('settings.selection') }}</span>
                   <div class="flex gap-0.5">
                     <CoreAppButton
                       size="xs"
                       class="flex-1"
-                      :color="'primary'"
+                      color="primary"
                       :variant="effectiveSelectionMode === 'multi' ? 'solid' : 'outline'"
                       :aria-pressed="effectiveSelectionMode === 'multi'"
                       @click="forceSelectionMode('multi')"
@@ -141,7 +152,7 @@
                     <CoreAppButton
                       size="xs"
                       class="flex-1"
-                      :color="'primary'"
+                      color="primary"
                       :variant="effectiveSelectionMode === 'single' ? 'solid' : 'outline'"
                       :aria-pressed="effectiveSelectionMode === 'single'"
                       @click="forceSelectionMode('single')"
@@ -149,74 +160,79 @@
                       {{ $t('settings.singleSelect') }}
                     </CoreAppButton>
                   </div>
-                </template>
-
-                <span v-if="filterModeOptions.length > 1" class="text-xs text-(--color-text-muted)">{{ $t('common.filterBy') }}</span>
-                <div v-if="filterModeOptions.length > 1" class="flex gap-0.5">
-                  <CoreAppButton
-                    v-if="filterModeOptions.includes('primary')"
-                    size="xs"
-                    class="flex-1"
-                    color="primary"
-                    :variant="tableSettings.settings.filterMode === 'primary' ? 'solid' : 'outline'"
-                    :aria-pressed="tableSettings.settings.filterMode === 'primary'"
-                    @click="tableSettings.settings.filterMode = 'primary'"
-                  >
-                    {{ primaryFilterLabel }}
-                  </CoreAppButton>
-                  <CoreAppButton
-                    v-if="filterModeOptions.includes('all')"
-                    size="xs"
-                    class="flex-1"
-                    color="primary"
-                    :variant="tableSettings.settings.filterMode === 'all' ? 'solid' : 'outline'"
-                    :aria-pressed="tableSettings.settings.filterMode === 'all'"
-                    @click="tableSettings.settings.filterMode = 'all'"
-                  >
-                    {{ $t('settings.allColumns') }}
-                  </CoreAppButton>
                 </div>
 
-                <span class="text-xs text-(--color-text-muted)">{{ $t('settings.sortBy') }}</span>
-                <div class="flex items-center gap-1">
+                <div v-if="filterModeOptions.length > 1" class="flex flex-col" role="group" :aria-label="String($t('common.filterBy'))">
+                  <div class="flex gap-0.5">
+                    <CoreAppButton
+                      v-if="filterModeOptions.includes('primary')"
+                      size="xs"
+                      class="flex-1"
+                      color="primary"
+                      :variant="tableSettings.settings.filterMode === 'primary' ? 'solid' : 'outline'"
+                      :aria-pressed="tableSettings.settings.filterMode === 'primary'"
+                      @click="tableSettings.settings.filterMode = 'primary'"
+                    >
+                      {{ primaryFilterLabel }}
+                    </CoreAppButton>
+                    <CoreAppButton
+                      v-if="filterModeOptions.includes('all')"
+                      size="xs"
+                      class="flex-1"
+                      color="primary"
+                      :variant="tableSettings.settings.filterMode === 'all' ? 'solid' : 'outline'"
+                      :aria-pressed="tableSettings.settings.filterMode === 'all'"
+                      @click="tableSettings.settings.filterMode = 'all'"
+                    >
+                      {{ $t('settings.allColumns') }}
+                    </CoreAppButton>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs font-semibold text-(--color-text)">{{ $t('settings.sortBy') }}</span>
+                  <div class="flex items-center gap-1">
+                    <CoreAppSelectMenu
+                      :model-value="tableSettings.settings.sortColumn"
+                      :items="sortableColumnOptions"
+                      size="xs"
+                      open-on-hover
+                      :aria-label="String($t('settings.sortBy'))"
+                      class="flex-1"
+                      @update:model-value="(v: string) => handleSort(v)"
+                    />
+                    <CoreAppButton
+                      size="xs"
+                      variant="ghost"
+                      color="neutral"
+                      :icon="tableSettings.settings.sortDirection === 'asc' ? icons.sortAsc : icons.sortDesc"
+                      :title="
+                        tableSettings.settings.sortDirection === 'asc' ? String($t('common.ascending')) : String($t('common.descending'))
+                      "
+                      @click="toggleSortDirection"
+                    />
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <span class="flex items-center gap-1 text-xs font-semibold text-(--color-text)">
+                    {{ $t('settings.pageSize') }}
+                    <CoreAppTooltip :text="String($t('settings.pageSizeHelp'))">
+                      <CoreAppIcon :name="icons.info" class="w-3 h-3 cursor-help" />
+                    </CoreAppTooltip>
+                  </span>
                   <CoreAppSelectMenu
-                    :model-value="tableSettings.settings.sortColumn"
-                    :items="sortableColumnOptions"
+                    :model-value="tableSettings.settings.pageSize"
+                    :items="pageSizeOptions"
                     size="xs"
                     open-on-hover
-                    :aria-label="String($t('settings.sortBy'))"
-                    class="flex-1"
-                    @update:model-value="(v: string) => handleSort(v)"
-                  />
-                  <CoreAppButton
-                    size="xs"
-                    variant="ghost"
-                    color="neutral"
-                    :icon="tableSettings.settings.sortDirection === 'asc' ? icons.sortAsc : icons.sortDesc"
-                    :title="
-                      tableSettings.settings.sortDirection === 'asc' ? String($t('common.ascending')) : String($t('common.descending'))
-                    "
-                    @click="toggleSortDirection"
+                    :aria-label="String($t('settings.pageSize'))"
+                    @update:model-value="(v: number) => changePageSize(v)"
                   />
                 </div>
 
-                <span class="flex items-center gap-1 text-xs text-(--color-text-muted)">
-                  {{ $t('settings.pageSize') }}
-                  <CoreAppTooltip :text="String($t('settings.pageSizeHelp'))">
-                    <CoreAppIcon :name="icons.info" class="w-3 h-3 cursor-help" />
-                  </CoreAppTooltip>
-                </span>
-                <CoreAppSelectMenu
-                  :model-value="tableSettings.settings.pageSize"
-                  :items="pageSizeOptions"
-                  size="xs"
-                  open-on-hover
-                  :aria-label="String($t('settings.pageSize'))"
-                  @update:model-value="(v: number) => changePageSize(v)"
-                />
-
-                <template v-if="panelViewOptions?.length">
-                  <span class="text-xs text-(--color-text-muted)">{{ $t('settings.panelView') }}</span>
+                <div v-if="panelViewOptions?.length" class="flex flex-col gap-1">
+                  <span class="text-xs font-semibold text-(--color-text)">{{ $t('settings.panelView') }}</span>
                   <CoreAppSelectMenu
                     :model-value="panelView"
                     :items="panelViewOptions"
@@ -225,10 +241,10 @@
                     :aria-label="String($t('settings.panelView'))"
                     @update:model-value="(v: string) => emit('update:panelView', v)"
                   />
-                </template>
+                </div>
 
-                <template v-if="rowActionsOptions">
-                  <span class="text-xs text-(--color-text-muted)">{{ $t('settings.rowActions') }}</span>
+                <div v-if="rowActionsOptions" class="flex flex-col gap-1">
+                  <span class="text-xs font-semibold text-(--color-text)">{{ $t('settings.rowActions') }}</span>
                   <CoreAppCheckbox
                     :model-value="rowActionsOptions.showAll"
                     :label="String($t('settings.showAllRowActions'))"
@@ -236,11 +252,11 @@
                     :ui="{ label: 'text-xs' }"
                     @update:model-value="(value: boolean) => emit('update:showAllRowActions', value)"
                   />
-                </template>
+                </div>
               </div>
 
               <div class="mb-4">
-                <h4 class="m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-(--color-text-muted)">
+                <h4 class="m-0 mb-1 text-xs font-semibold tracking-wider text-(--color-text)">
                   {{ $t('settings.columns') }}
                 </h4>
                 <div class="space-y-0.5 max-h-40 overflow-y-auto">
@@ -334,7 +350,7 @@
                   v-for="col in visibleColumns"
                   :key="col.key"
                   :aria-sort="getSortAriaLabel(col.key)"
-                  class="px-[0.4rem] py-0.5 text-left text-[0.6875rem] font-medium tracking-wide text-(--color-text-muted) whitespace-nowrap"
+                  class="px-[0.4rem] py-0.5 text-left text-[0.6875rem] font-semibold tracking-wide text-(--color-text) whitespace-nowrap"
                   :class="[
                     col.headerClass,
                     { 'cursor-pointer hover:bg-(--color-surface-hover) hover:text-(--color-text)': col.sortable },
@@ -381,7 +397,7 @@
                 <th
                   v-if="hasActions"
                   ref="actionsHeaderRef"
-                  class="min-w-10 px-0.5 py-0.5 text-center text-[0.6875rem] font-medium tracking-wide text-(--color-text-muted) whitespace-nowrap sticky right-0 bg-(--color-surface) z-40 shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.1)]"
+                  class="min-w-10 px-0.5 py-0.5 text-center text-[0.6875rem] font-semibold tracking-wide text-(--color-text) whitespace-nowrap sticky right-0 bg-(--color-surface) z-40 shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.1)]"
                 >
                   <slot name="header-cell-actions">
                     <span class="sr-only">{{ $t('actions.title') }}</span>
@@ -556,6 +572,7 @@
     filterQuery?: string
     showRefresh?: boolean
     savedSearchesScopeId?: string
+    filterHelp?: string
     advancedFilters?: Record<string, unknown>
 
     maxHeight?: string

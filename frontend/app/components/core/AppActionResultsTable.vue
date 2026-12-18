@@ -23,7 +23,7 @@
       >
         {{ option.label }} ({{ option.count }})
       </CoreAppButton>
-      <CoreAppFilterInput v-model="searchQuery" size="xs" input-class="w-full sm:w-56" :placeholder="String($t('common.filter'))" />
+      <CoreAppFilterInput v-model="searchQuery" size="xs" input-class="w-full sm:w-56" :label="String($t('common.filter'))" />
     </div>
 
     <div class="max-h-[min(60vh,32rem)] overflow-auto rounded-md border border-(--color-border)">

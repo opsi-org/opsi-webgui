@@ -40,7 +40,7 @@
   >
     <template #title>
       <span class="inline-flex items-center gap-2 flex-wrap">
-        <span class="uppercase font-bold text-xs tracking-wide">{{ $slots.title ? '' : title }}</span>
+        <span class="font-bold text-xs tracking-wide">{{ $slots.title ? '' : title }}</span>
         <slot v-if="$slots.title" name="title" />
         <span v-if="description" class="font-normal text-xs">{{ description }}</span>
         <slot v-if="$slots.description" name="description" />

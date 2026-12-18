@@ -10,10 +10,8 @@
   ServersAdvancedFiltersPopover - Server table filters.
 -->
 <template>
-  <CoreAppSectionHeader :title="String($t('common.advancedFilters'))" />
-
   <div class="flex flex-col gap-1">
-    <span class="text-xs text-(--color-text-muted)">{{ $t('common.type') }}</span>
+    <span class="text-xs font-semibold text-(--color-text)">{{ $t('common.type') }}</span>
     <div class="flex gap-1">
       <CoreAppButton
         size="xs"

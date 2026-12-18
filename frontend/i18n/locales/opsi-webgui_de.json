@@ -152,6 +152,7 @@
     "directoryTooltip": "Ein Client kann hier nur einer Untergruppe zugewiesen werden. Clients, die nicht explizit zugewiesen sind, erscheinen in 'not_assigned'.",
     "id": "Client-ID",
     "idRequired": "Client-ID ist erforderlich",
+    "domainRequired": "Domain ist erforderlich",
     "inactive": "Inaktive Clients",
     "initialSetup": "Ersteinrichtung",
     "logs.select": "Bitte wählen Sie einen Client zur Ansicht der Logs",
@@ -302,8 +303,9 @@
       "monitoring": "Steuert die opsiconfd-Gesundheitsprüfung für diesen Client."
     },
     "create": "Konfiguration erstellen",
+    "createSuccess": "Konfiguration erfolgreich erstellt.",
     "edit": "Konfiguration bearbeiten",
-    "defaultSelectionHint": "Wählen Sie Werte aus, um sie als Standardwerte festzulegen. Im Mehrfachwertmodus können mehrere Werte ausgewählt werden.",
+    "updateSuccess": "Konfiguration erfolgreich aktualisiert.",
     "defaultValueFor": "Als Standard festlegen: {value}",
     "deleteConfiguration": "Konfiguration \"{configId}\" löschen",
     "deleteConfigurationConfirm": "Konfiguration \"{configId}\" einschließlich aller möglichen und Standardwerte sowie aller hostspezifischen Zustände löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -312,11 +314,13 @@
     "globalParameters": "Globale Parameter",
     "id": "Konfigurations-ID",
     "idPlaceholder": "z. B. category.subcategory.name",
+    "idHelp": "Verwenden Sie eine durch Punkte getrennte Kennung, z. B. category.subcategory.name.",
     "items": "Konfigurationen",
     "multiValue": "Mehrfachwert",
     "multiValueChangeConfirm": "Das Ändern des Mehrfachwertmodus für die Konfiguration \"{configId}\" kann dazu führen, dass vorhandene hostspezifische Werte veraltet oder inkonsistent sind. Hostspezifische Werte werden nicht geändert. Fortfahren?",
     "multiValueChangeTitle": "Mehrfachwertmodus ändern?",
     "noDefault": "Kein Standardwert",
+    "noDefaults": "Keine Standardwerte",
     "param": "Parameter",
     "params": "Parameter",
     "paramsDefault": "Parameter (Globale Standardwerte)",
@@ -324,6 +328,7 @@
     "possibleValueChangesStaged": "Änderungen an möglichen Werten werden beim Speichern dieser Konfiguration übernommen.",
     "possibleValues": "Mögliche Werte",
     "possibleValuePlaceholder": "Möglichen Wert eingeben (Zeilenumbrüche sind möglich)",
+    "valuesHelp": "Legen Sie mögliche Werte fest und wählen Sie aus, welche als Standard gelten. Bei Mehrfachwerten sind mehrere Standardwerte möglich. Werte dürfen Zeilenumbrüche enthalten.",
     "removePossibleValue": "Möglichen Wert entfernen: {value}",
     "removePossibleValueConfirm": "\"{value}\" aus der Konfiguration \"{configId}\" entfernen? Der Wert wird auch aus der Standardauswahl entfernt.",
     "removePossibleValueTitle": "Möglichen Wert entfernen?",
@@ -334,6 +339,7 @@
     "typeChangeTitle": "Konfigurationstyp ändern?",
     "valueEntry": "Wert {number}",
     "valuePlaceholder": "Wert eingeben (Zeilenumbrüche sind möglich)",
+    "valueHelp": "Geben Sie einen Wert ein. Zeilenumbrüche sind zulässig.",
     "title": "Konfiguration"
   },
   "dashboard": {
@@ -371,21 +377,28 @@
     "adminUsername": "Administrator",
     "domain": "Domain",
     "domainExample": ".domain.local",
+    "domainHelp": "Geben Sie die Domain ein, z. B. .domain.local.",
+    "hostname": "Hostname",
+    "hostnameWithoutDomain": "Hostname (ohne Domain)",
     "hostname.enter": "Hostname eingeben",
     "hostname.required": "Hostname ist erforderlich.",
     "inventory": "Inventarnummer",
     "ip": "IP-Adresse",
     "ipExample": "192.168.1.x",
+    "ipHelp": "Geben Sie eine IP-Adresse ein, z. B. 192.168.1.x.",
     "lastSeen": "Zuletzt gesehen",
     "mac": "MAC-Adresse",
     "macExample": "00:11:22:33:44:55",
+    "macHelp": "Verwenden Sie durch Doppelpunkte getrennte Hexadezimalpaare, z. B. 00:11:22:33:44:55.",
     "modifiedAt": "Änderungszeitpunkt",
     "newId": "Neue ID",
+    "newIdHelp": "Geben Sie die ID ein, die diesem Server zugewiesen werden soll.",
     "retryAfter": "Wiederholungsversuch nach (in Sekunden)",
     "scope": "Bereich",
     "serverId": "Server-ID",
     "uuid": "System-UUID",
-    "uuidExample": "UUID"
+    "uuidExample": "UUID",
+    "uuidHelp": "Geben Sie die System-UUID ein."
   },
   "groups": {
     "client": "Client-Gruppen",
@@ -471,6 +484,7 @@
     "leaveAnyway": "Trotzdem verlassen",
     "navigateAway": "Sie haben ungespeicherte Änderungen. Wenn Sie die Seite verlassen, gehen diese verloren. Möchten Sie fortfahren?",
     "products": "Produkte",
+    "quickAccess": "Schnellzugriff ein-/ausblenden",
     "redirect": "Weiterleitung...",
     "servers": "Server",
     "sidebar": "Seitenleiste ein-/ausblenden",
@@ -558,7 +572,7 @@
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Mit fehlgeschlagenem Aktionsergebnis",
-      "scopeHelp": "Erweiterte Filter gelten immer zusätzlich zu den ausgewählten Depots. Sind Clients ausgewählt, betrachten sie nur diese Clients, sonst alle Clients der ausgewählten Depots.",
+      "scopeHelp": "Erweiterte Filter gelten zusätzlich zu den ausgewählten Depots.\nSind Clients ausgewählt, gelten die Filter nur für diese; sonst für alle Clients der ausgewählten Depots.",
       "hasPendingActionRequest": "Hat offene Aktionsanforderung",
       "unused": "Auf keinem Client installiert (ungenutzt)"
     },
@@ -613,7 +627,6 @@
   },
   "quick": {
     "actions": "Schnellaktionen",
-    "panel": "Quick Panel",
     "selection": "Schnellauswahl"
   },
   "redis": {
@@ -689,6 +702,8 @@
   },
   "terminal": {
     "channel": "Terminal-Kanal",
+    "command": "Befehl",
+    "commandHelp": "Geben Sie einen Befehl ein, den Sie für den Schnellzugriff speichern möchten.",
     "connect": "Verbinden / Neu verbinden",
     "connected": "Verbunden!",
     "connecting": "Verbindung zum Server wird hergestellt...",

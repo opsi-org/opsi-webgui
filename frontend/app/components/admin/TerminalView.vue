@@ -49,26 +49,21 @@
               @delete="removeSavedCommands"
             />
 
-            <div class="flex items-center gap-1.5 pt-1 border-t border-(--color-border)">
-              <CoreAppInput
-                v-model="newCommandText"
-                size="sm"
-                class="flex-1 font-mono"
-                :placeholder="String($t('terminal.newCommandPlaceholder'))"
-                :aria-label="String($t('terminal.newCommandPlaceholder'))"
-                @keydown.enter.prevent="addSavedCommand"
-              />
-              <CoreAppTooltip :text="String($t('terminal.saveCommand'))">
-                <CoreAppButton
-                  :icon="icons.add"
-                  size="sm"
-                  color="primary"
-                  :disabled="!newCommandText.trim()"
-                  :aria-label="String($t('terminal.saveCommand'))"
-                  @click="addSavedCommand"
-                />
-              </CoreAppTooltip>
-            </div>
+            <CoreAppFormField :label="$t('terminal.command')" :description="$t('terminal.commandHelp')" class="flex-1">
+              <div class="flex items-center gap-1.5">
+                <CoreAppInput v-model="newCommandText" size="sm" class="flex-1 font-mono" @keydown.enter.prevent="addSavedCommand" />
+                <CoreAppTooltip :text="String($t('terminal.saveCommand'))">
+                  <CoreAppButton
+                    :icon="icons.add"
+                    size="sm"
+                    color="primary"
+                    :disabled="!newCommandText.trim()"
+                    :aria-label="String($t('terminal.saveCommand'))"
+                    @click="addSavedCommand"
+                  />
+                </CoreAppTooltip>
+              </div>
+            </CoreAppFormField>
           </template>
         </CoreAppHoverPopover>
         <CoreAppButton variant="outline" color="primary" size="sm" :icon="icons.config" @click="showSettings = !showSettings">{{

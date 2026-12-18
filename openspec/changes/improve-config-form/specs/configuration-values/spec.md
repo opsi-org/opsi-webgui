@@ -80,13 +80,13 @@ The existing-configuration multivalue picker SHALL provide an accessible clear-s
 - **THEN** the selected value list becomes empty
 - **AND** configured possible values remain available for selection
 
-### Requirement: Switching to single-value mode preserves default intent
-When a Unicode configuration changes from multivalue to single-value mode while multiple defaults are marked, the form SHALL require the user to resolve the selection before creation and SHALL NOT silently discard defaults.
+### Requirement: Switching to single-value mode retains the first default
+When a Unicode configuration changes from multivalue to single-value mode, the form SHALL retain only the first selected default, if any.
 
-#### Scenario: Resolve multiple defaults before creating a single-valued configuration
-- **WHEN** a user tries to switch a Unicode configuration to single-value mode while multiple defaults are marked
-- **THEN** the form keeps multivalue mode active and explains that the user must deselect defaults until at most one remains before switching
-- **AND** the form does not silently remove any marked default
+#### Scenario: Switch with multiple defaults selected
+- **WHEN** a user switches a Unicode configuration to single-value mode while multiple defaults are marked
+- **THEN** the first selected default remains selected and the other defaults are deselected
+- **AND** all possible values remain unchanged
 
 ### Requirement: Unicode values preserve embedded newlines
 The form and configuration value editor SHALL preserve newlines within each Unicode value, including when a configuration contains multiple values.

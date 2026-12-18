@@ -77,9 +77,7 @@ test.describe('Products', () => {
         const headers = table.getByRole('columnheader')
         await expect.poll(() => headers.count()).toBeGreaterThan(1)
 
-        const filterInput = p
-          .locator('input[placeholder*="filter" i], input[placeholder*="suche" i], input[placeholder*="search" i]')
-          .first()
+        const filterInput = p.getByRole('textbox', { name: /^(Filter|Filtre)$/i }).first()
         if (await filterInput.isVisible().catch(() => false)) {
           await filterInput.fill('opsi')
           await p.waitForTimeout(1200)

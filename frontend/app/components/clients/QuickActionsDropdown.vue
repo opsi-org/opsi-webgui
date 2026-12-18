@@ -96,7 +96,7 @@
     <template #content>
       <div class="p-3 min-w-87.5" @click.stop>
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-sm font-heading uppercase tracking-wide flex items-center gap-2 m-0">
+          <h3 class="text-sm font-heading !font-bold tracking-wide flex items-center gap-2 m-0">
             <CoreAppImage
               v-if="currentAction === 'deployClientAgent'"
               src="opsi-client-agent.svg"
@@ -134,26 +134,28 @@
         />
 
         <div v-if="currentAction === 'onDemand'" class="mb-3 p-2">
-          <p class="mb-2">
+          <p class="text-sm font-semibold text-(--color-text) mb-2">
             {{ $t('actions.fireEventDesc', { event: 'on_demand' }) }}
           </p>
         </div>
 
         <div v-if="currentAction === 'timer'" class="mb-3 p-2">
-          <p class="mb-2">
+          <p class="text-sm font-semibold text-(--color-text) mb-1">
             {{ $t('actions.fireEventDesc', { event: 'timer' }) }}
           </p>
           <p class="text-sm text-(--color-text-muted)">{{ $t('actions.timerEventScopeHelp') }}</p>
         </div>
 
         <div v-if="currentAction === 'notify'" class="mb-4">
-          <CoreAppTextarea v-model="notifyText" :placeholder="$t('notifications.text')" :rows="3" class="w-full" />
+          <CoreAppFormField :label="$t('notifications.text')" required>
+            <CoreAppTextarea v-model="notifyText" :rows="3" class="w-full" required />
+          </CoreAppFormField>
         </div>
 
         <div v-if="currentAction === 'reboot'" class="mb-3 p-2 bg-(--color-warning-soft-bg) rounded border border-(--color-warning)/30">
           <div class="flex items-start gap-2">
             <CoreAppIcon :name="icons.warning" class="w-4 h-4 text-(--color-warning-soft-text) mt-0.5" />
-            <p class="text-sm text-(--color-warning-soft-text)">
+            <p class="text-sm font-semibold text-(--color-warning-soft-text)">
               {{ $t('clients.reboot.warn') }}
             </p>
           </div>
@@ -162,15 +164,15 @@
         <div v-if="currentAction === 'shutdown'" class="mb-3 p-2 bg-(--color-warning-soft-bg) rounded border border-(--color-warning)/30">
           <div class="flex items-start gap-2">
             <CoreAppIcon :name="icons.warning" class="w-4 h-4 text-(--color-warning-soft-text) mt-0.5" />
-            <p class="text-sm text-(--color-warning-soft-text)">
+            <p class="text-sm font-semibold text-(--color-warning-soft-text)">
               {{ $t('clients.shutdown.warn') }}
             </p>
           </div>
         </div>
 
-        <div v-if="currentAction === 'deployClientAgent'" class="space-y-3 mb-4">
+        <div v-if="currentAction === 'deployClientAgent'" class="space-y-4 mb-4">
           <div class="flex items-center gap-3 mb-1">
-            <p class="text-sm text-(--color-text-muted) m-0">{{ $t('clients.deployDesc') }}</p>
+            <p class="text-sm font-semibold text-(--color-text) m-0">{{ $t('clients.deployDesc') }}</p>
           </div>
           <div class="grid grid-cols-3 gap-2 mb-3">
             <CoreAppButton
@@ -199,49 +201,40 @@
               }}
             </NuxtLink>
           </div>
-          <div>
-            <span class="block text-xs text-(--color-text-muted) mb-1">{{ $t('auth.username') }}</span>
-            <CoreAppInput v-model="deployOptions.username" :placeholder="$t('fields.adminUsername')" size="sm" class="w-full" />
-          </div>
-          <div>
-            <span class="block text-xs text-(--color-text-muted) mb-1">{{ $t('auth.password') }}</span>
+          <CoreAppFormField :label="$t('auth.username')" required>
+            <CoreAppInput v-model="deployOptions.username" size="sm" class="w-full" required />
+          </CoreAppFormField>
+          <CoreAppFormField :label="$t('auth.password')" required>
             <CoreAppInput
               v-model="deployOptions.password"
               type="password"
-              :placeholder="$t('auth.enterPassword')"
               size="sm"
               class="w-full"
+              required
               @keydown.enter.prevent="executeAction"
             />
-          </div>
+          </CoreAppFormField>
         </div>
 
-        <div v-if="currentAction === 'rename'" class="space-y-3 mb-4">
-          <p class="text-sm text-(--color-text-muted) mb-1">
+        <div v-if="currentAction === 'rename'" class="space-y-4 mb-4">
+          <p class="text-sm font-semibold text-(--color-text) mb-1">
             {{ $t('clients.rename.desc') }}
           </p>
-          <CoreAppFormField :label="$t('fields.newId')">
-            <div class="flex gap-1 items-center">
-              <CoreAppInput
-                v-model="renameHostname"
-                :placeholder="String($t('fields.hostname.enter'))"
-                class="flex-1"
-                :color="renameValidation.color as any"
-              />
-              <span class="text-sm text-(--color-text-muted)">.</span>
-              <CoreAppInput v-model="renameDomain" :placeholder="String($t('fields.domain'))" class="flex-1" />
-            </div>
-            <p v-if="renameValidation.message" class="text-xs mt-1" :class="renameValidation.textClass">
-              {{ renameValidation.message }}
-            </p>
-          </CoreAppFormField>
+          <div class="space-y-3">
+            <CoreAppFormField :label="$t('fields.hostnameWithoutDomain')" :error="renameValidation.message || undefined" required>
+              <CoreAppInput v-model="renameHostname" required :color="renameValidation.color as any" />
+            </CoreAppFormField>
+            <CoreAppFormField :label="$t('fields.domain')" :error="renameValidation.domainMessage || undefined" required>
+              <CoreAppInput v-model="renameDomain" required />
+            </CoreAppFormField>
+          </div>
         </div>
 
         <div v-if="currentAction === 'delete'" class="mb-3 p-2 bg-(--color-error-soft-bg) rounded border border-(--color-error)/30">
           <div class="flex items-start gap-2">
             <CoreAppIcon :name="icons.warning" class="w-4 h-4 text-(--color-error-soft-text) mt-0.5" />
             <div>
-              <p class="text-sm text-(--color-error-soft-text) font-medium">
+              <p class="text-sm font-semibold text-(--color-error-soft-text)">
                 {{ $t('clients.delete.warn') }}
               </p>
               <p class="text-sm text-(--color-error-soft-text) mt-1">
@@ -270,7 +263,7 @@
     <template #content>
       <div class="p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-heading uppercase tracking-wide flex items-center gap-2 m-0">
+          <h3 class="text-sm font-heading !font-bold tracking-wide flex items-center gap-2 m-0">
             <CoreAppIcon :name="currentActionIcon" class="w-5 h-5 text-(--color-text-muted)" />
             {{ $t('common.results') }} - {{ actionLabel(currentAction) }}
           </h3>
@@ -389,21 +382,28 @@
 
   const renameValidation = computed(() => {
     const hostname = renameHostname.value.trim()
-    if (!hostname) return { color: undefined, message: '', textClass: '' }
+    const domain = renameDomain.value.trim()
+    if (!domain)
+      return {
+        color: undefined,
+        message: '',
+        domainMessage: String($t('clients.domainRequired')),
+      }
+    if (!hostname) return { color: undefined, message: '', domainMessage: '' }
     if (/^\d/.test(hostname))
       return {
         color: 'error',
-        message: String($t('fields.hostname.required')),
-        textClass: 'text-(--color-error)',
+        message: String($t('clients.validation.noNumber')),
+        domainMessage: '',
       }
-    const newId = hostname + '.' + renameDomain.value.trim()
+    const newId = hostname + '.' + domain
     if (props.clientIds.length === 1 && newId === props.clientIds[0])
       return {
         color: 'error',
         message: String($t('clients.validation.exists')),
-        textClass: 'text-(--color-error)',
+        domainMessage: '',
       }
-    return { color: undefined, message: '', textClass: '' }
+    return { color: undefined, message: '', domainMessage: '' }
   })
 
   const currentActionIcon = computed(() => {
@@ -420,7 +420,11 @@
     if (currentAction.value === 'timer' && timerDisabled.value) return false
     if (currentAction.value === 'notify' && !notifyText.value.trim()) return false
     if (currentAction.value === 'deployClientAgent' && (!deployOptions.value.username || !deployOptions.value.password)) return false
-    if (currentAction.value === 'rename' && (!renameHostname.value.trim() || !!renameValidation.value.message)) return false
+    if (
+      currentAction.value === 'rename' &&
+      (!renameHostname.value.trim() || !renameDomain.value.trim() || !!renameValidation.value.message)
+    )
+      return false
     return true
   })
 

@@ -12,7 +12,7 @@
 <template>
   <div class="flex flex-col h-full min-h-0">
     <div class="shrink-0 mb-1.5" data-testid="quickpanel-selection-section">
-      <div class="font-heading text-xs tracking-wide text-(--color-text-muted) mb-0.5">
+      <div class="font-heading text-xs !font-semibold !font-sans !normal-case !tracking-normal text-(--color-text) mb-0.5">
         {{ $t('quick.selection') }}
       </div>
       <CoreAppTabsNav v-model="activeTab" :tabs="selectionTabItems" hide-labels />
@@ -35,9 +35,9 @@
       </div>
     </div>
 
-    <div class="mt-auto shrink-0 border-t border-(--color-border) pt-1.5 space-y-2.5">
+    <div class="mt-auto shrink-0 border-t border-(--color-border) pt-1.5 space-y-3">
       <div data-testid="quickpanel-quick-actions-section">
-        <div class="font-heading text-xs tracking-wide text-(--color-text-muted) mb-0.5">
+        <div class="font-heading text-xs !font-semibold !font-sans !normal-case !tracking-normal text-(--color-text) mb-0.5">
           {{ $t('quick.actions') }}
         </div>
         <div class="flex items-center gap-1.5 flex-nowrap">

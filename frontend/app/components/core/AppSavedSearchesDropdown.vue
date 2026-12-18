@@ -11,13 +11,15 @@
 -->
 <template>
   <div class="flex flex-col gap-1.5">
-    <h4 class="m-0 text-xs font-semibold uppercase tracking-wider text-(--color-text-muted)">{{ $t('savedSearches.title') }}</h4>
+    <h4 class="m-0 text-xs !font-sans font-semibold !normal-case !tracking-normal text-(--color-text)">
+      {{ $t('savedSearches.title') }}
+    </h4>
     <div class="flex items-center gap-1.5 pt-1">
       <CoreAppFilterInput
         v-model="filterQuery"
         class="flex-1"
         input-class="w-full"
-        :placeholder="String($t('common.filter'))"
+        :label="String($t('common.filter'))"
         @keydown.enter.prevent="emit('save')"
       />
       <CoreAppButton

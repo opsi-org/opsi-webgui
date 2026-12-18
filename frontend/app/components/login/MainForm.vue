@@ -19,7 +19,7 @@
         image-class="mx-auto mb-2 h-50"
       />
     </div>
-    <CoreAppForm @submit="handleLogin" class="space-y-5">
+    <CoreAppForm @submit="handleLogin" class="space-y-4">
       <CoreAppAlertInline v-if="errorMessage" color="error" variant="soft" closable @close="errorMessage = ''">
         <template #title>{{ errorMessage }}</template>
       </CoreAppAlertInline>
@@ -33,26 +33,21 @@
         </div>
       </div>
 
-      <CoreAppInput
-        id="login-username"
-        v-model="cred.username"
-        :placeholder="String($t('auth.username'))"
-        :aria-label="String($t('auth.username'))"
-        :icon="icons.user"
-        autocomplete="username"
-        required
-        class="w-full"
-      />
-      <CoreAppPasswordInput
-        id="login-password"
-        v-model="cred.password"
-        :placeholder="String($t('auth.password'))"
-        :aria-label="String($t('auth.password'))"
-        :icon="icons.key"
-        autocomplete="current-password"
-        required
-        class="w-full"
-      />
+      <div class="space-y-3">
+        <CoreAppFormField :label="$t('auth.username')" required>
+          <CoreAppInput id="login-username" v-model="cred.username" :icon="icons.user" autocomplete="username" required class="w-full" />
+        </CoreAppFormField>
+        <CoreAppFormField :label="$t('auth.password')" required>
+          <CoreAppPasswordInput
+            id="login-password"
+            v-model="cred.password"
+            :icon="icons.key"
+            autocomplete="current-password"
+            required
+            class="w-full"
+          />
+        </CoreAppFormField>
+      </div>
       <div class="space-y-3 pt-2">
         <CoreAppButton type="submit" block :disabled="!cred.username || !cred.password" color="primary" :loading="loading">
           {{ $t('auth.login') }}</CoreAppButton

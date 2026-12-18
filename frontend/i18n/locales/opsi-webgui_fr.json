@@ -152,6 +152,7 @@
     "directoryTooltip": "Un client ne peut être affecté qu'à un seul sous-groupe ici. Les clients non explicitement affectés apparaissent dans 'not_assigned'.",
     "id": "ID client",
     "idRequired": "L'ID client est requis",
+    "domainRequired": "Le domaine est requis",
     "inactive": "Clients inactifs",
     "initialSetup": "Configuration initiale",
     "logs.select": "Veuillez sélectionner un client pour afficher les journaux",
@@ -302,8 +303,9 @@
       "monitoring": "Contrôle la surveillance de l’état de santé opsiconfd pour ce client."
     },
     "create": "Créer une configuration",
+    "createSuccess": "Configuration créée avec succès.",
     "edit": "Modifier la configuration",
-    "defaultSelectionHint": "Sélectionnez une valeur pour en faire une valeur par défaut. En mode multivaleur, vous pouvez en sélectionner plusieurs.",
+    "updateSuccess": "Configuration mise à jour avec succès.",
     "defaultValueFor": "Définir comme valeur par défaut : {value}",
     "deleteConfiguration": "Supprimer la configuration \"{configId}\"",
     "deleteConfigurationConfirm": "Supprimer la configuration \"{configId}\", toutes ses valeurs possibles et par défaut, ainsi que tous ses états spécifiques aux hôtes ? Cette action est irréversible.",
@@ -312,11 +314,13 @@
     "globalParameters": "Paramètres globaux",
     "id": "ID de configuration",
     "idPlaceholder": "p. ex. category.subcategory.name",
+    "idHelp": "Utilisez un identifiant séparé par des points, par exemple category.subcategory.name.",
     "items": "Configurations",
     "multiValue": "Valeur multiple",
     "multiValueChangeConfirm": "La modification du mode multivaleur de la configuration \"{configId}\" peut rendre les valeurs spécifiques aux hôtes obsolètes ou incohérentes. Elles ne seront pas modifiées. Continuer ?",
     "multiValueChangeTitle": "Modifier le mode multivaleur ?",
     "noDefault": "Aucune valeur par défaut",
+    "noDefaults": "Aucune valeur par défaut sélectionnée",
     "param": "Paramètre",
     "params": "Paramètres",
     "paramsDefault": "Paramètres (valeurs par défaut globales)",
@@ -324,6 +328,7 @@
     "possibleValueChangesStaged": "Les modifications des valeurs possibles seront appliquées lors de l'enregistrement de cette configuration.",
     "possibleValues": "Valeurs possibles",
     "possibleValuePlaceholder": "Saisissez une valeur possible (les retours à la ligne sont acceptés)",
+    "valuesHelp": "Ajoutez les valeurs possibles et sélectionnez celles qui serviront de valeurs par défaut. Le mode multivaleur permet plusieurs valeurs par défaut. Les valeurs peuvent contenir des retours à la ligne.",
     "removePossibleValue": "Supprimer la valeur possible : {value}",
     "removePossibleValueConfirm": "Supprimer \"{value}\" de la configuration \"{configId}\" ? Cette valeur sera également retirée de la sélection par défaut.",
     "removePossibleValueTitle": "Supprimer la valeur possible ?",
@@ -334,6 +339,7 @@
     "typeChangeTitle": "Modifier le type de configuration ?",
     "valueEntry": "Valeur {number}",
     "valuePlaceholder": "Saisissez une valeur (les retours à la ligne sont acceptés)",
+    "valueHelp": "Saisissez une valeur. Les retours à la ligne sont acceptés.",
     "title": "Configuration"
   },
   "dashboard": {
@@ -371,21 +377,28 @@
     "adminUsername": "Administrateur",
     "domain": "Domaine",
     "domainExample": ".domain.local",
+    "domainHelp": "Saisissez le domaine, par exemple .domain.local.",
+    "hostname": "Nom d’hôte",
+    "hostnameWithoutDomain": "Nom d’hôte (sans domaine)",
     "hostname.enter": "Saisir le nom d'hôte",
     "hostname.required": "Le nom d'hôte est requis.",
     "inventory": "Numéro d'inventaire",
     "ip": "Adresse IP",
     "ipExample": "192.168.1.x",
+    "ipHelp": "Saisissez une adresse IP, par exemple 192.168.1.x.",
     "lastSeen": "Dernière activité",
     "mac": "Adresse MAC",
     "macExample": "00:11:22:33:44:55",
+    "macHelp": "Utilisez des paires hexadécimales séparées par des deux-points, par exemple 00:11:22:33:44:55.",
     "modifiedAt": "Date de modification",
     "newId": "Nouvel ID",
+    "newIdHelp": "Saisissez l’ID à attribuer à ce serveur.",
     "retryAfter": "Réessayer après (secondes)",
     "scope": "Cible",
     "serverId": "ID serveur",
     "uuid": "UUID système",
-    "uuidExample": "UUID"
+    "uuidExample": "UUID",
+    "uuidHelp": "Saisissez l’UUID du système."
   },
   "groups": {
     "client": "Groupes de clients",
@@ -471,6 +484,7 @@
     "leaveAnyway": "Quitter quand même",
     "navigateAway": "Vous avez des modifications non enregistrées. Si vous quittez, elles seront perdues. Continuer ?",
     "products": "Produits",
+    "quickAccess": "Afficher/masquer l'accès rapide",
     "redirect": "Redirection...",
     "servers": "Serveurs",
     "sidebar": "Basculer la barre latérale",
@@ -558,7 +572,7 @@
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Avec résultat d'action en échec",
-      "scopeHelp": "Les filtres avancés s'appliquent toujours en plus des dépôts sélectionnés. Si des clients sont sélectionnés, ils ne concernent que ces clients, sinon tous les clients des dépôts sélectionnés.",
+      "scopeHelp": "Les filtres avancés s'appliquent également aux dépôts sélectionnés.\nSi des clients sont sélectionnés, les filtres ne s'appliquent qu'à ceux-ci ; sinon, ils s'appliquent à tous les clients des dépôts sélectionnés.",
       "hasPendingActionRequest": "A une demande d'action en attente",
       "unused": "Installé sur aucun client (non utilisé)"
     },
@@ -613,7 +627,6 @@
   },
   "quick": {
     "actions": "Actions rapides",
-    "panel": "Quick Panel",
     "selection": "Sélection rapide"
   },
   "redis": {
@@ -689,6 +702,8 @@
   },
   "terminal": {
     "channel": "Canal du terminal",
+    "command": "Commande",
+    "commandHelp": "Saisissez une commande à enregistrer pour y accéder rapidement.",
     "connect": "Connecter / Reconnecter",
     "connected": "Connecté !",
     "connecting": "Connexion au serveur...",
@@ -726,7 +741,7 @@
     "forms": "Formulaires",
     "save": "Enregistrer le formulaire actuel / toutes les modifications non enregistrées",
     "discard": "Abandonner les modifications non enregistrées",
-    "toggleQuickPanel": "Afficher/masquer le Quick Panel",
+    "toggleQuickPanel": "Afficher/masquer l'accès rapide",
     "closePanel": "Fermer la boîte de dialogue ou le panneau actif",
     "showShortcuts": "Afficher les raccourcis clavier disponibles",
     "openDetail": "Ouvrir le panneau de détails",

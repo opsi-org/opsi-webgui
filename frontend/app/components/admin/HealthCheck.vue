@@ -13,7 +13,7 @@
   <CoreAppCard fill scrollable>
     <template #header>
       <div class="flex items-center justify-between">
-        <h2 class="text-xs font-heading uppercase tracking-wide m-0">{{ $t('diag.health') }}</h2>
+        <h2 class="text-xs font-heading !font-bold tracking-wide m-0">{{ $t('diag.health') }}</h2>
         <span class="text-xs text-(--color-text-muted)">{{ filteredHealthData.length }} {{ $t('diag.checks') }}</span>
       </div>
     </template>

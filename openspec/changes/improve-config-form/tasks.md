@@ -2,8 +2,8 @@
 
 ## 1. Configuration Creation Form
 
-- [x] 1.1 Refactor `HostsCreateConfigModal` to enter Unicode possible values once, select defaults from those values, hide multivalue selection for Bool, and require excess defaults to be resolved before switching to single-value mode; verify creation payloads retain the existing API shape and correct type/default cardinality.
-- [x] 1.2 Add English, German, and French labels and guidance for the shared values list, multiline entry, default selection, and unresolved multi-to-single transition; verify the create-dialog interaction and visible labels in each locale.
+- [x] 1.1 Refactor `HostsCreateConfigModal` to enter Unicode possible values once, select defaults from those values, hide multivalue selection for Bool, and retain the first selected default when switching to single-value mode; verify creation payloads retain the existing API shape and correct type/default cardinality.
+- [x] 1.2 Add English, German, and French labels and guidance for the shared values list, multiline entry, and default selection; verify the create-dialog interaction and visible labels in each locale.
 
 ## 2. Multivalue Editing
 

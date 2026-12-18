@@ -28,75 +28,66 @@
         </template>
 
         <div class="flex-1 min-h-0 flex flex-col gap-3">
-          <div class="divide-y divide-(--color-border) flex-1 min-h-0 overflow-auto">
-            <div class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-4 py-1.5">
-              <span class="text-sm font-medium md:w-1/3">{{ $t('products.title') }}</span>
-              <div class="flex-1">
-                <div class="flex flex-col gap-2">
-                  <CoreAppRadio v-model="productMode" value="all" :label="$t('products.all')" />
-                  <CoreAppRadio
-                    v-if="selectedProductIds.length > 0"
-                    v-model="productMode"
-                    value="selected"
-                    :label="`${$t('products.onlySelected')} (${selectedProductIds.length})`"
-                  />
-                </div>
-                <div
-                  v-if="productMode === 'selected' && selectedProductIds.length > 0"
-                  class="mt-2 overflow-auto border border-(--color-border) rounded p-2 bg-(--color-surface) max-h-36"
+          <div class="flex-1 min-h-0 overflow-auto space-y-4">
+            <CoreAppFormField :label="$t('products.title')">
+              <div class="flex flex-col gap-2">
+                <CoreAppRadio v-model="productMode" value="all" :label="$t('products.all')" />
+                <CoreAppRadio
+                  v-if="selectedProductIds.length > 0"
+                  v-model="productMode"
+                  value="selected"
+                  :label="`${$t('products.onlySelected')} (${selectedProductIds.length})`"
+                />
+              </div>
+              <div
+                v-if="productMode === 'selected' && selectedProductIds.length > 0"
+                class="mt-2 overflow-auto border border-(--color-border) rounded-lg p-2 bg-(--color-surface) max-h-36"
+              >
+                <div v-for="id in selectedProductIds" :key="id">{{ id }}</div>
+              </div>
+            </CoreAppFormField>
+
+            <CoreAppFormField :label="$t('common.visibility')">
+              <div class="flex items-center gap-3">
+                <CoreAppRadio v-model="visibility" value="" :label="$t('clients.default')" />
+                <CoreAppRadio v-model="visibility" value="visible" :label="$t('common.visible')" />
+                <CoreAppRadio v-model="visibility" value="hidden" :label="$t('common.hidden')" />
+              </div>
+            </CoreAppFormField>
+
+            <CoreAppFormField :label="`${$t('clients.title')} (${clientIds.length})`">
+              <div class="flex items-center gap-2 mb-2">
+                <CoreAppButton
+                  size="xs"
+                  variant="outline"
+                  color="primary"
+                  :disabled="arraysEqual(clientIds, selectionStore.selectedClients)"
+                  @click="clientIds = [...selectionStore.selectedClients]"
+                  intent="dismiss"
                 >
-                  <div v-for="id in selectedProductIds" :key="id">{{ id }}</div>
-                </div>
+                  {{ $t('common.reset') }}
+                </CoreAppButton>
               </div>
-            </div>
-
-            <div class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-4 py-1.5">
-              <span class="text-sm font-medium md:w-1/3">{{ $t('common.visibility') }}</span>
-              <div class="flex-1">
-                <div class="flex items-center gap-3">
-                  <CoreAppRadio v-model="visibility" value="" :label="$t('clients.default')" />
-                  <CoreAppRadio v-model="visibility" value="visible" :label="$t('common.visible')" />
-                  <CoreAppRadio v-model="visibility" value="hidden" :label="$t('common.hidden')" />
-                </div>
-              </div>
-            </div>
-
-            <div class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-4 py-1.5">
-              <span class="font-medium md:w-1/3">{{ $t('clients.title') }} ({{ clientIds.length }})</span>
-              <div class="flex-1">
-                <div class="flex items-center gap-2 mb-2">
+              <div
+                v-if="clientIds.length > 0"
+                class="overflow-auto border border-(--color-border) rounded-lg p-2 bg-(--color-surface) max-h-40"
+              >
+                <div v-for="id in clientIds" :key="id" class="flex items-center justify-between">
+                  <span>{{ id }}</span>
                   <CoreAppButton
                     size="xs"
-                    variant="outline"
-                    color="primary"
-                    :disabled="arraysEqual(clientIds, selectionStore.selectedClients)"
-                    @click="clientIds = [...selectionStore.selectedClients]"
-                    intent="dismiss"
-                  >
-                    {{ $t('common.reset') }}
-                  </CoreAppButton>
-                </div>
-                <div
-                  v-if="clientIds.length > 0"
-                  class="overflow-auto border border-(--color-border) rounded p-2 bg-(--color-surface) max-h-40"
-                >
-                  <div v-for="id in clientIds" :key="id" class="flex items-center justify-between">
-                    <span>{{ id }}</span>
-                    <CoreAppButton
-                      size="xs"
-                      variant="ghost"
-                      color="neutral"
-                      :icon="icons.x"
-                      @click="clientIds = clientIds.filter((c) => c !== id)"
-                      :title="String($t('common.remove'))"
-                    />
-                  </div>
-                </div>
-                <div v-else class="text-(--color-text-muted) italic">
-                  {{ $t('clients.selectNone') }}
+                    variant="ghost"
+                    color="neutral"
+                    :icon="icons.x"
+                    @click="clientIds = clientIds.filter((c) => c !== id)"
+                    :title="String($t('common.remove'))"
+                  />
                 </div>
               </div>
-            </div>
+              <div v-else class="text-(--color-text-muted) italic">
+                {{ $t('clients.selectNone') }}
+              </div>
+            </CoreAppFormField>
           </div>
         </div>
 
@@ -124,7 +115,7 @@
     <template #content>
       <div class="p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-heading uppercase">{{ $t('actions.processResults') }}</h3>
+          <h3 class="text-sm font-heading !font-bold">{{ $t('actions.processResults') }}</h3>
           <CoreAppButton :icon="icons.x" variant="ghost" :aria-label="String($t('common.close'))" @click="resultsOpen = false" />
         </div>
         <CoreAppAlertInline

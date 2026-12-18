@@ -36,7 +36,7 @@
           v-model="quickFilter"
           class="flex-1 min-w-0"
           input-class="w-full"
-          :placeholder="String($t('common.filter'))"
+          :label="String($t('common.filter'))"
           @keydown.enter.prevent="runQuickSearch"
         />
         <CoreAppButton size="sm" intent="confirm" :icon="icons.search" :title="String($t('globalSearch.title'))" @click="runQuickSearch" />

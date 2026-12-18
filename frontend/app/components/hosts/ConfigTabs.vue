@@ -29,6 +29,15 @@
       closable
       @close="globalConfigError = null"
     />
+    <CoreAppAlertInline
+      v-if="globalConfigSuccess"
+      color="success"
+      :title="$t('common.success')"
+      :description="$t('config.updateSuccess')"
+      variant="subtle"
+      closable
+      @close="globalConfigSuccess = false"
+    />
     <div class="shrink-0 sticky top-0 z-10 bg-(--color-surface) mb-1">
       <div class="flex flex-wrap items-center gap-1.5" :class="isServerDefaultMode ? 'justify-end' : 'justify-between'">
         <div v-if="!isServerDefaultMode" class="flex items-center gap-1.5">
@@ -324,6 +333,7 @@
   const removingPossibleValue = ref(false)
   const possibleValueRemovalError = ref<string | null>(null)
   const globalConfigError = ref<string | null>(null)
+  const globalConfigSuccess = ref(false)
   const configBeingEdited = ref<Param | null>(null)
   const showConfigEditor = ref(false)
   const configBeingDeleted = ref<Param | null>(null)
@@ -368,6 +378,7 @@
   function openConfigEditor(config: Param) {
     if (!isServerDefaultMode.value || props.readonly) return
     globalConfigError.value = null
+    globalConfigSuccess.value = false
     configBeingEdited.value = config
     showConfigEditor.value = true
   }
@@ -378,7 +389,11 @@
     configBeingEdited.value = null
     if (configId) discardSingleParam(configId)
     const error = await fetchParameters()
-    if (error) globalConfigError.value = formatApiErrorMessage(error)
+    if (error) {
+      globalConfigError.value = formatApiErrorMessage(error)
+    } else {
+      globalConfigSuccess.value = true
+    }
   }
 
   function requestConfigDeletion(config: Param) {

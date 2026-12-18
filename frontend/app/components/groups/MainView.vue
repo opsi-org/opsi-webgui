@@ -308,7 +308,7 @@
           </div>
 
           <div v-if="isCreatingGroup" class="flex-1 min-h-0 overflow-auto p-3 flex flex-col" data-testid="group-create-form">
-            <CoreAppForm @submit="doCreateGroup" class="h-full min-h-0 flex flex-col space-y-4">
+            <CoreAppForm @submit="doCreateGroup" class="h-full min-h-0 flex flex-col space-y-3">
               <CoreAppAlertInline
                 v-if="modalStatusMessage"
                 :title="$t('common.error')"
@@ -320,16 +320,16 @@
                 @close="modalStatusMessage = null"
               />
               <CoreAppFormField :label="$t('groups.id')" required>
-                <CoreAppInput v-model="createForm.groupId" class="w-full" />
+                <CoreAppInput v-model="createForm.groupId" class="w-full" required />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.description')">
+              <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="createForm.description" :rows="2" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.notes')">
+              <CoreAppFormField :label="`${$t('common.notes')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="createForm.notes" :rows="2" class="w-full" />
               </CoreAppFormField>
               <div :class="createAddMembersEnabled ? 'flex-1 min-h-0 flex flex-col' : ''">
-                <div :class="createAddMembersEnabled ? 'flex-1 min-h-0 flex flex-col space-y-2' : 'space-y-2'">
+                <div :class="createAddMembersEnabled ? 'flex-1 min-h-0 flex flex-col space-y-3' : 'space-y-3'">
                   <div class="shrink-0 flex items-center gap-2 select-none">
                     <CoreAppCheckbox
                       :model-value="createAddMembersEnabled"
@@ -349,7 +349,7 @@
                     <CoreAppFilterInput
                       v-model="createMembersSearch"
                       size="sm"
-                      :placeholder="$t('groups.membersSearch')"
+                      :label="String($t('groups.membersSearch'))"
                       class="shrink-0"
                     />
                     <div class="flex-1 min-h-32 min-w-0 border border-(--color-border) rounded-lg overflow-hidden flex flex-col">
@@ -420,7 +420,7 @@
             </CoreAppForm>
           </div>
           <div v-else-if="isEditingGroup" class="flex-1 min-h-0 overflow-auto p-3" data-testid="group-edit-form">
-            <CoreAppForm @submit="doEditGroup" class="space-y-4">
+            <CoreAppForm @submit="doEditGroup" class="space-y-3">
               <CoreAppAlertInline
                 v-if="modalStatusMessage"
                 :title="$t('common.error')"
@@ -432,17 +432,12 @@
                 @close="modalStatusMessage = null"
               />
               <CoreAppFormField :label="$t('groups.parent')" class="add-border">
-                <CoreAppSelectMenu
-                  v-model="editForm.parentGroupId"
-                  :items="editParentGroupSelectItems"
-                  :placeholder="$t('common.none')"
-                  class="w-full"
-                />
+                <CoreAppSelectMenu v-model="editForm.parentGroupId" :items="editParentGroupSelectItems" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.description')">
+              <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="editForm.description" :rows="2" class="w-full" />
               </CoreAppFormField>
-              <CoreAppFormField :label="$t('common.notes')">
+              <CoreAppFormField :label="`${$t('common.notes')} (${String($t('common.optional'))})`">
                 <CoreAppTextarea v-model="editForm.notes" :rows="2" class="w-full" />
               </CoreAppFormField>
             </CoreAppForm>
@@ -469,7 +464,7 @@
               <CoreAppFilterInput
                 v-model="availableMembersSearch"
                 size="sm"
-                :placeholder="$t('groups.membersSearch')"
+                :label="String($t('groups.membersSearch'))"
                 input-class="w-full mb-2"
               />
               <div class="flex items-center justify-between px-1">
@@ -569,7 +564,7 @@
                 style="background-color: var(--color-background)"
               >
                 <div class="flex items-center justify-between mb-1.5">
-                  <h2 class="text-xs font-heading uppercase tracking-wide text-(--color-text) m-0">
+                  <h2 class="text-xs font-heading tracking-wide text-(--color-text) m-0">
                     {{ memberListTitle }}
                     <span class="text-(--color-text-muted) font-normal">({{ allMembers.length }})</span>
                   </h2>
@@ -604,7 +599,7 @@
                 <CoreAppFilterInput
                   v-if="allMembers.length > 5"
                   v-model="memberSearchQuery"
-                  :placeholder="$t('common.filter')"
+                  :label="String($t('common.filter'))"
                   size="sm"
                   input-class="w-full mb-2"
                 />
@@ -702,7 +697,7 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
                 <CoreAppIcon :name="icons.delete" class="w-5 h-5" />
-                <h3 class="text-sm font-heading uppercase tracking-wide text-(--color-text) m-0">
+                <h3 class="text-sm font-heading !font-bold tracking-wide text-(--color-text) m-0">
                   {{ $t('common.delete') }}
                 </h3>
                 <p class="text-sm text-(--color-text-muted)">{{ groupToDelete?.id }}</p>
@@ -850,7 +845,7 @@
 
   const editForm = reactive({
     groupId: '',
-    parentGroupId: undefined as string | undefined,
+    parentGroupId: '',
     description: '',
     notes: '',
   })
@@ -1034,7 +1029,7 @@
 
   const editParentGroupSelectItems = computed(() => {
     if (!editForm.groupId) return []
-    const items: { label: string; value: string }[] = []
+    const items: { label: string; value: string }[] = [{ label: String($t('common.none')), value: '' }]
     const currentId = editForm.groupId
     const childIds = getChildGroupIds(currentTreeGroups.value, currentId)
 
@@ -1489,7 +1484,7 @@
     if (isAddingMembers.value) cancelAddMembers()
     if (!isPanelFormOpen.value) panelFormPreviousSidebar = showSidebar.value
     editForm.groupId = group.id
-    editForm.parentGroupId = group.parentId || undefined
+    editForm.parentGroupId = group.parentId || ''
     editForm.description = group.description || ''
     editForm.notes = group.notes || ''
     modalStatusMessage.value = null

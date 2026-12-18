@@ -17,6 +17,48 @@ import { waitForTable } from '../../utils/ui'
  * Uses the clients page (large dataset) to exercise multiselect and table settings.
  */
 test.describe('DataTable - component', () => {
+  test('interactive surfaces use the shared heading hierarchy and persistent filter names', async ({ page }) => {
+    await page.goto('/clients', { waitUntil: 'domcontentloaded' })
+    await waitForTable(page)
+
+    const tableFilter = page.getByRole('textbox', { name: /^(Filter|Filtre)$/i }).first()
+    await expect(tableFilter).toBeVisible()
+    await expect(tableFilter).not.toHaveAttribute('placeholder')
+
+    await page.getByTestId('table-settings').click()
+    const tableSettings = page.getByRole('dialog').first()
+    await expect(tableSettings.locator('h3')).toHaveCSS('font-weight', '700')
+    await expect(tableSettings.locator('h3')).toHaveCSS('text-transform', 'none')
+    await page.keyboard.press('Escape')
+
+    const clientIdHeader = page.getByRole('columnheader', { name: /^(Client ID|Client-ID|ID client)$/ })
+    await expect(clientIdHeader).toBeVisible()
+    await expect(clientIdHeader).toHaveCSS('text-transform', 'none')
+    await expect(clientIdHeader.locator('div').first()).toHaveCSS('text-transform', 'none')
+
+    await page.getByTestId('filters-and-saved-searches').click()
+    const filtersDialog = page.getByRole('dialog').first()
+    await expect(filtersDialog).toBeVisible()
+    await expect(filtersDialog.locator('h3')).toHaveCSS('font-weight', '700')
+    await expect(filtersDialog.locator('h4').first()).toHaveCSS('font-weight', '600')
+    const notSeenInput = filtersDialog.getByRole('spinbutton', { name: /not seen|nicht gesehen|non vu/i }).first()
+    await expect(notSeenInput).toBeVisible()
+    await expect(notSeenInput).not.toHaveAttribute('placeholder')
+    await expect(notSeenInput).toHaveAccessibleName(/not seen|nicht gesehen|non vu/i)
+    await expect(
+      filtersDialog
+        .locator('span')
+        .filter({ hasText: /not seen|nicht gesehen|non vu/i })
+        .first(),
+    ).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await page.getByTestId('global-search').press('Enter')
+    const globalSearch = page.getByRole('dialog').getByRole('textbox', { name: /^(Filter|Filtre)$/i })
+    await expect(globalSearch).toBeVisible()
+    await expect(globalSearch).not.toHaveAttribute('placeholder')
+  })
+
   test('datatable multiselect and settings popover', async ({ page }) => {
     await runUITest(page, {
       name: 'datatable-overview',

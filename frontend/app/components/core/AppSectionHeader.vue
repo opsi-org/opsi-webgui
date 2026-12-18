@@ -11,7 +11,7 @@
 -->
 <template>
   <div class="flex items-center justify-between gap-2">
-    <h4 class="m-0 text-xs font-semibold uppercase tracking-wider text-(--color-text-muted)">{{ title }}</h4>
+    <h4 class="m-0 text-xs font-semibold tracking-wider text-(--color-text-muted)">{{ title }}</h4>
     <div class="flex items-center gap-0.5">
       <slot />
     </div>

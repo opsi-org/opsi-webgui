@@ -29,7 +29,13 @@ async function createHostGroup(page: import('@playwright/test').Page, groupId: s
     .getByRole('button', { name: /^(Create Group|Gruppe erstellen)$/ })
     .first()
     .click()
-  await page.getByLabel(/^(Group ID|Gruppen-ID)$/).fill(groupId)
+  const groupIdInput = page.getByLabel(/^(Group ID|Gruppen-ID)$/)
+  await expect(groupIdInput).toBeVisible()
+  await expect(page.getByText(/^(Group ID|Gruppen-ID)$/)).toBeVisible()
+  await expect(groupIdInput).not.toHaveAttribute('placeholder')
+  await expect(page.getByText(/^(Description|Beschreibung) \((optional|optionnel)\)$/)).toBeVisible()
+  await expect(page.getByText(/^(Notes|Notizen) \((optional|optionnel)\)$/)).toBeVisible()
+  await groupIdInput.fill(groupId)
   await page.getByRole('button', { name: /^(Create|Erstellen)$/ }).click()
   await expect(
     page.getByRole('button', { name: groupId, exact: true }),
@@ -158,6 +164,18 @@ test.describe('Groups', () => {
       .last()
       .click()
     await expect(page.getByText(firstLabel!, { exact: true }).last()).toBeVisible()
+  })
+
+  test('group edit form marks description and notes optional', async ({ page }) => {
+    await page.goto('/groups')
+    const groupId = testHostGroupIds[0]!
+    const row = groupRow(page, groupId)
+    await row.getByRole('button', { name: groupId, exact: true }).click()
+    await row.getByRole('button', { name: /^(Edit|Bearbeiten)$/ }).click()
+
+    const editForm = page.getByTestId('group-edit-form')
+    await expect(editForm.getByText(/^(Description|Beschreibung) \((optional|optionnel)\)$/)).toBeVisible()
+    await expect(editForm.getByText(/^(Notes|Notizen) \((optional|optionnel)\)$/)).toBeVisible()
   })
 
   test('clicking the selected group returns from actions without deselecting it', async ({ page }) => {

@@ -74,10 +74,10 @@
       <CoreAppButton
         @click="$emit('toggle-quickpanel')"
         intent="inline"
+        :aria-label="String($t('nav.quickAccess'))"
         :aria-expanded="quickpanelOpen"
         data-testid="quickpanel-toggle"
         class="h-8 inline-flex items-center gap-1 rounded-md px-2! text-white hover:bg-white/20"
-        :title="$t('quick.panel')"
       >
         <CoreAppIcon :name="icons.user" class="w-4 h-4" />
         <span class="hidden md:inline text-xs max-w-28 truncate">{{ userStore.username }}</span>

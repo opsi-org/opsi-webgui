@@ -23,6 +23,7 @@
         v-if="sourceId"
         color="primary"
         :loading="loading"
+        :disabled="!canClone"
         :title="String($t('clients.clone.title'))"
         size="sm"
         @click="cloneClient"
@@ -41,7 +42,7 @@
 
     <CoreAppEmptyState v-if="!sourceId && !loading" :icon="icons.client" :message="String($t('clients.selectClone'))" class="flex-1" />
 
-    <div v-else class="flex-1 overflow-y-auto space-y-3 opsi-dense-form opsi-compact-page">
+    <div v-else class="flex-1 overflow-y-auto space-y-4 opsi-dense-form opsi-compact-page">
       <CoreAppAlertInline v-if="success" color="success" :title="String($t('common.success'))" closable @close="success = false">
         <template #description>{{ $t('clients.clone.ok') }}</template>
       </CoreAppAlertInline>
@@ -55,151 +56,44 @@
       />
 
       <div class="opsi-card">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-heading uppercase tracking-wide m-0">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xs font-heading !font-bold tracking-wide m-0">
             {{ $t('clients.create.title') }}
           </h2>
         </div>
         <div>
-          <div
-            class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <span class="text-sm min-w-0 md:w-1/3 break-all"> {{ $t('clients.id') }} <span class="text-error">*</span> </span>
-            <div class="flex-1 flex flex-col items-start gap-1 min-w-0">
-              <div class="flex items-center gap-2 w-full">
-                <CoreAppInput
-                  v-model="clientName"
-                  :disabled="loading"
-                  size="sm"
-                  :placeholder="String($t('fields.hostname.enter'))"
-                  class="flex-1"
-                />
-                <CoreAppInput
-                  v-model="domain"
-                  :disabled="loading"
-                  size="sm"
-                  :placeholder="String($t('fields.domainExample'))"
-                  class="flex-1"
-                />
-              </div>
-              <div v-if="formErrors.newId" class="text-xs text-error">
-                {{ formErrors.newId }}
-              </div>
+          <div class="space-y-3">
+            <div class="space-y-3">
+              <CoreAppFormField :label="$t('fields.hostnameWithoutDomain')" :error="formErrors.newId || undefined" required>
+                <CoreAppInput v-model="clientName" :disabled="loading" size="sm" required />
+              </CoreAppFormField>
+              <CoreAppFormField :label="$t('fields.domain')" :error="formErrors.domain || undefined" required>
+                <CoreAppInput v-model="domain" :disabled="loading" size="sm" required />
+              </CoreAppFormField>
             </div>
-          </div>
-          <div
-            class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <span class="text-sm min-w-0 md:w-1/3 break-all">
-              {{ $t('fields.ip') }}
-            </span>
-            <div class="flex-1">
-              <CoreAppInput
-                v-model="cloneclient.target.ipAddress"
-                :disabled="loading"
-                size="sm"
-                :placeholder="String($t('fields.ipExample'))"
-                class="w-full"
-              />
-            </div>
-          </div>
-          <div
-            class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <span class="text-sm min-w-0 md:w-1/3 break-all">
-              {{ $t('fields.mac') }}
-            </span>
-            <div class="flex-1">
-              <CoreAppInput
-                v-model="cloneclient.target.hardwareAddress"
-                :disabled="loading"
-                size="sm"
-                :placeholder="String($t('fields.macExample'))"
-                class="w-full"
-              />
-            </div>
-          </div>
-          <div
-            class="form-row flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <span class="text-sm min-w-0 md:w-1/3 break-all">
-              {{ $t('fields.uuid') }}
-            </span>
-            <div class="flex-1">
-              <CoreAppInput
-                v-model="cloneclient.target.systemUUID"
-                :disabled="loading"
-                size="sm"
-                :placeholder="String($t('fields.uuidExample'))"
-                class="w-full"
-              />
-            </div>
+            <CoreAppFormField :label="$t('fields.ip')" optional>
+              <CoreAppInput v-model="cloneclient.target.ipAddress" :disabled="loading" size="sm" class="w-full" />
+            </CoreAppFormField>
+            <CoreAppFormField :label="$t('fields.mac')" optional>
+              <CoreAppInput v-model="cloneclient.target.hardwareAddress" :disabled="loading" size="sm" class="w-full" />
+            </CoreAppFormField>
+            <CoreAppFormField :label="$t('fields.uuid')" optional>
+              <CoreAppInput v-model="cloneclient.target.systemUUID" :disabled="loading" size="sm" class="w-full" />
+            </CoreAppFormField>
           </div>
         </div>
       </div>
 
       <div class="opsi-card h-full">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-heading uppercase tracking-wide m-0">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xs font-heading tracking-wide m-0">
             {{ $t('clients.clone.options') }}
           </h2>
         </div>
-        <div>
-          <div
-            class="form-row w-full flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <CoreAppButton
-              type="button"
-              variant="ghost"
-              color="neutral"
-              class="text-sm! min-w-0! md:w-1/3! break-all! text-left! justify-start!"
-              :aria-pressed="cloneclient.options.configs"
-              @click="cloneclient.options.configs = !cloneclient.options.configs"
-            >
-              {{ $t('config.items') }}
-            </CoreAppButton>
-            <div class="flex-1 flex items-center gap-2 min-w-0">
-              <CoreAppCheckbox v-model="cloneclient.options.configs" :aria-label="String($t('config.items'))" :disabled="loading" />
-            </div>
-          </div>
-          <div
-            class="form-row w-full flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <CoreAppButton
-              type="button"
-              variant="ghost"
-              color="neutral"
-              class="text-sm! min-w-0! md:w-1/3! break-all! text-left! justify-start!"
-              :aria-pressed="cloneclient.options.products"
-              @click="cloneclient.options.products = !cloneclient.options.products"
-            >
-              {{ $t('products.title') }}
-            </CoreAppButton>
-            <div class="flex-1 flex items-center gap-2 min-w-0">
-              <CoreAppCheckbox v-model="cloneclient.options.products" :aria-label="String($t('products.title'))" :disabled="loading" />
-            </div>
-          </div>
-          <div
-            class="form-row w-full flex flex-col md:flex-row items-start md:items-center gap-y-1 gap-x-6 min-h-10 hover:bg-(--color-surface-hover) rounded transition-colors"
-          >
-            <CoreAppButton
-              type="button"
-              variant="ghost"
-              color="neutral"
-              class="text-sm! min-w-0! md:w-1/3! break-all! text-left! justify-start!"
-              :aria-pressed="cloneclient.options.productProperties"
-              @click="cloneclient.options.productProperties = !cloneclient.options.productProperties"
-            >
-              {{ $t('products.properties') }}
-            </CoreAppButton>
-            <div class="flex-1 flex items-center gap-2 min-w-0">
-              <CoreAppCheckbox
-                v-model="cloneclient.options.productProperties"
-                :aria-label="String($t('products.properties'))"
-                :disabled="loading"
-              />
-            </div>
-          </div>
+        <div class="space-y-3">
+          <CoreAppCheckbox v-model="cloneclient.options.configs" :label="String($t('config.items'))" :disabled="loading" />
+          <CoreAppCheckbox v-model="cloneclient.options.products" :label="String($t('products.title'))" :disabled="loading" />
+          <CoreAppCheckbox v-model="cloneclient.options.productProperties" :label="String($t('products.properties'))" :disabled="loading" />
         </div>
       </div>
     </div>
@@ -266,33 +160,49 @@
     clientIds.value = result.data || []
   }
 
-  const formErrors = reactive({ newId: '' })
-  watch([clientName, domain], () => {
+  const formErrors = reactive({ newId: '', domain: '' })
+  const canClone = computed(
+    () =>
+      !!props.sourceId &&
+      !!clientName.value.trim() &&
+      !!domain.value.trim() &&
+      !formErrors.newId &&
+      !loading.value &&
+      canCreateClients.value &&
+      !isReadOnly.value,
+  )
+
+  watch([clientName, domain, clientIds], () => {
     formErrors.newId = ''
-    if (!clientName.value) return
-    const fqdn = clientName.value + domain.value
+    formErrors.domain = ''
+    if (!domain.value.trim()) formErrors.domain = String($t('clients.domainRequired'))
+    const hostname = clientName.value.trim()
+    if (!hostname) return
+    if (/^\d/.test(hostname)) {
+      formErrors.newId = String($t('clients.validation.noNumber'))
+      return
+    }
+    const fqdn = hostname + domain.value
     if (clientIds.value.includes(fqdn)) {
-      formErrors.newId = $t('clients.validation.exists')
+      formErrors.newId = String($t('clients.validation.exists'))
     }
   })
 
   function checkValid() {
     return (
-      clientName.value.length > 0 &&
-      !Number.isInteger(parseInt(clientName.value.charAt(0))) &&
-      !clientIds.value.includes(clientName.value + domain.value)
+      !!clientName.value.trim() &&
+      !!domain.value.trim() &&
+      !formErrors.newId &&
+      !clientIds.value.includes(clientName.value.trim() + domain.value)
     )
   }
 
   async function cloneClient() {
-    if (!props.sourceId || !checkValid()) {
-      error.value = $t('clients.validation.exists')
-      return
-    }
+    if (!props.sourceId || !checkValid()) return
     loading.value = true
     error.value = null
     success.value = false
-    cloneclient.target.hostId = clientName.value + domain.value
+    cloneclient.target.hostId = clientName.value.trim() + domain.value
     try {
       const res = await cloneClientApi(props.sourceId, cloneclient.target, cloneclient.options)
       if (res.error) throw res.error
@@ -321,6 +231,7 @@
       productProperties: false,
     }
     formErrors.newId = ''
+    formErrors.domain = ''
     error.value = null
     success.value = false
   }

@@ -14,8 +14,6 @@
     v-bind="$attrs"
     :model-value="modelValue"
     :type="show ? 'text' : 'password'"
-    :placeholder="placeholder"
-    :aria-label="ariaLabel"
     :disabled="disabled"
     :size="effectiveSize"
     :icon="icon"
@@ -46,7 +44,6 @@
 
   interface Props {
     modelValue?: string
-    placeholder?: string
     disabled?: boolean
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
     icon?: string
@@ -54,7 +51,6 @@
 
   const props = withDefaults(defineProps<Props>(), {
     modelValue: '',
-    placeholder: '',
     disabled: false,
     size: 'md',
     icon: undefined,
@@ -67,13 +63,6 @@
   const icons = useIcons()
   const { t: $t } = useI18n()
   const uiStore = useUiStore()
-
-  const attrs = useAttrs()
-  const ariaLabel = computed(() => {
-    const existing = attrs['aria-label']
-    if (typeof existing === 'string' && existing.trim()) return existing
-    return props.placeholder || undefined
-  })
 
   const effectiveSize = computed(() => (uiStore.isMobile ? 'xs' : props.size))
 

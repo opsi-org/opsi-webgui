@@ -40,3 +40,42 @@ describe.each(['en', 'de', 'fr'])('translation coverage (%s)', (locale) => {
     expect(labels.filter((key) => !messages[key])).toEqual([])
   })
 })
+
+it('provides equivalent localized form labels, guidance, and validation copy', () => {
+  const formCopyKeys = [
+    'common.optional',
+    'config.idHelp',
+    'config.valuesHelp',
+    'config.noDefaults',
+    'config.createSuccess',
+    'config.resolveDefaultsBeforeSingleValue',
+    'config.updateSuccess',
+    'config.valueHelp',
+    'fields.domain',
+    'fields.domainHelp',
+    'fields.hostname',
+    'fields.hostnameWithoutDomain',
+    'fields.hostname.required',
+    'fields.ip',
+    'fields.ipHelp',
+    'fields.mac',
+    'fields.macHelp',
+    'fields.uuid',
+    'fields.uuidHelp',
+    'clients.validation.exists',
+    'clients.validation.noNumber',
+    'depot.required',
+    'terminal.command',
+    'terminal.commandHelp',
+  ]
+  const translations = ['en', 'de', 'fr'].map((locale) =>
+    flattenMessages(JSON.parse(readFileSync(resolve(frontendRoot, `i18n/locales/opsi-webgui_${locale}.json`), 'utf8'))),
+  )
+
+  for (const key of formCopyKeys) {
+    expect(
+      translations.map((messages) => Boolean(messages[key]?.trim())),
+      key,
+    ).toEqual([true, true, true])
+  }
+})

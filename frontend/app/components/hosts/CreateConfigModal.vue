@@ -13,7 +13,7 @@
   <CoreAppModal v-model:open="open" :dismissible="true">
     <template #content>
       <CoreAppCard
-        class="min-w-96 max-h-[calc(100dvh-2rem)] min-h-0"
+        class="w-full min-w-0 max-h-[calc(100dvh-2rem)] min-h-0 sm:min-w-96"
         :ui="{
           root: 'flex flex-col min-h-0',
           header: 'shrink-0',
@@ -25,7 +25,7 @@
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <CoreAppIcon :name="icons.add" class="w-5 h-5" />
-              <h3 class="text-sm font-heading uppercase tracking-wide text-(--color-text) m-0">
+              <h3 class="text-sm font-heading !font-bold tracking-wide text-(--color-text) m-0">
                 {{ isEditMode ? $t('config.edit') : $t('config.create') }}
               </h3>
             </div>
@@ -44,25 +44,15 @@
           ref="configurationForm"
           tabindex="0"
           :aria-label="String($t('config.title'))"
-          class="space-y-4 focus-visible:outline-none"
+          class="space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary)"
           @focusin="ensureFocusedFieldVisible"
         >
           <div
-            v-if="configurationModeError || hasStagedPossibleValueRemovals || createConfigError"
+            v-if="hasStagedPossibleValueRemovals || createConfigError"
             ref="configurationAlerts"
             data-testid="configuration-alerts"
-            class="sticky top-0 z-20 -mt-3 space-y-2 pb-4 sm:-mt-5"
+            class="sticky top-0 z-20 -mt-3 space-y-3 pb-4 sm:-mt-5"
           >
-            <CoreAppAlertInline
-              v-if="configurationModeError"
-              color="warning"
-              :title="$t('common.error')"
-              :description="configurationModeError"
-              variant="subtle"
-              :style="{ backgroundColor: 'color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-elevated))' }"
-              closable
-              @close="configurationModeError = null"
-            />
             <CoreAppAlertInline
               v-if="hasStagedPossibleValueRemovals"
               color="info"
@@ -82,79 +72,66 @@
               @close="createConfigError = null"
             />
           </div>
-          <div>
-            <span class="block text-sm font-medium mb-1">{{ $t('config.id') }} *</span>
-            <CoreAppInput
-              v-model="newConfig.configId"
-              :placeholder="String($t('config.idPlaceholder'))"
-              :aria-label="String($t('config.id'))"
-              :disabled="isEditMode"
-              size="sm"
-            />
-          </div>
-          <div>
-            <span class="block text-sm font-medium mb-1">{{ $t('common.description') }}</span>
-            <CoreAppInput v-model="newConfig.description" :aria-label="String($t('common.description'))" size="sm" />
-          </div>
-          <div>
-            <span class="block text-sm font-medium mb-1">{{ $t('common.type') }}</span>
+          <CoreAppFormField :label="$t('config.id')" required>
+            <CoreAppInput v-model="newConfig.configId" :disabled="isEditMode" size="sm" required />
+          </CoreAppFormField>
+          <CoreAppFormField :label="`${$t('common.description')} (${String($t('common.optional'))})`">
+            <CoreAppInput v-model="newConfig.description" size="sm" />
+          </CoreAppFormField>
+          <CoreAppFormField :label="$t('common.type')">
             <CoreAppSelectMenu
               :model-value="newConfig.type"
               :items="configTypeOptions"
-              :aria-label="String($t('common.type'))"
               size="sm"
               open-on-hover
               @update:model-value="handleConfigTypeChange"
             />
-          </div>
+          </CoreAppFormField>
           <div class="flex flex-wrap items-center gap-4">
             <span v-if="newConfig.type === 'UnicodeConfig'" class="flex items-center gap-2 text-sm">
               <CoreAppCheckbox
                 :model-value="newConfig.multiValue"
                 size="sm"
-                :aria-label="String($t('config.multiValue'))"
+                :label="String($t('config.multiValue'))"
+                :aria-describedby="configurationModeError ? 'config-mode-error' : undefined"
                 @update:model-value="handleMultiValueChange"
               />
-              {{ $t('config.multiValue') }}
             </span>
             <span class="flex items-center gap-2 text-sm">
-              <CoreAppCheckbox v-model="newConfig.editable" :aria-label="String($t('common.editable'))" size="sm" />
-              {{ $t('common.editable') }}
+              <CoreAppCheckbox v-model="newConfig.editable" :label="String($t('common.editable'))" size="sm" />
             </span>
+            <p v-if="configurationModeError" id="config-mode-error" role="alert" class="m-0 w-full text-xs text-error">
+              {{ configurationModeError }}
+            </p>
           </div>
           <div v-if="newConfig.type === 'UnicodeConfig'">
-            <span class="block text-sm font-medium mb-1">{{ $t('common.values') }}</span>
-            <p class="m-0 mb-2 text-xs text-(--color-text-muted)">{{ $t('config.defaultSelectionHint') }}</p>
-            <div v-if="newConfig.multiValue && newConfig.defaultValues.length > 0" class="flex justify-end mb-1">
+            <div class="flex items-center gap-1 mb-1">
+              <span class="text-sm font-medium">{{ $t('config.possibleValues') }} ({{ $t('common.optional') }})</span>
               <CoreAppButton
-                type="button"
                 size="xs"
+                :icon="icons.info"
                 variant="ghost"
                 color="neutral"
-                intent="inline"
-                :icon="icons.x"
-                @click="clearMultiDefaults"
-              >
-                {{ $t('common.clearSelection') }}
-              </CoreAppButton>
+                class="size-5! min-h-5! p-0!"
+                :aria-label="String($t('config.valuesHelp'))"
+              />
+            </div>
+            <div v-if="!newConfig.multiValue" class="mb-1">
+              <CoreAppRadio
+                :model-value="singleDefaultValue"
+                value=""
+                name="unicode-default-value"
+                :label="String($t('config.noDefault'))"
+                @update:model-value="setSingleDefault"
+              />
             </div>
             <div
               v-if="newConfig.possibleValues.length > 0"
               role="region"
               tabindex="0"
-              :aria-label="String($t('common.values'))"
+              :aria-label="String($t('config.possibleValues'))"
               class="space-y-1 mb-2 max-h-48 overflow-y-auto overscroll-contain rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-1"
             >
-              <span v-if="!newConfig.multiValue" class="flex items-center gap-2 text-sm">
-                <CoreAppRadio
-                  class="flex-1 min-w-0"
-                  :model-value="singleDefaultValue"
-                  value=""
-                  name="unicode-default-value"
-                  :label="String($t('config.noDefault'))"
-                  @update:model-value="setSingleDefault"
-                />
-              </span>
               <div
                 v-for="(val, idx) in newConfig.possibleValues"
                 :key="idx"
@@ -209,38 +186,41 @@
                 </CoreAppButton>
               </div>
             </div>
-            <div v-if="canEditPossibleValues" class="flex items-end gap-1">
-              <CoreAppTextarea
-                v-model="newPossibleValue"
-                :placeholder="$t('config.possibleValuePlaceholder')"
-                :aria-label="String($t('config.addPossibleValue'))"
-                :rows="3"
-                size="sm"
-                class="flex-1"
-              />
-              <CoreAppButton
-                size="sm"
-                variant="outline"
-                color="primary"
-                :icon="icons.add"
-                :aria-label="String($t('config.addPossibleValue'))"
-                :disabled="!newPossibleValue.trim()"
-                @click="addPossibleValue"
-              />
-            </div>
+            <CoreAppButton
+              v-if="newConfig.multiValue && newConfig.defaultValues.length > 0"
+              type="button"
+              intent="inline"
+              size="xs"
+              class="mb-2"
+              @click="clearMultiDefaults"
+            >
+              {{ $t('common.clearSelection') }}
+            </CoreAppButton>
+            <CoreAppFormField v-if="canEditPossibleValues" :label="$t('config.addPossibleValue')">
+              <div class="flex items-end gap-1">
+                <CoreAppTextarea v-model="newPossibleValue" :rows="3" size="sm" class="flex-1" />
+                <CoreAppButton
+                  size="sm"
+                  variant="outline"
+                  color="primary"
+                  :icon="icons.add"
+                  :aria-label="String($t('config.addPossibleValue'))"
+                  :disabled="!newPossibleValue.trim()"
+                  @click="addPossibleValue"
+                />
+              </div>
+            </CoreAppFormField>
           </div>
-          <div v-if="newConfig.type === 'BoolConfig'">
-            <span class="block text-sm font-medium mb-1">{{ $t('products.defaultValues') }}</span>
+          <CoreAppFormField v-if="newConfig.type === 'BoolConfig'" :label="$t('products.defaultValues')">
             <CoreAppSelectMenu
               v-model="newConfig.boolDefault"
               :items="[
                 { label: 'true', value: 'true' },
                 { label: 'false', value: 'false' },
               ]"
-              :aria-label="String($t('products.defaultValues'))"
               size="sm"
             />
-          </div>
+          </CoreAppFormField>
         </div>
         <template #footer>
           <div class="flex gap-2 justify-end">
@@ -417,25 +397,25 @@
   function handleMultiValueChange(value: boolean | 'indeterminate') {
     if (value === 'indeterminate') return
     if (value === newConfig.multiValue) return
-    if (!value && newConfig.defaultValues.length > 1) {
-      configurationModeError.value = String($t('config.resolveDefaultsBeforeSingleValue'))
-      return
-    }
     if (isEditMode.value) {
       pendingMultiValue.value = value
       showMultiValueChangeConfirmation.value = true
       return
     }
+    applyMultiValueChange(value)
+  }
+
+  function applyMultiValueChange(value: boolean) {
     newConfig.multiValue = value
+    if (!value) newConfig.defaultValues = newConfig.defaultValues.slice(0, 1)
     configurationModeError.value = null
   }
 
   function confirmMultiValueChange() {
     if (pendingMultiValue.value === null) return
-    newConfig.multiValue = pendingMultiValue.value
+    applyMultiValueChange(pendingMultiValue.value)
     pendingMultiValue.value = null
     showMultiValueChangeConfirmation.value = false
-    configurationModeError.value = null
   }
 
   function cancelMultiValueChange() {

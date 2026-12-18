@@ -40,7 +40,7 @@ In single-value mode, make the multiline text viewport use the row's remaining h
 
 Show the multivalue control only for Unicode. Selecting Bool forces the submitted multivalue value to false. If the user switches back to Unicode, start in single-value mode rather than restoring a hidden multivalue setting.
 
-When multiple defaults are selected, do not toggle off multivalue. Keep the current mode and show an inline explanation so the user can deselect defaults first, then switch. This avoids silently choosing or dropping a default. In single-value mode, provide an explicit no-default choice so a selected radio value can be cleared.
+When switching off multivalue, retain the first selected default and deselect the others. In edit mode, apply this only after confirming the change to existing host-specific values. In single-value mode, provide an explicit no-default choice so a selected radio value can be cleared.
 
 ### Multiline value editing
 
@@ -69,7 +69,7 @@ Keep the shared alert stack sticky at the top of the card's scrollable body, imm
 ## Risks / Trade-offs
 
 - [Multiline entries are harder to scan in compact value lists] -> Show a first-line preview and provide a clear edit affordance while retaining the complete value as its accessible title.
-- [Users may be surprised that multivalue cannot be switched off with several defaults selected] -> Explain the constraint beside the control and let them resolve it in the current selection list.
+- [Switching off multivalue removes additional defaults] -> Retain the first selected default and keep all possible values available.
 - [Exact-string preservation changes the current trimming behavior for newly added values] -> Reject whitespace-only entries but preserve intentional leading, trailing, and embedded whitespace.
 - [The sticky alert stack can cover a large part of the form on short viewports, especially when several alerts are active] -> Keep it compact and opaque, preserve keyboard access to fields underneath, and verify scrolling at small viewport heights.
 

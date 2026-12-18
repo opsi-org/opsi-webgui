@@ -152,6 +152,7 @@
     "directoryTooltip": "A client can only be assigned to one subgroup here. Clients not explicitly assigned appear in 'not_assigned'.",
     "id": "Client ID",
     "idRequired": "Client ID is required",
+    "domainRequired": "Domain is required",
     "inactive": "Inactive Clients",
     "initialSetup": "Initial Setup",
     "logs.select": "Please select a client to view logs",
@@ -302,8 +303,9 @@
       "monitoring": "Controls the opsiconfd health-check monitoring for this client."
     },
     "create": "Create Configuration",
+    "createSuccess": "Configuration created successfully.",
     "edit": "Edit Configuration",
-    "defaultSelectionHint": "Select a value to make it a default. In multi-value mode, you can select more than one.",
+    "updateSuccess": "Configuration updated successfully.",
     "defaultValueFor": "Set as default: {value}",
     "deleteConfiguration": "Delete configuration \"{configId}\"",
     "deleteConfigurationConfirm": "Delete configuration \"{configId}\" and all of its possible/default values and host-specific states? This action cannot be undone.",
@@ -312,11 +314,13 @@
     "globalParameters": "Global Parameters",
     "id": "Config ID",
     "idPlaceholder": "e.g. category.subcategory.name",
+    "idHelp": "Use a dot-separated identifier, for example category.subcategory.name.",
     "items": "Configurations",
     "multiValue": "Multi Value",
     "multiValueChangeConfirm": "Changing multi-value mode for configuration \"{configId}\" may leave existing host-specific values stale or inconsistent. Host-specific values will not be changed. Continue?",
     "multiValueChangeTitle": "Change multi-value mode?",
     "noDefault": "No default",
+    "noDefaults": "No default values",
     "param": "Parameter",
     "params": "Parameters",
     "paramsDefault": "Parameters (Global Defaults)",
@@ -324,6 +328,7 @@
     "possibleValueChangesStaged": "Possible value changes will be applied when you save this configuration.",
     "possibleValues": "Possible Values",
     "possibleValuePlaceholder": "Enter a possible value (line breaks are allowed)",
+    "valuesHelp": "Add possible values and select which ones are defaults. Multiple defaults are allowed in multi-value mode. Values may contain line breaks.",
     "removePossibleValue": "Remove possible value: {value}",
     "removePossibleValueConfirm": "Remove \"{value}\" from configuration \"{configId}\"? This will also clear it from the default selection.",
     "removePossibleValueTitle": "Remove possible value?",
@@ -334,6 +339,7 @@
     "typeChangeTitle": "Change configuration type?",
     "valueEntry": "Value {number}",
     "valuePlaceholder": "Enter a value (line breaks are allowed)",
+    "valueHelp": "Enter a value. Line breaks are allowed.",
     "title": "Configuration"
   },
   "dashboard": {
@@ -371,21 +377,28 @@
     "adminUsername": "Administrator",
     "domain": "Domain",
     "domainExample": ".domain.local",
+    "domainHelp": "Enter the domain, for example .domain.local.",
+    "hostname": "Hostname",
+    "hostnameWithoutDomain": "Hostname (without domain)",
     "hostname.enter": "Enter hostname",
     "hostname.required": "Hostname is required.",
     "inventory": "Inventory Number",
     "ip": "IP Address",
     "ipExample": "192.168.1.x",
+    "ipHelp": "Enter an IP address, for example 192.168.1.x.",
     "lastSeen": "Last Seen",
     "mac": "MAC Address",
     "macExample": "00:11:22:33:44:55",
+    "macHelp": "Use colon-separated hexadecimal pairs, for example 00:11:22:33:44:55.",
     "modifiedAt": "Modification Time",
     "newId": "New ID",
+    "newIdHelp": "Enter the ID to assign to this server.",
     "retryAfter": "Retry after (seconds)",
     "scope": "Scope",
     "serverId": "Server ID",
     "uuid": "System UUID",
-    "uuidExample": "UUID"
+    "uuidExample": "UUID",
+    "uuidHelp": "Enter the system UUID."
   },
   "groups": {
     "client": "Client Groups",
@@ -471,6 +484,7 @@
     "leaveAnyway": "Leave Anyway",
     "navigateAway": "You have unsaved changes. If you leave, they will be lost. Continue?",
     "products": "Products",
+    "quickAccess": "Toggle Quick Access",
     "redirect": "Redirecting...",
     "servers": "Servers",
     "sidebar": "Toggle Sidebar",
@@ -558,7 +572,7 @@
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Has failed action result",
-      "scopeHelp": "Advanced filters always apply on top of the selected depots. If clients are selected, they look at those clients only; otherwise at every client of the selected depots.",
+      "scopeHelp": "Advanced filters also apply to the selected depots.\nIf clients are selected, filters apply only to those clients; otherwise, they apply to all clients in the selected depots.",
       "hasPendingActionRequest": "Has pending action request",
       "unused": "Not installed on any client (unused)"
     },
@@ -613,7 +627,6 @@
   },
   "quick": {
     "actions": "Quick Actions",
-    "panel": "Quick Panel",
     "selection": "Quick Selection"
   },
   "redis": {
@@ -689,6 +702,8 @@
   },
   "terminal": {
     "channel": "Terminal Channel",
+    "command": "Command",
+    "commandHelp": "Enter a command to save for quick access.",
     "connect": "Connect / Reconnect",
     "connected": "Connected!",
     "connecting": "Connecting to server...",
@@ -723,7 +738,7 @@
     "forms": "Forms",
     "save": "Save the current editable form / save all for unsaved changes",
     "discard": "Discard unsaved changes",
-    "toggleQuickPanel": "Open/close the Quick Panel",
+    "toggleQuickPanel": "Toggle Quick Access",
     "closePanel": "Close the dialog or active panel",
     "showShortcuts": "Show available keyboard shortcuts",
     "openDetail": "Open detail panel",

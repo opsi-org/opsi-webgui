@@ -39,7 +39,7 @@
     <template #content>
       <section data-testid="results-list" :aria-label="$t('common.results')" class="text-(--color-text)">
         <div class="flex items-center justify-between gap-2 border-b border-(--color-border) p-3">
-          <h2 class="m-0 text-sm font-semibold">{{ $t('common.results') }}</h2>
+          <h2 class="m-0 text-sm !font-bold">{{ $t('common.results') }}</h2>
           <CoreAppButton
             intent="dismiss"
             size="xs"

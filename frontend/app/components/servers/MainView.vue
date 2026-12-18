@@ -47,7 +47,7 @@
         size="sm"
         :title="String($t('config.create'))"
         data-testid="servers-create-configuration"
-        @click="showCreateConfigModal = true"
+        @click="openCreateConfigModal"
       >
         <span class="hidden sm:inline">{{ $t('config.create') }}</span>
       </CoreAppButton>
@@ -55,6 +55,15 @@
 
     <CoreAppErrorBanner :error="error" @close="error = null" />
     <CoreAppErrorBanner :error="panelLinkError" @close="panelLinkError = null" />
+    <CoreAppAlertInline
+      v-if="configCreationSucceeded"
+      color="success"
+      :title="String($t('common.success'))"
+      :description="String($t('config.createSuccess'))"
+      variant="subtle"
+      closable
+      @close="configCreationSucceeded = false"
+    />
 
     <HostsCreateConfigModal v-model:open="showCreateConfigModal" @created="handleConfigCreated" />
 
@@ -206,6 +215,7 @@
   const panelTab = ref('attributes')
   const panelLinkError = ref<string | null>(null)
   const panelLinkLoading = ref(false)
+  const configCreationSucceeded = ref(false)
   let panelLinkRequestId = 0
   let panelRouteReady = false
   let panelRouteHistoryPosition: number | undefined
@@ -446,7 +456,13 @@
   }
 
   function handleConfigCreated() {
+    configCreationSucceeded.value = true
     configTabsRef.value?.refresh?.()
+  }
+
+  function openCreateConfigModal() {
+    configCreationSucceeded.value = false
+    showCreateConfigModal.value = true
   }
 
   function buildInitialPageParams(filterQuery = ''): PageChangeParams {
