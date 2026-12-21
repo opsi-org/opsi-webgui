@@ -71,10 +71,7 @@
                 <CoreAppButton
                   :data-testid="`nav-${item.route.replace(/^\//, '').replace(/\//g, '-')}-trigger`"
                   class="flex items-center justify-center py-2 rounded-lg text-white hover:bg-white/15 active:bg-white/15! transition-colors duration-100"
-                  :class="[
-                    { 'bg-white/10': isActive(item.route) },
-                    isActive(item.route) ? 'focus:bg-white/10!' : 'focus:bg-transparent!',
-                  ]"
+                  :class="[{ 'bg-white/10': isActive(item.route) }, isActive(item.route) ? 'focus:bg-white/10!' : 'focus:bg-transparent!']"
                   :title="t(item.title)"
                   :aria-label="t(item.title)"
                   :aria-expanded="openFlyoutRoute === item.route"
