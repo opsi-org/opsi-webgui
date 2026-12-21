@@ -307,6 +307,8 @@
     "edit": "Edit Configuration",
     "updateSuccess": "Configuration updated successfully.",
     "defaultValueFor": "Set as default: {value}",
+    "defaultSelectionHint": "Select a value to make it a default. In multi-value mode, you can select more than one.",
+    "deselectAllValues": "Deselect all values",
     "deleteConfiguration": "Delete configuration \"{configId}\"",
     "deleteConfigurationConfirm": "Delete configuration \"{configId}\" and all of its possible/default values and host-specific states? This action cannot be undone.",
     "editConfiguration": "Edit configuration {configId}",

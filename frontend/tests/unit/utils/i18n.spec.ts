@@ -45,6 +45,7 @@ it('provides equivalent localized form labels, guidance, and validation copy', (
   const formCopyKeys = [
     'common.optional',
     'config.idHelp',
+    'config.defaultSelectionHint',
     'config.valuesHelp',
     'config.noDefaults',
     'config.createSuccess',

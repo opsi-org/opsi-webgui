@@ -25,7 +25,7 @@
 
 ## 6. Follow-up Selection and Layout
 
-- [x] 6.1 Add a translated, accessible clear-selection action to the existing-configuration multivalue picker; verify it clears all selected values, including manually added values, while retaining possible values.
+- [x] 6.1 Add a translated, accessible clear-selection action with wording distinct from per-value removal and default-selection clearing to the existing-configuration multivalue picker; verify it clears all selected values, including manually added values, while retaining possible values.
 - [x] 6.2 Vertically center value-row text, selectors, and remove controls, and constrain multiline value content to a keyboard-scrollable viewport; verify layout and scrolling behavior.
 - [x] 6.3 Remove the separate "Default" heading and show only the translated default-selection hint, including when no values have been added; verify the empty and populated states in English, German, and French.
 

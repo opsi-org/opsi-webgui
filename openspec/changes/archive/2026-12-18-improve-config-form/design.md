@@ -52,7 +52,7 @@ Translate new labels and guidance in English, German, and French. Give each repe
 
 ### Clearing existing multivalue selections
 
-Add a translated, accessible clear-selection action to the existing-configuration multivalue picker. It clears every currently selected value, including manually added values, but does not remove or alter the configured possible values. Make the action available when there is a selection to clear.
+Add a translated, accessible action to the existing-configuration multivalue picker. Label it distinctly as deselecting all selected values, separate from clearing creation-form defaults or removing one value. It clears every currently selected value, including manually added values, but does not remove or alter the configured possible values. Make the action available when there is a selection to clear.
 
 ### Clearing creation-form multivalue defaults
 

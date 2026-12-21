@@ -1228,8 +1228,8 @@ test.describe('Servers', () => {
               configId: 'general.longSingle',
               description: '',
               type: 'UnicodeConfig',
-              defaultValues: [longPossibleValue],
-              possibleValues: [longPossibleValue],
+              defaultValues: ['initial'],
+              possibleValues: ['initial', longPossibleValue],
               multiValue: false,
               editable: true,
               objects: {},
@@ -1238,8 +1238,8 @@ test.describe('Servers', () => {
               configId: 'general.longReadOnlySingle',
               description: '',
               type: 'UnicodeConfig',
-              defaultValues: [longPossibleValue],
-              possibleValues: [longPossibleValue],
+              defaultValues: ['initial'],
+              possibleValues: ['initial', longPossibleValue],
               multiValue: false,
               editable: false,
               objects: {},
@@ -1248,8 +1248,8 @@ test.describe('Servers', () => {
               configId: 'general.longMulti',
               description: '',
               type: 'UnicodeConfig',
-              defaultValues: [longPossibleValue],
-              possibleValues: [longPossibleValue],
+              defaultValues: ['initial'],
+              possibleValues: ['initial', longPossibleValue],
               multiValue: true,
               editable: true,
               objects: {},
@@ -1272,6 +1272,20 @@ test.describe('Servers', () => {
 
     const longValueRow = panel.getByText('general.longSingle', { exact: true }).locator('..').locator('..')
     const longValuePicker = longValueRow.getByRole('button', { name: en.common.value, exact: true })
+    await expect(longValuePicker).toHaveAttribute('aria-description', 'initial')
+    await longValuePicker.click()
+    const longValueOption = page.getByRole('button', { name: longPossibleValue, exact: true })
+    const longValueOptionLabel = longValueOption.locator('[title]')
+    await expect(longValueOptionLabel).toHaveAttribute('title', longPossibleValue)
+    await expect(longValueOptionLabel).toHaveText(longPossibleValuePreview)
+    const editableMenuWidth = await page
+      .locator('[data-slot="content"]')
+      .filter({ has: longValueOption })
+      .evaluate((element) => {
+        return element.getBoundingClientRect().width
+      })
+    expect(editableMenuWidth).toBeLessThanOrEqual((await longValuePicker.evaluate((element) => element.getBoundingClientRect().width)) + 1)
+    await longValueOption.click()
     const selectedValueLabel = longValuePicker.locator('[title]')
     await expect(selectedValueLabel).toHaveAttribute('title', longPossibleValue)
     await expect(selectedValueLabel).toHaveText(longPossibleValuePreview)
@@ -1281,12 +1295,6 @@ test.describe('Servers', () => {
       longValueRow.evaluate((element) => element.getBoundingClientRect()),
     ])
     expect(selectedValueLayout[0].right).toBeLessThanOrEqual(selectedValueLayout[1].right)
-
-    await longValuePicker.click()
-    const longValueOption = page.getByRole('button', { name: longPossibleValue, exact: true })
-    const longValueOptionLabel = longValueOption.locator('[title]')
-    await expect(longValueOptionLabel).toHaveAttribute('title', longPossibleValue)
-    await expect(longValueOptionLabel).toHaveText(longPossibleValuePreview)
     const optionRow = longValueOption.locator('xpath=..')
     const optionList = longValueOption.locator('xpath=../..')
     const optionLayout = await Promise.all([
@@ -1296,21 +1304,14 @@ test.describe('Servers', () => {
       })),
       optionList.evaluate((element) => ({ width: element.clientWidth, scrollWidth: element.scrollWidth })),
     ])
-    expect(optionLayout[0].width).toBe(optionLayout[1].width)
+    expect(Math.abs(optionLayout[0].width - optionLayout[1].width)).toBeLessThan(1)
     expect(optionLayout[1].scrollWidth).toBeLessThanOrEqual(optionLayout[1].width)
     expect(optionLayout[0].selected).toBe(true)
     await page.keyboard.press('Escape')
 
     const readOnlyValueRow = panel.getByText('general.longReadOnlySingle', { exact: true }).locator('..').locator('..')
     const readOnlyValuePicker = readOnlyValueRow.getByRole('button', { name: en.common.value, exact: true })
-    await expect(readOnlyValuePicker).toHaveAttribute('title', longPossibleValue)
-    await expect(readOnlyValuePicker).toContainText(longPossibleValuePreview)
-    await expect(readOnlyValuePicker).toHaveAttribute('aria-description', longPossibleValue)
-    const readOnlyPickerLayout = await Promise.all([
-      readOnlyValuePicker.evaluate((element) => element.getBoundingClientRect()),
-      readOnlyValueRow.evaluate((element) => element.getBoundingClientRect()),
-    ])
-    expect(readOnlyPickerLayout[0].right).toBeLessThanOrEqual(readOnlyPickerLayout[1].right)
+    await expect(readOnlyValuePicker).toHaveAttribute('aria-description', 'initial')
     await readOnlyValuePicker.click()
     const readOnlyOption = page.getByRole('option', { name: longPossibleValue, exact: true })
     const readOnlyOptionLabel = readOnlyOption.locator('[title]')
@@ -1321,30 +1322,84 @@ test.describe('Servers', () => {
       page
         .locator('[data-slot="content"]')
         .filter({ has: readOnlyOption })
-        .evaluate((element) => ({ width: element.clientWidth, scrollWidth: element.scrollWidth })),
+        .evaluate((element) => ({
+          width: element.clientWidth,
+          outerWidth: element.getBoundingClientRect().width,
+          scrollWidth: element.scrollWidth,
+        })),
     ])
     expect(readOnlyOptionLayout[0]).toBeLessThanOrEqual(readOnlyOptionLayout[1].width)
     expect(readOnlyOptionLayout[1].scrollWidth).toBeLessThanOrEqual(readOnlyOptionLayout[1].width)
+    expect(readOnlyOptionLayout[1].outerWidth).toBeLessThanOrEqual(
+      (await readOnlyValuePicker.evaluate((element) => element.getBoundingClientRect().width)) + 1,
+    )
+    await readOnlyOption.click()
+    await expect(readOnlyValuePicker).toHaveAttribute('title', longPossibleValue)
+    await expect(readOnlyValuePicker).toContainText(longPossibleValuePreview)
+    await expect(readOnlyValuePicker).toHaveAttribute('aria-description', longPossibleValue)
+    const readOnlyPickerLayout = await Promise.all([
+      readOnlyValuePicker.evaluate((element) => element.getBoundingClientRect()),
+      readOnlyValueRow.evaluate((element) => element.getBoundingClientRect()),
+    ])
+    expect(readOnlyPickerLayout[0].right).toBeLessThanOrEqual(readOnlyPickerLayout[1].right)
+    await readOnlyValuePicker.click()
+    await expect(readOnlyOption).toHaveAttribute('data-state', 'checked')
+    const selectedReadOnlyLayout = await readOnlyOption.evaluate((element) => {
+      const parent = element.parentElement
+      if (!parent) throw new Error('Selected option has no parent')
+      const parentStyle = getComputedStyle(parent)
+      const probe = document.createElement('span')
+      probe.style.backgroundColor = 'var(--color-primary-soft-bg)'
+      element.append(probe)
+      const selectedColor = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return {
+        width: element.getBoundingClientRect().width,
+        availableWidth: parent.getBoundingClientRect().width - parseFloat(parentStyle.paddingLeft) - parseFloat(parentStyle.paddingRight),
+        background: getComputedStyle(element).backgroundColor,
+        selectedColor,
+      }
+    })
+    expect(Math.abs(selectedReadOnlyLayout.width - selectedReadOnlyLayout.availableWidth)).toBeLessThan(1)
+    expect(selectedReadOnlyLayout.background).toBe(selectedReadOnlyLayout.selectedColor)
     await page.keyboard.press('Escape')
 
     const longMultiValueRow = panel.getByText('general.longMulti', { exact: true }).locator('..').locator('..')
     const longMultiValuePicker = longMultiValueRow.getByRole('button', { name: en.common.value, exact: true })
-    const longMultiValueChip = longMultiValuePicker.locator('[title]')
+    await expect(longMultiValuePicker).toHaveAttribute('aria-description', 'initial')
+    await longMultiValuePicker.click()
+    const longMultiOption = page.getByRole('button', { name: longPossibleValue, exact: true })
+    await expect(longMultiOption).toHaveAttribute('aria-pressed', 'false')
+    const multiMenuWidth = await page
+      .locator('[data-slot="content"]')
+      .filter({ has: longMultiOption })
+      .evaluate((element) => {
+        return element.getBoundingClientRect().width
+      })
+    expect(multiMenuWidth).toBeLessThanOrEqual(
+      (await longMultiValuePicker.evaluate((element) => element.getBoundingClientRect().width)) + 1,
+    )
+    const longMultiOptionLabel = longMultiOption.locator('[title]')
+    await expect(longMultiOptionLabel).toHaveAttribute('title', longPossibleValue)
+    await expect(longMultiOptionLabel).toHaveText(longPossibleValuePreview)
+    const longMultiLabelLayout = await longMultiOptionLabel.evaluate((element) => ({
+      width: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      textOverflow: getComputedStyle(element).textOverflow,
+    }))
+    expect(longMultiLabelLayout.scrollWidth).toBeGreaterThan(longMultiLabelLayout.width)
+    expect(longMultiLabelLayout.textOverflow).toBe('ellipsis')
+    await longMultiOption.click()
+    await expect(longMultiOption).toHaveAttribute('aria-pressed', 'true')
+    const longMultiValueChip = longMultiValuePicker.locator('[title]').filter({ hasText: longPossibleValuePreview })
     await expect(longMultiValueChip).toHaveAttribute('title', longPossibleValue)
-    await expect(longMultiValueChip).toHaveText(longPossibleValuePreview)
-    await expect(longMultiValuePicker).toHaveAttribute('aria-description', longPossibleValue)
+    await expect(longMultiValuePicker).toHaveAttribute('aria-description', `initial, ${longPossibleValue}`)
     const longMultiPickerLayout = await Promise.all([
       longMultiValuePicker.evaluate((element) => element.getBoundingClientRect()),
       longMultiValueRow.evaluate((element) => element.getBoundingClientRect()),
     ])
     // Firefox reports sub-pixel fractions for identical edges.
     expect(longMultiPickerLayout[0].right - longMultiPickerLayout[1].right).toBeLessThan(1)
-    await longMultiValuePicker.click()
-    const longMultiOption = page.getByRole('button', { name: longPossibleValue, exact: true })
-    await expect(longMultiOption).toHaveAttribute('aria-pressed', 'true')
-    const longMultiOptionLabel = longMultiOption.locator('[title]')
-    await expect(longMultiOptionLabel).toHaveAttribute('title', longPossibleValue)
-    await expect(longMultiOptionLabel).toHaveText(longPossibleValuePreview)
     const longMultiOptionRow = longMultiOption.locator('xpath=..')
     const longMultiOptionList = longMultiOption.locator('xpath=../..')
     const longMultiOptionLayout = await Promise.all([
@@ -1354,7 +1409,7 @@ test.describe('Servers', () => {
       })),
       longMultiOptionList.evaluate((element) => ({ width: element.clientWidth, scrollWidth: element.scrollWidth })),
     ])
-    expect(longMultiOptionLayout[0].width).toBe(longMultiOptionLayout[1].width)
+    expect(Math.abs(longMultiOptionLayout[0].width - longMultiOptionLayout[1].width)).toBeLessThan(1)
     expect(longMultiOptionLayout[1].scrollWidth).toBeLessThanOrEqual(longMultiOptionLayout[1].width)
     expect(longMultiOptionLayout[0].selected).toBe(true)
     await page.keyboard.press('Escape')
@@ -1371,8 +1426,26 @@ test.describe('Servers', () => {
     await multiValueSearch.fill('custom-entry')
     await multiValueSearch.press('Enter')
     await expect(multiValuePicker).toContainText('custom-entry')
-    const clearSelection = page.getByRole('button', { name: en.common.clearSelection, exact: true })
-    await expect(clearSelection).toHaveCount(0)
+    const deselectAllValues = page.getByRole('button', { name: en.config.deselectAllValues, exact: true })
+    await expect(deselectAllValues).toBeVisible()
+    await deselectAllValues.click()
+    await expect(multiValuePicker).not.toContainText('custom-entry')
+    await expect(multiValuePicker).not.toContainText('first...')
+    await expect(multiValuePicker).not.toContainText('second')
+    await expect(deselectAllValues).toHaveCount(0)
+
+    const firstValueOption = page.getByRole('button', { name: 'first\nline', exact: true })
+    const secondValueOption = page.getByRole('button', { name: 'second', exact: true })
+    await expect(firstValueOption.locator('[title]')).toHaveAttribute('title', 'first\nline')
+    await expect(firstValueOption.locator('[title]')).toHaveText('first…')
+    await expect(firstValueOption).toHaveAttribute('aria-pressed', 'false')
+    await expect(secondValueOption).toHaveAttribute('aria-pressed', 'false')
+    await firstValueOption.click()
+    await secondValueOption.click()
+
+    await multiValueSearch.fill('custom-entry')
+    await multiValueSearch.press('Enter')
+    await expect(multiValuePicker).toContainText('custom-entry')
     await page.getByRole('button', { name: 'custom-entry', exact: true }).click()
     await expect(multiValuePicker).not.toContainText('custom-entry')
     await expect(page.getByRole('button', { name: 'second', exact: true })).toBeVisible()
@@ -1498,6 +1571,9 @@ test.describe('Servers', () => {
     await expect
       .poll(() => submittedValues)
       .toEqual([
+        { configId: 'general.longSingle', value: longPossibleValue },
+        { configId: 'general.longReadOnlySingle', value: longPossibleValue },
+        { configId: 'general.longMulti', value: ['initial', longPossibleValue] },
         { configId: 'general.multilineMulti', value: ['first\nline', 'third\nfourth'] },
         { configId: 'general.multilineFreeformMulti', value: ['updated\nfree', 'free\nentry'] },
         { configId: 'general.multilineSingle', value: '  single\nvalue  ' },
@@ -1525,7 +1601,10 @@ test.describe('Servers', () => {
         }),
       ).toBeVisible()
       await expect(dialog.getByRole('checkbox', { name: messages.config.multiValue })).toBeVisible()
-      await expect(dialog.getByText(`${messages.config.possibleValues} (${messages.common.optional})`, { exact: true })).toBeVisible()
+      await expect(dialog.getByText(messages.common.values, { exact: true })).toBeVisible()
+      await expect(dialog.getByText(`(${messages.common.optional})`, { exact: true })).toBeVisible()
+      const defaultSelectionHint = dialog.getByText(messages.config.defaultSelectionHint, { exact: true })
+      await expect(defaultSelectionHint).toBeVisible()
       const noDefault = dialog.getByRole('radio', { name: messages.config.noDefault, exact: true })
       await expect(noDefault).toBeChecked()
       const valuesHelp = dialog.getByRole('button', { name: messages.config.valuesHelp, exact: true })
@@ -1542,6 +1621,7 @@ test.describe('Servers', () => {
       await possibleValueInput.fill('first')
       await dialog.getByRole('button', { name: messages.config.addPossibleValue, exact: true }).click()
       await expect(noDefault).toBeChecked()
+      await expect(defaultSelectionHint).toBeVisible()
       await expect(valuesHelp).toBeVisible()
       await possibleValueInput.fill('second')
       await dialog.getByRole('button', { name: messages.config.addPossibleValue, exact: true }).click()

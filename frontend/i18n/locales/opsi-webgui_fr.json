@@ -307,6 +307,8 @@
     "edit": "Modifier la configuration",
     "updateSuccess": "Configuration mise à jour avec succès.",
     "defaultValueFor": "Définir comme valeur par défaut : {value}",
+    "defaultSelectionHint": "Sélectionnez une valeur pour en faire une valeur par défaut. En mode multivaleur, vous pouvez en sélectionner plusieurs.",
+    "deselectAllValues": "Désélectionner toutes les valeurs",
     "deleteConfiguration": "Supprimer la configuration \"{configId}\"",
     "deleteConfigurationConfirm": "Supprimer la configuration \"{configId}\", toutes ses valeurs possibles et par défaut, ainsi que tous ses états spécifiques aux hôtes ? Cette action est irréversible.",
     "editConfiguration": "Modifier la configuration {configId}",

@@ -8,7 +8,7 @@
 
 ## 2. Individual Selection Controls
 
-- [x] 2.1 Remove the bulk clear-selection action from the predefined-options multivalue picker while preserving individual selection and removal. Verify the action is absent and configured and manually added values remain individually operable.
+- [x] 2.1 Keep the bulk clear-selection action in the predefined-options multivalue picker while preserving individual selection and removal. Verify clearing removes selected values without removing configured options, and individual values remain operable.
 
 ## 3. Integration Verification
 

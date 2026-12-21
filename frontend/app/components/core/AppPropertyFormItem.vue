@@ -54,7 +54,11 @@
     <template v-else-if="multiValue && hasPossibleValues">
       <div class="flex-1 min-w-0 group/paramrow">
         <span class="flex flex-1 flex-wrap gap-1 min-w-0 items-center">
-          <UPopover v-model:open="multiValuePopoverOpen" class="flex-1 basis-40 min-w-0" :ui="{ content: 'p-0 w-72' }">
+          <UPopover
+            v-model:open="multiValuePopoverOpen"
+            class="flex-1 basis-40 min-w-0"
+            :ui="{ content: 'p-0 w-(--reka-popover-trigger-width) max-w-[calc(100vw-2rem)]' }"
+          >
             <button
               type="button"
               :aria-label="controlAriaLabel"
@@ -98,7 +102,7 @@
                       v-model="customInput"
                       :aria-label="String($t('common.filter'))"
                       size="xs"
-                      class="flex-1"
+                      class="flex-1 min-w-0"
                       @keydown.enter.prevent="addCustomMultiItem"
                     />
                     <CoreAppButton
@@ -120,6 +124,18 @@
                       :aria-label="String($t('config.addMultilineValue'))"
                       @click="openMultilineAddDialog"
                     />
+                    <CoreAppTooltip v-if="arrayValue.length > 0 && !disabled" :text="String($t('config.deselectAllValues'))">
+                      <CoreAppButton
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        color="neutral"
+                        intent="dismiss"
+                        :icon="icons.xCircle"
+                        :aria-label="String($t('config.deselectAllValues'))"
+                        @click="clearMultiValueSelection"
+                      />
+                    </CoreAppTooltip>
                   </div>
                 </div>
                 <div
@@ -142,7 +158,7 @@
                       class="w-4 h-4 shrink-0"
                       :class="arrayValue.includes(opt) ? 'text-(--color-primary-soft-text)' : 'text-(--color-text-muted)'"
                     />
-                    <span class="block min-w-0 flex-1 truncate" :title="opt">{{ formatPossibleValuePreview(opt) }}</span>
+                    <span class="block min-w-0 flex-1 truncate" :title="opt">{{ formatConfigValuePreview(opt) }}</span>
                   </button>
                   <CoreAppButton
                     v-if="canRemovePossibleValues && !disabled"
@@ -304,7 +320,7 @@
     <template v-else-if="hasPossibleValues && editable">
       <div class="flex-1 min-w-0 group/paramrow">
         <span class="flex flex-1 gap-1 min-w-0 items-center">
-          <UPopover class="flex-1 min-w-0" :ui="{ content: 'p-0 w-64' }">
+          <UPopover class="flex-1 min-w-0" :ui="{ content: 'p-0 w-(--reka-popover-trigger-width) max-w-[calc(100vw-2rem)]' }">
             <button
               type="button"
               :aria-label="controlAriaLabel"
@@ -706,6 +722,11 @@
     if (idx >= 0) current.splice(idx, 1)
     else current.push(value)
     emit('update:modelValue', current)
+  }
+
+  function clearMultiValueSelection() {
+    if (!props.editable || props.disabled || arrayValue.value.length === 0) return
+    emit('update:modelValue', [])
   }
 
   function removeMultiItem(idx: number) {

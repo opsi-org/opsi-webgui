@@ -9,7 +9,7 @@ Long, single-line possible values can make configuration selectors inconsistent:
 - Show bounded single-line previews for long possible values in editable and non-editable single-value selectors, and in predefined multivalue selectors, including their selected-value displays.
 - Keep each full possible value available through a tooltip without changing the underlying value or selection behavior.
 - Keep option rows and selection highlights aligned within each configuration selector, including for long unbroken values.
-- Add focused UI regression coverage across all three configuration-value selector variants.
+- Add focused UI regression coverage across all three configuration-value selector variants, including selecting previously unselected long values and verifying their full values in the saved result.
 - Leave unrelated app-wide menus and non-combobox value controls unchanged.
 
 ## Capabilities
