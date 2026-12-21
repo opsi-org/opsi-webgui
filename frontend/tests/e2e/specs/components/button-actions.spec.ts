@@ -298,6 +298,69 @@ test('interactive surfaces require explicit activation', async ({ page }) => {
   await expect(administration).toHaveCSS('background-color', /(?:,|\/)\s*0\.1\)$/)
 })
 
+test('global parameter actions copy, edit and delete the configuration', async ({ page }) => {
+  const configId = 'general.test-action'
+  let config = {
+    configId,
+    description: 'Original description',
+    type: 'UnicodeConfig',
+    possibleValues: ['first'],
+    defaultValues: ['first'],
+    value: ['first'],
+    multiValue: false,
+    editable: true,
+  }
+  const deletionRequests: string[] = []
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          document.documentElement.dataset.copiedText = value
+        },
+      },
+    })
+  })
+  await page.route('**/opsidata/config**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'GET') return route.fulfill({ json: { general: [config] } })
+    if (request.method() === 'PUT') {
+      config = { ...config, ...request.postDataJSON() }
+      return route.fulfill({ json: config })
+    }
+    if (request.method() === 'DELETE') {
+      deletionRequests.push(new URL(request.url()).pathname)
+      return route.fulfill({ json: 'deleted' })
+    }
+    return route.continue()
+  })
+
+  await page.goto(`${appPath}/servers`)
+  await page.getByTestId('servers-open-global-parameters-panel').click()
+  const row = page.getByTestId('detail-panel').locator('.param-tree-node').filter({ hasText: configId }).last()
+  const menu = row.getByRole('button', { name: `Configuration: ${configId}` })
+
+  await menu.click()
+  await page.getByRole('option', { name: 'Copy', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-copied-text', configId)
+
+  await menu.click()
+  await page.getByRole('option', { name: `Edit configuration ${configId}`, exact: true }).click()
+  const editor = page.getByRole('dialog').last()
+  await editor.getByRole('textbox', { name: /Description/ }).fill('Updated description')
+  await editor.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(() => config.description).toBe('Updated description')
+
+  await menu.click()
+  await page.getByRole('option', { name: `Delete configuration "${configId}"`, exact: true }).click()
+  const confirmation = page.getByRole('dialog').last()
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
+  expect(deletionRequests).toEqual([])
+  await menu.click()
+  await page.getByRole('option', { name: `Delete configuration "${configId}"`, exact: true }).click()
+  await page.getByRole('dialog').last().getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect.poll(() => deletionRequests).toEqual([`/addons/webgui/api/opsidata/config/${configId}`])
+})
+
 test('header and navigation controls remain visually borderless', async ({ page }) => {
   await page.goto(`${appPath}/clients`)
   const sidebarToggle = page.getByRole('button', { name: 'Toggle Sidebar', exact: true })

@@ -271,10 +271,10 @@
   }
 
   function handleParameterAction(param: Param, value: unknown) {
-    const action = parameterActionItem(value).value
-    if (action === 'copy') copyToClipboard(param.configId)
-    if (action === 'edit') editConfiguration.value(param)
-    if (action === 'delete') deleteConfiguration.value(param)
+    if (value === 'copy') return copyToClipboard(param.configId)
+    if (value === 'edit') return editConfiguration.value(param)
+    if (value === 'delete') return deleteConfiguration.value(param)
+    throw new Error(`Unknown parameter action: ${String(value)}`)
   }
 
   function buildTree(params: Param[]): TreeNode[] {

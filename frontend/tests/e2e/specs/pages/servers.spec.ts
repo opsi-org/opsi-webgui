@@ -67,6 +67,12 @@ async function expectConfigurationAlertBelowHeader(dialog: Locator) {
 const inlineMultilineValue = `${'inline-preview-'.repeat(7)}\nsecond line`
 const editMultilineValue = 'staged multiline value\nsecond line'
 
+async function openConfigurationAction(page: Page, row: Locator, configId: string, action: 'edit' | 'delete') {
+  const label = action === 'edit' ? en.config.editConfiguration : en.config.deleteConfiguration
+  await row.getByRole('button', { name: `${en.config.title}: ${configId}`, exact: true }).click()
+  await page.getByRole('option', { name: label.replace('{configId}', configId), exact: true }).click()
+}
+
 async function setupGlobalConfigEditing(
   page: Page,
   overrides: Partial<{
@@ -755,7 +761,7 @@ test.describe('Servers', () => {
 
   test('configuration editor confirms multivalue changes', async ({ page }) => {
     const { state, row } = await setupGlobalConfigEditing(page, { value: ['second', 'first'] })
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
+    await openConfigurationAction(page, row, state.configuration.configId, 'edit')
     const editor = page.getByRole('dialog').last()
     const configIdInput = editor.getByRole('textbox', { name: en.config.id, exact: true })
     await expect(configIdInput).toBeDisabled()
@@ -801,7 +807,7 @@ test.describe('Servers', () => {
 
   test('staged configuration alerts stay visible while scrolling and discard on cancel', async ({ page }) => {
     const { state, row } = await setupGlobalConfigEditing(page)
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
+    await openConfigurationAction(page, row, state.configuration.configId, 'edit')
     const editor = page.getByRole('dialog').last()
     const removeThirdLabel = en.config.removePossibleValue.replace('{value}', 'third')
     await editor.getByRole('button', { name: removeThirdLabel }).click()
@@ -841,7 +847,7 @@ test.describe('Servers', () => {
       defaultValues: [],
       value: [],
     })
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
+    await openConfigurationAction(page, row, state.configuration.configId, 'edit')
     const stagedEditor = page.getByRole('dialog').last()
     await stagedEditor.getByRole('button', { name: en.config.removePossibleValue.replace('{value}', 'third') }).click()
     const removeEditMultilineLabel = en.config.removePossibleValue.replace('{value}', editMultilineValue.replace(/\s+/g, ' '))
@@ -885,7 +891,7 @@ test.describe('Servers', () => {
       value: ['second'],
       editable: false,
     })
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.configuration.configId) }).click()
+    await openConfigurationAction(page, row, state.configuration.configId, 'edit')
     const typeEditor = page.getByRole('dialog').last()
     await typeEditor.getByRole('textbox', { name: en.common.description }).fill('Updated description')
     await typeEditor.getByText('Unicode', { exact: true }).click()
@@ -895,10 +901,8 @@ test.describe('Servers', () => {
     await confirmation.getByRole('button', { name: en.common.cancel }).click()
     await expect(typeEditor.getByText('second', { exact: true })).toBeVisible()
 
-    // The hover-open menu may already be open after canceling; clicking its trigger would close it.
     const typeSelector = typeEditor.getByRole('button', { name: en.common.type })
-    await typeSelector.hover()
-    await expect(typeSelector).toHaveAttribute('aria-expanded', 'true')
+    await typeSelector.click()
     await page.getByRole('option', { name: 'Bool', exact: true }).click()
     confirmation = page.getByRole('dialog').last()
     const confirmTypeChange = confirmation.getByRole('button', { name: en.common.ok })
@@ -922,9 +926,7 @@ test.describe('Servers', () => {
     const lockedRow = panel.locator('.param-tree-node').filter({ hasText: state.lockedConfiguration.configId }).last()
     const removeLockedLabel = en.config.removePossibleValue.replace('{value}', 'locked')
     await expect(lockedRow.getByRole('button', { name: removeLockedLabel })).toHaveCount(0)
-    await lockedRow
-      .getByRole('button', { name: en.config.editConfiguration.replace('{configId}', state.lockedConfiguration.configId) })
-      .click()
+    await openConfigurationAction(page, lockedRow, state.lockedConfiguration.configId, 'edit')
     const lockedEditor = page.getByRole('dialog').last()
     await page.mouse.move(0, 0)
     await expect(lockedEditor.getByRole('button', { name: en.common.type })).toHaveAttribute('aria-expanded', 'false')
@@ -1012,51 +1014,14 @@ test.describe('Servers', () => {
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const panel = page.getByTestId('detail-panel')
     const row = panel.locator('.param-tree-node').filter({ hasText: config.configId }).last()
-    const deleteLabel = en.config.deleteConfiguration.replace('{configId}', config.configId)
-    const deleteButton = row.getByRole('button', { name: deleteLabel })
-    const copyLabel = `${en.common.copy} ${config.configId}`
-    const copyButton = row.getByRole('button', { name: copyLabel, exact: true })
-    const descriptionButton = row.getByRole('button', { name: config.description, exact: true })
-    const editLabel = en.config.editConfiguration.replace('{configId}', config.configId)
-    const editButton = row.getByRole('button', { name: editLabel, exact: true })
-    await expect
-      .poll(() =>
-        deleteButton.evaluate((button, configId) => button.parentElement?.parentElement?.textContent?.includes(configId), config.configId),
-      )
-      .toBe(true)
-    await expect
-      .poll(() =>
-        deleteButton.evaluate(
-          (button, copyName) =>
-            Array.from(button.parentElement?.querySelectorAll('button') ?? []).some(
-              (sibling) => sibling.getAttribute('aria-label') === copyName,
-            ),
-          copyLabel,
-        ),
-      )
-      .toBe(true)
-    expect(
-      await editButton.evaluate(
-        (button, configId) => button.parentElement?.parentElement?.textContent?.includes(configId),
-        config.configId,
-      ),
-    ).toBe(true)
-    expect(await editButton.getAttribute('class')).toBe(await copyButton.getAttribute('class'))
-    expect(await editButton.getAttribute('class')).toBe(await descriptionButton.getAttribute('class'))
-    const deleteButtonClass = await deleteButton.getAttribute('class')
-    expect(deleteButtonClass).toContain('h-5!')
-    expect(deleteButtonClass).toContain('min-h-5!')
-    expect(deleteButtonClass).toContain('px-1!')
-    expect(deleteButtonClass).toContain('text-(--color-error-soft-text)')
-
-    await deleteButton.click()
+    await openConfigurationAction(page, row, config.configId, 'delete')
     let confirmation = page.getByRole('dialog').last()
     await expect(confirmation).toContainText(en.config.deleteConfigurationConfirm.replace('{configId}', config.configId))
     await confirmation.getByRole('button', { name: en.common.cancel }).click()
     expect(deletionRequests).toHaveLength(0)
     await expect(row).toBeVisible()
 
-    await deleteButton.click()
+    await openConfigurationAction(page, row, config.configId, 'delete')
     confirmation = page.getByRole('dialog').last()
     const confirmDeletion = confirmation.getByRole('button', { name: en.common.delete })
     await confirmDeletion.focus()
@@ -1069,10 +1034,8 @@ test.describe('Servers', () => {
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const readonlyRow = page.getByTestId('detail-panel').locator('.param-tree-node').filter({ hasText: config.configId }).last()
-    await expect(readonlyRow.getByRole('button', { name: deleteLabel })).toHaveCount(0)
-    await expect(readonlyRow.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', config.configId) })).toHaveCount(
-      0,
-    )
+    await expect(readonlyRow.getByRole('button', { name: `${en.config.title}: ${config.configId}`, exact: true })).toHaveCount(0)
+    await expect(readonlyRow.getByRole('button', { name: `${en.common.copy} ${config.configId}`, exact: true })).toBeVisible()
     await expect(readonlyRow.getByRole('button', { name: en.common.value, exact: true })).toBeDisabled()
     await expect(page.getByRole('button', { name: en.config.removePossibleValue.replace('{value}', 'allowed') })).toHaveCount(0)
   })
@@ -1131,7 +1094,7 @@ test.describe('Servers', () => {
     await page.goto('/servers?filter=', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('servers-open-global-parameters-panel').click()
     const row = page.getByTestId('detail-panel').locator('.param-tree-node').filter({ hasText: configId }).last()
-    await row.getByRole('button', { name: en.config.editConfiguration.replace('{configId}', configId), exact: true }).click()
+    await openConfigurationAction(page, row, configId, 'edit')
     const editor = page.getByRole('dialog').last()
     await editor.getByRole('button', { name: en.config.removePossibleValue.replace('{value}', multilineValue), exact: true }).click()
 
