@@ -65,7 +65,6 @@
       :model-value="modelValue.operatingSystem || 'all'"
       :items="operatingSystemOptions"
       size="sm"
-      open-on-hover
       :aria-label="String($t('common.operatingSystem'))"
       @update:model-value="(v: string) => setFilter({ operatingSystem: v === 'all' ? undefined : v })"
     />

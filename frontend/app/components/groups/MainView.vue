@@ -211,11 +211,9 @@
                           : globalMembersTitle
                 }}
               </span>
-              <CoreAppHoverPopover
+              <CoreAppTooltip
                 v-if="!isAddingMembers && !isPanelFormOpen && !isReadOnly"
-                :aria-label="String($t('groups.dragHelp'))"
-                align="start"
-                content-class="max-w-64"
+                :text="String($t('groups.dragMembersHelp'))"
                 class="shrink-0"
               >
                 <CoreAppButton
@@ -227,12 +225,7 @@
                 >
                   <CoreAppIcon name="lucide:info" mode="svg" class="size-4 shrink-0" />
                 </CoreAppButton>
-                <template #content>
-                  <p class="m-0 text-sm text-(--color-text)">
-                    {{ $t('groups.dragMembersHelp') }}
-                  </p>
-                </template>
-              </CoreAppHoverPopover>
+              </CoreAppTooltip>
               <span
                 v-if="(isAddingMembers && memberTargetGroup) || (isCreatingGroup && createForm.parentGroupId) || isEditingGroup"
                 class="text-xs text-(--color-text-muted) truncate"

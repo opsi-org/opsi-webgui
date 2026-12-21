@@ -59,7 +59,6 @@
                 size="xs"
                 variant="ghost"
                 color="neutral"
-                class="opacity-0 group-hover:opacity-100 transition-opacity"
                 :aria-label="$t('common.remove')"
                 @click="removeServer(server)"
               />
@@ -96,7 +95,6 @@
                 size="xs"
                 variant="ghost"
                 color="neutral"
-                class="opacity-0 group-hover:opacity-100 transition-opacity"
                 :aria-label="$t('common.remove')"
                 @click="selectionStore.toggleClient(client, 'quickpanel')"
               />
@@ -133,7 +131,6 @@
                 size="xs"
                 variant="ghost"
                 color="neutral"
-                class="opacity-0 group-hover:opacity-100 transition-opacity"
                 :aria-label="$t('common.remove')"
                 @click="selectionStore.toggleProduct(product, 'quickpanel')"
               />

@@ -10,22 +10,7 @@
   CoreAppSelectMenu - UI library wrapper for searchable selects.
 -->
 <template>
-  <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- wrapper only adds hover/escape handling around the interactive select it contains -->
-  <span
-    v-if="openOnHover"
-    ref="triggerRef"
-    class="inline-flex w-full"
-    @pointerenter="scheduleOpen"
-    @pointerleave="scheduleClose"
-    @keydown.esc="closeNow"
-  >
-    <USelectMenu v-bind="accessibleAttrs" class="w-full" v-model:open="isOpen">
-      <template v-for="(_, name) in $slots" :key="name" #[name]="slotData">
-        <slot :name="name" v-bind="slotData || {}" />
-      </template>
-    </USelectMenu>
-  </span>
-  <USelectMenu v-else v-bind="accessibleAttrs" class="w-full" @update:open="emit('update:open', $event)">
+  <USelectMenu v-bind="accessibleAttrs" class="w-full" @update:open="emit('update:open', $event)">
     <template v-for="(_, name) in $slots" :key="name" #[name]="slotData">
       <slot :name="name" v-bind="slotData || {}" />
     </template>
@@ -37,7 +22,7 @@
 
   defineOptions({ inheritAttrs: false })
 
-  const props = defineProps<{ openOnHover?: boolean; borderless?: boolean; noCaret?: boolean; command?: boolean }>()
+  const props = defineProps<{ borderless?: boolean; noCaret?: boolean; command?: boolean }>()
   const emit = defineEmits<{ 'update:open': [open: boolean] }>()
   const attrs = useAttrs()
   const uiStore = useUiStore()
@@ -46,14 +31,6 @@
     // has a name, so it must be copied before any property below can be set on it.
     const a = { ...(withAccessibleName(attrs) as Record<string, unknown>) }
     if (uiStore.isMobile) a.size = 'xs'
-    if (props.openOnHover && a.searchInput !== false) {
-      const searchInput = typeof a.searchInput === 'object' && a.searchInput !== null ? a.searchInput : {}
-      // The input can outlive the open state during its exit transition.
-      a.searchInput = {
-        ...searchInput,
-        autofocus: isOpen.value && !('autofocus' in searchInput && searchInput.autofocus === false),
-      }
-    }
     // Unlike USelect, USelectMenu has no default value-key: without one it emits the whole
     // { label, value } item instead of just its value. Every item list here is that shape,
     // so default it the same way USelect always did, unless a caller overrides it.
@@ -81,8 +58,4 @@
     }
     return a
   })
-
-  const { isOpen, triggerRef, scheduleOpen, scheduleClose, closeNow } = useHoverOpen()
-
-  watch(isOpen, (open) => emit('update:open', open))
 </script>

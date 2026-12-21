@@ -23,14 +23,7 @@
     <template #content>
       <div class="flex items-center gap-1.5">
         <div class="w-24 shrink-0">
-          <CoreAppSelectMenu
-            v-model="scope"
-            :items="scopeOptions"
-            open-on-hover
-            no-caret
-            size="sm"
-            :aria-label="String($t('globalSearch.scope'))"
-          />
+          <CoreAppSelectMenu v-model="scope" :items="scopeOptions" no-caret size="sm" :aria-label="String($t('globalSearch.scope'))" />
         </div>
         <CoreAppFilterInput
           v-model="quickFilter"

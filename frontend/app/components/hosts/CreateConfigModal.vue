@@ -83,7 +83,6 @@
               :model-value="newConfig.type"
               :items="configTypeOptions"
               size="sm"
-              open-on-hover
               @update:model-value="handleConfigTypeChange"
             />
           </CoreAppFormField>

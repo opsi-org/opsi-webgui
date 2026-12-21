@@ -196,7 +196,6 @@
                       :model-value="tableSettings.settings.sortColumn"
                       :items="sortableColumnOptions"
                       size="xs"
-                      open-on-hover
                       :aria-label="String($t('settings.sortBy'))"
                       class="flex-1"
                       @update:model-value="(v: string) => handleSort(v)"
@@ -225,7 +224,6 @@
                     :model-value="tableSettings.settings.pageSize"
                     :items="pageSizeOptions"
                     size="xs"
-                    open-on-hover
                     :aria-label="String($t('settings.pageSize'))"
                     @update:model-value="(v: number) => changePageSize(v)"
                   />
@@ -237,7 +235,6 @@
                     :model-value="panelView"
                     :items="panelViewOptions"
                     size="xs"
-                    open-on-hover
                     :aria-label="String($t('settings.panelView'))"
                     @update:model-value="(v: string) => emit('update:panelView', v)"
                   />

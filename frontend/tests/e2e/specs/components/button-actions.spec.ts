@@ -268,6 +268,36 @@ for (const view of ['clients', 'products', 'servers']) {
   })
 }
 
+test('interactive surfaces require explicit activation', async ({ page }) => {
+  await page.goto(`${appPath}/clients`)
+  const globalSearch = page.getByTestId('global-search')
+  await globalSearch.click()
+  await expect(page.getByRole('dialog', { name: 'Global Search' }).last()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Global Search' }).last()).toBeHidden()
+
+  if ((page.viewportSize()?.width ?? 0) < 768) return
+
+  const administration = page.getByRole('complementary', { name: 'Navigation' }).getByRole('button', { name: 'Admin', exact: true })
+  await administration.click()
+  await expect(page.getByTestId('nav-admin-terminal')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('nav-admin-terminal')).toBeHidden()
+  await administration.click()
+  await expect(page.getByTestId('nav-admin-terminal')).toBeVisible()
+  await page.getByTestId('nav-admin-terminal').focus()
+  await expect(page.getByTestId('nav-admin-terminal')).toBeFocused()
+  await expect(page.getByTestId('nav-admin-terminal')).toBeVisible()
+  await globalSearch.focus()
+  await expect(page.getByTestId('nav-admin-terminal')).toBeHidden()
+  await administration.click()
+  await expect(page.getByTestId('nav-admin-terminal')).toBeVisible()
+  await page.getByTestId('nav-admin-terminal').click()
+  await expect(page).toHaveURL(/\/admin\/terminal$/)
+  await administration.focus()
+  await expect(administration).toHaveCSS('background-color', /(?:,|\/)\s*0\.1\)$/)
+})
+
 test('header and navigation controls remain visually borderless', async ({ page }) => {
   await page.goto(`${appPath}/clients`)
   const sidebarToggle = page.getByRole('button', { name: 'Toggle Sidebar', exact: true })
@@ -283,6 +313,7 @@ test('header and navigation controls remain visually borderless', async ({ page 
   await expect(administration).toBeVisible()
   await expect(administration).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   await expect(administration).toHaveCSS('box-shadow', 'none')
+  await expect(administration).toHaveCSS('color', 'rgb(255, 255, 255)')
   await administration.focus()
   await administration.press('Tab')
   await page.keyboard.press('Shift+Tab')

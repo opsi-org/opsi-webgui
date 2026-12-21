@@ -15,7 +15,6 @@
     <template v-if="inline">
       <CoreAppSelectMenu
         v-if="clientIds.length > 0"
-        open-on-hover
         borderless
         no-caret
         size="xs"
@@ -47,7 +46,6 @@
       <CoreAppSelectMenu
         v-if="clientIds.length > 0"
         command
-        open-on-hover
         borderless
         no-caret
         size="sm"

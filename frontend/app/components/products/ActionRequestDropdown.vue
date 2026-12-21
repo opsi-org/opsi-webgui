@@ -15,7 +15,6 @@
       v-if="hasClientsSelected && hasProductsSelected"
       :items="bulkActionItems"
       :model-value="selectedBulkAction"
-      open-on-hover
       borderless
       no-caret
       size="xs"
@@ -61,7 +60,6 @@
         size="xs"
         class="min-w-24"
         :class="requestColorClass"
-        open-on-hover
         :aria-label="`${currentLabel}: ${$t('actions.request')}`"
         @update:model-value="handleChange"
       >

@@ -72,10 +72,9 @@
               >
                 {{ param.configId }}
               </span>
-              <span
-                class="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/paramrow:opacity-100 group-focus-within/paramrow:opacity-100 transition-opacity"
-              >
+              <span class="flex items-center gap-0.5 shrink-0">
                 <CoreAppButton
+                  v-if="!canManageGlobalConfigs"
                   size="xs"
                   :icon="clipboard.isCopied(param.configId) ? icons.check : icons.copy"
                   variant="ghost"
@@ -95,28 +94,22 @@
                     :aria-label="param.description"
                   />
                 </CoreAppTooltip>
-                <CoreAppButton
+                <CoreAppSelectMenu
                   v-if="canManageGlobalConfigs"
+                  borderless
+                  no-caret
                   size="xs"
-                  :icon="icons.pencilSquare"
-                  variant="ghost"
-                  color="neutral"
-                  class="h-5! min-h-5! px-1!"
-                  :title="String($t('config.editConfiguration', { configId: param.configId }))"
-                  :aria-label="String($t('config.editConfiguration', { configId: param.configId }))"
-                  @click="editConfiguration(param)"
-                />
-                <CoreAppButton
-                  v-if="canManageGlobalConfigs"
-                  size="xs"
-                  :icon="icons.delete"
-                  intent="destructive"
-                  variant="ghost"
-                  class="h-5! min-h-5! px-1!"
-                  :title="String($t('config.deleteConfiguration', { configId: param.configId }))"
-                  :aria-label="String($t('config.deleteConfiguration', { configId: param.configId }))"
-                  @click="deleteConfiguration(param)"
-                />
+                  :items="parameterActionItems(param)"
+                  :model-value="null"
+                  :aria-label="`${$t('config.title')}: ${param.configId}`"
+                  :ui="{ content: 'max-h-64 overflow-y-auto' }"
+                  @update:model-value="(value: unknown) => handleParameterAction(param, value)"
+                >
+                  <CoreAppIcon :name="icons.moreVertical" class="w-4 h-4" />
+                  <template #item-leading="{ item }">
+                    <CoreAppIcon :name="parameterActionItem(item).icon" class="w-4 h-4 shrink-0" />
+                  </template>
+                </CoreAppSelectMenu>
               </span>
               <span v-if="changedParams.has(param.configId)" class="inline-flex items-center text-xs text-(--color-changed-text) ml-0.5">
                 <CoreAppIcon :name="icons.pencilSquare" class="w-3 h-3" />
@@ -245,6 +238,43 @@
 
   async function copyToClipboard(text: string) {
     await clipboard.copy(text)
+  }
+
+  interface ParameterActionItem {
+    label: string
+    value: 'copy' | 'edit' | 'delete'
+    icon: string
+  }
+
+  function parameterActionItems(param: Param): ParameterActionItem[] {
+    return [
+      {
+        label: String($t('common.copy')),
+        value: 'copy',
+        icon: clipboard.isCopied(param.configId) ? icons.value.check : icons.value.copy,
+      },
+      {
+        label: String($t('config.editConfiguration', { configId: param.configId })),
+        value: 'edit',
+        icon: icons.value.pencilSquare,
+      },
+      {
+        label: String($t('config.deleteConfiguration', { configId: param.configId })),
+        value: 'delete',
+        icon: icons.value.delete,
+      },
+    ]
+  }
+
+  function parameterActionItem(item: unknown): ParameterActionItem {
+    return item as ParameterActionItem
+  }
+
+  function handleParameterAction(param: Param, value: unknown) {
+    const action = parameterActionItem(value).value
+    if (action === 'copy') copyToClipboard(param.configId)
+    if (action === 'edit') editConfiguration.value(param)
+    if (action === 'delete') deleteConfiguration.value(param)
   }
 
   function buildTree(params: Param[]): TreeNode[] {
