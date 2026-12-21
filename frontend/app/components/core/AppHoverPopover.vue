@@ -21,7 +21,6 @@
         :class="contentClass"
         role="dialog"
         :aria-label="title || ariaLabel"
-        @keydown.esc="closeNow"
       >
         <h3
           v-if="title"
