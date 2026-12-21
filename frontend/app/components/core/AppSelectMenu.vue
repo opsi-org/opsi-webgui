@@ -35,6 +35,13 @@
     // { label, value } item instead of just its value. Every item list here is that shape,
     // so default it the same way USelect always did, unless a caller overrides it.
     if (a.valueKey === undefined) a.valueKey = 'value'
+    if (a.searchInput === undefined && a['search-input'] === undefined) {
+      const items: unknown[] = Array.isArray(a.items) ? a.items.flat() : []
+      const optionCount = items.filter(
+        (item) => !(typeof item === 'object' && item !== null && 'type' in item && (item.type === 'label' || item.type === 'separator')),
+      ).length
+      a.searchInput = optionCount >= 7
+    }
     if (props.borderless && a.variant === undefined) a.variant = 'ghost'
     if (props.noCaret) a.trailing = false
     // The theme clamps the popup to the trigger's own width; grow it to fit the item
