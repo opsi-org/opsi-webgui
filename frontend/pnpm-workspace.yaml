@@ -7,6 +7,7 @@ overrides:
   tar@<8.0.2: ^8.0.2
   css-what@>=2.0.0 <8.1.0: ^8.1.0
   semver@>=7.0.0 <7.8.6: ^7.8.6
+  parse5@>=7.0.0 <8.1.1: ^8.1.1
 
 allowBuilds:
   '@parcel/watcher': true
