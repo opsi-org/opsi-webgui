@@ -558,19 +558,6 @@
       }
     }
   },
-  "pages": {
-    "admin.diag.health": "Check system health and issues",
-    "admin.diag.mods": "View licensed modules overview",
-    "admin.diag.system": "View system diagnostics",
-    "admin.maintenance": "Manage locked clients, locked products, application state, and backups",
-    "admin.terminal": "Direct access to the server terminal",
-    "clients": "View and manage clients",
-    "dashboard": "Get a quick overview. Click dashboard cards to navigate to specific pages.",
-    "groups": "Organize clients and products in groups.",
-    "products": "View and manage localboot and netboot products",
-    "servers": "View and manage servers",
-    "support": "Quick access to support resources and release notes"
-  },
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Has failed action result",

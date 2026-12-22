@@ -558,19 +558,6 @@
       }
     }
   },
-  "pages": {
-    "admin.diag.health": "Vérifier l'état de santé et les problèmes du système",
-    "admin.diag.mods": "Afficher l'aperçu des modules sous licence",
-    "admin.diag.system": "Afficher les diagnostics système",
-    "admin.maintenance": "Gérer les clients verrouillés, les produits verrouillés, l'état de l'application et les sauvegardes",
-    "admin.terminal": "Accès direct au terminal du serveur",
-    "clients": "Afficher et gérer les clients",
-    "dashboard": "Obtenez une vue d'ensemble rapide. Cliquez sur les cartes du tableau de bord pour accéder à des pages spécifiques.",
-    "groups": "Organiser les clients et les produits en groupes.",
-    "products": "Afficher et gérer les produits localboot et netboot",
-    "servers": "Afficher et gérer les serveurs",
-    "support": "Accès rapide aux ressources d'assistance et aux notes de version"
-  },
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Avec résultat d'action en échec",
