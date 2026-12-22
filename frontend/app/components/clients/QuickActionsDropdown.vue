@@ -13,22 +13,28 @@
   <div v-bind="attrs" class="relative">
     <!-- Inline mode: just a dropdown trigger icon (for row actions) -->
     <template v-if="inline">
-      <CoreAppSelectMenu
+      <UDropdownMenu
         v-if="clientIds.length > 0"
-        borderless
-        no-caret
-        size="xs"
         :items="actionItems"
-        :model-value="null"
+        filter
+        :open="actionMenuOpen"
+        :modal="false"
         :disabled="loading"
-        :aria-label="String($t('clients.actions'))"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
-        data-testid="client-quick-actions-trigger-inline"
         @update:open="actionMenuOpen = $event"
-        @update:model-value="handleActionSelect"
       >
-        <CoreAppLoadingSpinner v-if="loading" size="xs" />
-        <CoreAppIcon v-else :name="icons.moreVertical" class="w-4 h-4" />
+        <CoreAppButton
+          variant="ghost"
+          color="neutral"
+          size="xs"
+          square
+          :disabled="loading"
+          :aria-label="String($t('clients.actions'))"
+          data-testid="client-quick-actions-trigger-inline"
+        >
+          <CoreAppLoadingSpinner v-if="loading" size="xs" />
+          <CoreAppIcon v-else :name="icons.moreVertical" class="w-4 h-4" />
+        </CoreAppButton>
         <template #item-leading="{ item }">
           <CoreAppImage
             v-if="menuItem(item).image"
@@ -39,28 +45,33 @@
           />
           <CoreAppIcon v-else :name="menuItem(item).icon" class="w-5 h-5 shrink-0" />
         </template>
-      </CoreAppSelectMenu>
+      </UDropdownMenu>
     </template>
     <!-- Standard mode: button with badge -->
     <template v-else>
-      <CoreAppSelectMenu
+      <UDropdownMenu
         v-if="clientIds.length > 0"
-        command
-        borderless
-        no-caret
-        size="sm"
         :items="actionItems"
-        :model-value="null"
-        :class="compact ? '' : 'w-full'"
-        :aria-label="`${clientIds.length} ${$t('clients.actions')}`"
+        filter
+        :open="actionMenuOpen"
+        :modal="false"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
-        data-testid="client-quick-actions-trigger"
         @update:open="actionMenuOpen = $event"
-        @update:model-value="handleActionSelect"
       >
-        <CoreAppIcon :name="icons.client" class="w-4 h-4" />
-        <CoreAppBadge size="xs" color="primary">{{ clientIds.length }}</CoreAppBadge>
-        <span v-if="!compact">{{ $t('clients.actions') }}</span>
+        <CoreAppButton
+          intent="command"
+          size="sm"
+          :class="[
+            compact ? '' : 'w-full',
+            'bg-transparent border border-(--color-primary) text-(--color-primary-soft-text) hover:bg-(--color-primary-soft-bg) disabled:opacity-50',
+          ]"
+          :aria-label="`${clientIds.length} ${$t('clients.actions')}`"
+          data-testid="client-quick-actions-trigger"
+        >
+          <CoreAppIcon :name="icons.client" class="w-4 h-4" />
+          <CoreAppBadge size="xs" color="primary">{{ clientIds.length }}</CoreAppBadge>
+          <span v-if="!compact">{{ $t('clients.actions') }}</span>
+        </CoreAppButton>
         <template #item-leading="{ item }">
           <CoreAppImage
             v-if="menuItem(item).image"
@@ -71,7 +82,7 @@
           />
           <CoreAppIcon v-else :name="menuItem(item).icon" class="w-5 h-5 shrink-0" />
         </template>
-      </CoreAppSelectMenu>
+      </UDropdownMenu>
       <CoreAppTooltip v-else :text="String($t('clients.selectFirst'))">
         <CoreAppButton
           intent="command"
@@ -313,7 +324,15 @@
   const actionMenuOpen = ref(false)
   const { eligibleClientIds: timerClientIds, disabled: timerDisabled } = useClientTimerEvent(() => props.clientIds, actionMenuOpen)
 
-  type ActionMenuItem = { label: string; icon: string; image?: string; darkImage?: string }
+  type ActionMenuItem = {
+    label: string
+    value: string
+    icon: string
+    image?: string
+    darkImage?: string
+    disabled: boolean
+    onSelect: () => void
+  }
   const menuItem = (i: unknown): ActionMenuItem => i as ActionMenuItem
 
   const confirmOpen = ref(false)
@@ -427,62 +446,31 @@
   })
 
   const actionItems = computed(() => {
-    const groups: Array<
-      Array<{
-        label: string
-        value: string
-        icon: string
-        image?: string
-        darkImage?: string
-        disabled: boolean
-      }>
-    > = []
+    const groups: ActionMenuItem[][] = []
+    const makeMenuItem = (action: (typeof allActions)[number], disabled: boolean): ActionMenuItem => ({
+      label: actionLabel(action.key),
+      value: action.key,
+      icon: action.icon,
+      image: 'image' in action ? action.image : undefined,
+      darkImage: 'darkImage' in action ? action.darkImage : undefined,
+      disabled,
+      onSelect: () => openConfirm(action.key),
+    })
     const mainActions = actions.value.filter((a) => a.key !== 'rename' && a.key !== 'delete')
     const renameAction = actions.value.find((a) => a.key === 'rename')
     const deleteAction = actions.value.find((a) => a.key === 'delete')
 
-    groups.push(
-      mainActions.map((action) => ({
-        label: actionLabel(action.key),
-        value: action.key,
-        icon: action.icon,
-        image: 'image' in action ? action.image : undefined,
-        darkImage: 'darkImage' in action ? action.darkImage : undefined,
-        disabled: isReadOnly.value || (action.key === 'timer' && timerDisabled.value),
-      })),
-    )
+    groups.push(mainActions.map((action) => makeMenuItem(action, isReadOnly.value || (action.key === 'timer' && timerDisabled.value))))
 
     if (renameAction || deleteAction) {
       const group: (typeof groups)[0] = []
-      if (renameAction) {
-        group.push({
-          label: actionLabel(renameAction.key),
-          value: renameAction.key,
-          icon: renameAction.icon,
-          disabled: isReadOnly.value,
-        })
-      }
-      if (deleteAction) {
-        group.push({
-          label: actionLabel(deleteAction.key),
-          value: deleteAction.key,
-          icon: deleteAction.icon,
-          disabled: isReadOnly.value || !canCreateClients.value,
-        })
-      }
+      if (renameAction) group.push(makeMenuItem(renameAction, isReadOnly.value))
+      if (deleteAction) group.push(makeMenuItem(deleteAction, isReadOnly.value || !canCreateClients.value))
       groups.push(group)
     }
 
     return groups
   })
-
-  // CoreAppSelectMenu is a value-picker, not an action menu: the model is never actually
-  // bound (kept null), so picking an item just fires this once instead of "selecting" it.
-  function handleActionSelect(value: unknown) {
-    if (typeof value !== 'string') return
-    const action = actionItems.value.flat().find((item) => item.value === value)
-    if (action && !action.disabled) openConfirm(value)
-  }
 
   function openConfirm(action: string) {
     currentAction.value = action

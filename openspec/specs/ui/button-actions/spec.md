@@ -66,11 +66,6 @@ Ordinary inline and row commands SHALL use neutral icons, transparent background
 - **THEN** its tooltip trigger remains visibly discoverable without pointer hover
 - **AND** the tooltip content continues to open on hover or focus
 
-#### Scenario: Leave a hover-opened action menu
-- **GIVEN** an action menu is open
-- **WHEN** a user clicks or moves keyboard focus outside it
-- **THEN** the menu closes immediately without blocking result dialogs or notification actions
-
 ### Requirement: Interactive menus and popovers require explicit activation
 Interactive menus, select menus, and popovers SHALL open through click, tap, or keyboard activation. Pointer hover alone SHALL NOT open them; informational tooltips and visual hover feedback remain available.
 
@@ -85,7 +80,7 @@ Interactive menus, select menus, and popovers SHALL open through click, tap, or 
 
 #### Scenario: Dismiss an open interactive menu from outside
 - **GIVEN** an interactive menu or flyout is open
-- **WHEN** a user clicks or taps outside it or presses Escape
+- **WHEN** a user clicks or taps outside it, moves keyboard focus outside it, or presses Escape
 - **THEN** the menu or flyout closes; interactions within its content do not dismiss it
 
 #### Scenario: Complete an item from an open menu

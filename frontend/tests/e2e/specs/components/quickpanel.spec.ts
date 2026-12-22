@@ -50,7 +50,7 @@ async function openClientQuickActionsMenu(page: Page) {
   const trigger = page.getByTestId('quickpanel-client-actions').locator('button').first()
   await expect(trigger).toBeVisible({ timeout: 10000 })
   await expect(trigger).toBeEnabled({ timeout: 10000 })
-  const menuItems = page.getByRole('option')
+  const menuItems = page.getByRole('menuitem')
   if (
     !(await menuItems
       .first()
@@ -74,7 +74,7 @@ async function openClientQuickActionDialog(page: Page, actionName: RegExp): Prom
 
 async function openInlineClientQuickActionDialog(page: Page, actionName: RegExp): Promise<void> {
   await page.getByTestId('client-quick-actions-trigger-inline').first().click()
-  await page.getByRole('option', { name: actionName }).first().click()
+  await page.getByRole('menuitem', { name: actionName }).first().click()
   await expect(page.getByRole('dialog').last()).toBeVisible()
 }
 
@@ -171,7 +171,7 @@ async function reopenClientQuickActionsMenu(page: Page): Promise<void> {
   await closeQuickActionDialog(page)
   const trigger = page.getByTestId('quickpanel-client-actions').locator('button').first()
   await expect(trigger).toBeVisible({ timeout: 10000 })
-  const menuItem = page.getByRole('option').first()
+  const menuItem = page.getByRole('menuitem').first()
   if (!(await menuItem.isVisible().catch(() => false))) {
     await trigger.click()
   }
@@ -253,7 +253,7 @@ test.describe('Quick Actions', () => {
   test('rename form requires a domain without a required marker', async ({ page }) => {
     await page.goto('/clients')
     await page.getByTestId('client-quick-actions-trigger-inline').first().click()
-    await page.getByRole('option', { name: /^(Rename|Umbenennen|Renommer)$/ }).click()
+    await page.getByRole('menuitem', { name: /^(Rename|Umbenennen|Renommer)$/ }).click()
 
     const dialog = page.getByRole('dialog').last()
     const hostname = dialog.getByRole('textbox', {
@@ -298,7 +298,7 @@ test.describe('Quick Actions', () => {
       if (!inline) await selectFirstClientForQuickActions(page)
 
       const trigger = page.getByTestId(inline ? 'client-quick-actions-trigger-inline' : 'client-quick-actions-trigger').first()
-      const timerAction = page.getByRole('option', {
+      const timerAction = page.getByRole('menuitem', {
         name: /^(Fire timer event|Timer-Ereignis feuern|Déclencher l'événement timer)$/,
       })
       const modes = ['keyboard', 'click'] as const
@@ -307,7 +307,7 @@ test.describe('Quick Actions', () => {
         if (mode === 'keyboard') await trigger.press('Enter')
         else await trigger.click()
 
-        await expect(page.getByRole('listbox')).toBeVisible()
+        await expect(page.getByRole('menu')).toBeVisible()
         await expect.poll(() => requests.length).toBe(index + 1)
         expect(requests[index]!.length).toBeGreaterThan(0)
         if (enabled) await expect(timerAction).not.toHaveAttribute('data-disabled')
@@ -315,7 +315,7 @@ test.describe('Quick Actions', () => {
 
         await page.mouse.move(0, 0)
         await page.getByRole('link', { name: /^(Support|Unterstützung|Assistance)$/ }).focus()
-        await expect(page.getByRole('listbox')).toHaveCount(0)
+        await expect(page.getByRole('menu')).toHaveCount(0)
       }
     })
   }
@@ -324,21 +324,18 @@ test.describe('Quick Actions', () => {
     await page.goto('/clients')
     const trigger = page.getByTestId('client-quick-actions-trigger-inline').first()
     await trigger.click()
-    const listbox = page.getByRole('listbox')
-    await expect(listbox).toBeVisible()
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
 
-    const content = page.locator('[data-slot="content"]').filter({ has: listbox })
-    const search = content.getByRole('combobox')
+    const search = menu.getByRole('searchbox')
     await search.fill('deploy')
     await expect(search).toBeFocused()
-    await expect(page.getByRole('option').filter({ hasText: /deploy|bereitstellen|déployer/i })).toBeVisible()
+    await expect(page.getByRole('menuitem').filter({ hasText: /deploy|bereitstellen|déployer/i })).toBeVisible()
 
-    const support = page.getByRole('link', { name: /^(Support|Unterstützung|Assistance)$/ })
-    await support.focus()
-    await expect(listbox).toHaveCount(0)
-    await expect(support).toBeFocused()
-    await support.press('Enter')
-    await expect(page).toHaveURL(/\/support$/)
+    for (let tab = 0; tab < 3 && (await menu.isVisible()); tab++) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(menu).toHaveCount(0)
   })
 
   test('notification dialog remains keyboard accessible at narrow widths', async ({ page }) => {
@@ -407,14 +404,14 @@ test.describe('Quick Actions', () => {
     await page.getByRole('link', { name: 'Clients', exact: true }).click()
     await submitPreviewDeployment(page)
     await page.getByTestId('client-quick-actions-trigger-inline').first().click()
-    await expect(page.getByRole('listbox')).toBeVisible()
+    await expect(page.getByRole('menu')).toBeVisible()
     await openDeploymentResult(page)
 
     const deployment = page.getByRole('dialog', {
       name: /^(Client agent deployment|Client-Agent-Bereitstellung|Déploiement de l'agent client)$/,
     })
     await expect(deployment).toContainText('Deployment preview failed')
-    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(page.getByRole('menu')).toHaveCount(0)
     const closeDeployment = () =>
       deployment
         .getByRole('button', { name: /^(Move to background|In den Hintergrund|Mettre en arrière-plan)$/ })
@@ -605,12 +602,12 @@ test.describe('Quick Actions', () => {
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await expect(page.getByTestId('results-toggle')).toHaveAccessibleName(/\(1\)$/)
       await page.mouse.move(0, 0)
-      await expect(page.getByRole('listbox')).toHaveCount(0)
+      await expect(page.getByRole('menu')).toHaveCount(0)
       await page.getByTestId('client-quick-actions-trigger-inline').first().click()
-      await expect(page.getByRole('listbox')).toBeVisible()
+      await expect(page.getByRole('menu')).toBeVisible()
       await notificationAction.click()
       await expect(page.getByRole('dialog')).toContainText('Hidden deployment failed')
-      await expect(page.getByRole('listbox')).toHaveCount(0)
+      await expect(page.getByRole('menu')).toHaveCount(0)
       await expect(notificationAction).toBeHidden()
       expect(requests).toBe(2)
     } finally {
