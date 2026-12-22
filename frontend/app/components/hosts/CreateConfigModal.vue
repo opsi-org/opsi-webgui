@@ -93,11 +93,17 @@
                 size="sm"
                 :label="String($t('config.multiValue'))"
                 :aria-describedby="configurationModeError ? 'config-mode-error' : undefined"
+                :ui="{ root: 'items-center', container: 'h-auto' }"
                 @update:model-value="handleMultiValueChange"
               />
             </span>
             <span class="flex items-center gap-2 text-sm">
-              <CoreAppCheckbox v-model="newConfig.editable" :label="String($t('common.editable'))" size="sm" />
+              <CoreAppCheckbox
+                v-model="newConfig.editable"
+                :label="String($t('common.editable'))"
+                size="sm"
+                :ui="{ root: 'items-center', container: 'h-auto' }"
+              />
             </span>
             <p v-if="configurationModeError" id="config-mode-error" role="alert" class="m-0 w-full text-xs text-error">
               {{ configurationModeError }}
