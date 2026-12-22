@@ -86,8 +86,8 @@
               @update:model-value="handleConfigTypeChange"
             />
           </CoreAppFormField>
-          <div class="flex flex-wrap items-center gap-4">
-            <span v-if="newConfig.type === 'UnicodeConfig'" class="flex items-center gap-2 text-sm">
+          <div v-if="newConfig.type === 'UnicodeConfig'" class="flex flex-wrap items-center gap-4">
+            <span class="flex items-center gap-2 text-sm">
               <CoreAppCheckbox
                 :model-value="newConfig.multiValue"
                 size="sm"
@@ -105,7 +105,7 @@
           </div>
           <div v-if="newConfig.type === 'UnicodeConfig'">
             <div class="mb-1">
-              <div class="flex items-center gap-1">
+              <div class="flex items-start gap-1">
                 <span class="text-sm font-medium">{{ $t('common.values') }}</span>
                 <span class="text-xs text-(--color-text-muted)">({{ $t('common.optional') }})</span>
                 <CoreAppButton

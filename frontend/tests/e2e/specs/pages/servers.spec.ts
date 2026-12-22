@@ -196,7 +196,7 @@ async function setupGlobalConfigEditing(
 }
 
 test.describe('Servers', () => {
-  test('Bool configuration creation hides multivalue and submits one boolean default', async ({ page }) => {
+  test('Bool configuration creation hides Unicode-only options and submits one boolean default', async ({ page }) => {
     let submittedConfig: unknown
     await page.route('**/opsidata/config', async (route) => {
       if (route.request().method() !== 'POST') return route.continue()
@@ -212,9 +212,28 @@ test.describe('Servers', () => {
     await expect(create).toBeDisabled()
     await configId.fill('test.bool.config')
     await expect(create).toBeEnabled()
+    await expect(dialog.getByRole('checkbox', { name: en.common.editable })).toBeVisible()
+    const expectGap = async (before: Locator, after: Locator, gap: number) => {
+      await expect
+        .poll(async () => {
+          const [beforeBox, afterBox] = await Promise.all([before.boundingBox(), after.boundingBox()])
+          return beforeBox && afterBox ? Math.abs(afterBox.y - beforeBox.y - beforeBox.height - gap) : Infinity
+        })
+        .toBeLessThanOrEqual(1)
+    }
+    const typeLabel = dialog.getByText(en.common.type, { exact: true })
+    const typeControl = dialog.getByRole('button', { name: en.common.type, exact: true })
+    const editableLabel = dialog.getByText(en.common.editable, { exact: true })
+    await expectGap(typeLabel, typeControl, 4)
+    await expectGap(typeControl, editableLabel, 12)
+    await expectGap(editableLabel, dialog.getByText(en.common.values, { exact: true }), 12)
     await dialog.getByText('Unicode', { exact: true }).click()
     await page.getByRole('option', { name: 'Bool', exact: true }).click()
     await expect(dialog.getByRole('checkbox', { name: en.config.multiValue })).toHaveCount(0)
+    await expect(dialog.getByRole('checkbox', { name: en.common.editable })).toHaveCount(0)
+    const defaultLabel = dialog.getByText(en.products.defaultValues, { exact: true })
+    await expectGap(typeControl, defaultLabel, 12)
+    await expectGap(defaultLabel, dialog.getByRole('button', { name: en.products.defaultValues, exact: true }), 4)
     await dialog.getByText('false', { exact: true }).click()
     await page.getByRole('option', { name: 'true', exact: true }).click()
     await create.click()
