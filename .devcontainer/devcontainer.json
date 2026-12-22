@@ -6,9 +6,6 @@
   "postCreateCommand": ".devcontainer/post_create.sh",
   "postStartCommand": ".devcontainer/post_start.sh",
   "workspaceFolder": "/workspace",
-  "mounts": [
-    "source=${localEnv:HOME}/Projekte,target=${localEnv:HOME}/Projekte,type=bind"
-  ],
   "containerEnv": {
     "DEV_USER": "${localEnv:USER}",
     "DEV_UID": "${localEnv:UID}",
