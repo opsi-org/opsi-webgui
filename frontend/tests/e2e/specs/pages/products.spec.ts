@@ -119,7 +119,6 @@ test.describe('Products', () => {
             await expect(depContent).toBeVisible({ timeout: 10000 })
           }
         }
-
       },
       vrMask: ['[class*="timestamp"]', '[class*="time"]', '[class*="version"]'],
       elementShots: [

@@ -942,7 +942,6 @@ test.describe('Clients', () => {
           expect(await getTableRowCount(p)).toBeGreaterThan(0)
         }
 
-
         // Ensure quickpanel is open and tabs are available
         const panel = p.getByTestId('quickpanel')
         await ensureQuickPanelOpen(p)
