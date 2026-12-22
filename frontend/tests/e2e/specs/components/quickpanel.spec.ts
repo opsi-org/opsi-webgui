@@ -286,7 +286,7 @@ test.describe('Quick Actions', () => {
   })
 
   for (const inline of [true, false]) {
-    test(`timer-event availability refreshes for ${inline ? 'row' : 'bulk'} hover, keyboard and click menus`, async ({ page }) => {
+    test(`timer-event availability refreshes for ${inline ? 'row' : 'bulk'} keyboard and click menus`, async ({ page }) => {
       let enabled = true
       const requests: string[][] = []
       await page.route('**/opsidata/clients/timer-event-enabled', async (route) => {
@@ -301,11 +301,10 @@ test.describe('Quick Actions', () => {
       const timerAction = page.getByRole('option', {
         name: /^(Fire timer event|Timer-Ereignis feuern|Déclencher l'événement timer)$/,
       })
-      const modes = ['hover', 'keyboard', 'click'] as const
+      const modes = ['keyboard', 'click'] as const
       for (const [index, mode] of modes.entries()) {
         enabled = mode !== 'keyboard'
-        if (mode === 'hover') await trigger.hover()
-        else if (mode === 'keyboard') await trigger.press('Enter')
+        if (mode === 'keyboard') await trigger.press('Enter')
         else await trigger.click()
 
         await expect(page.getByRole('listbox')).toBeVisible()
@@ -321,10 +320,10 @@ test.describe('Quick Actions', () => {
     })
   }
 
-  test('hover action menus keep search usable and close when keyboard focus leaves', async ({ page }) => {
+  test('action menus keep search usable and close when keyboard focus leaves', async ({ page }) => {
     await page.goto('/clients')
     const trigger = page.getByTestId('client-quick-actions-trigger-inline').first()
-    await trigger.hover()
+    await trigger.click()
     const listbox = page.getByRole('listbox')
     await expect(listbox).toBeVisible()
 
@@ -407,7 +406,7 @@ test.describe('Quick Actions', () => {
     await page.goto('/support')
     await page.getByRole('link', { name: 'Clients', exact: true }).click()
     await submitPreviewDeployment(page)
-    await page.getByTestId('client-quick-actions-trigger-inline').first().hover()
+    await page.getByTestId('client-quick-actions-trigger-inline').first().click()
     await expect(page.getByRole('listbox')).toBeVisible()
     await openDeploymentResult(page)
 
@@ -607,7 +606,7 @@ test.describe('Quick Actions', () => {
       await expect(page.getByTestId('results-toggle')).toHaveAccessibleName(/\(1\)$/)
       await page.mouse.move(0, 0)
       await expect(page.getByRole('listbox')).toHaveCount(0)
-      await page.getByTestId('client-quick-actions-trigger-inline').first().hover()
+      await page.getByTestId('client-quick-actions-trigger-inline').first().click()
       await expect(page.getByRole('listbox')).toBeVisible()
       await notificationAction.click()
       await expect(page.getByRole('dialog')).toContainText('Hidden deployment failed')

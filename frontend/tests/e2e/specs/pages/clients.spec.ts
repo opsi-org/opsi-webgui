@@ -942,8 +942,8 @@ test.describe('Clients', () => {
           expect(await getTableRowCount(p)).toBeGreaterThan(0)
         }
 
-        // Row actions use a hover-open select, with listbox/option semantics.
-        await firstRow.getByTestId('client-quick-actions-trigger-inline').hover()
+        // Row actions use an explicit select menu with listbox/option semantics.
+        await firstRow.getByTestId('client-quick-actions-trigger-inline').click()
         const actions = p.getByRole('listbox')
         await expect(actions).toBeVisible()
         expect(await actions.getByRole('option').count()).toBeGreaterThan(0)
@@ -994,7 +994,7 @@ test.describe('Clients', () => {
           captureSelector: '[role="listbox"]',
           before: async (p) => {
             await waitForTable(p)
-            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-quick-actions-trigger-inline').hover()
+            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-quick-actions-trigger-inline').click()
             await expect(p.getByRole('listbox')).toBeVisible()
           },
           after: async (p) => {
