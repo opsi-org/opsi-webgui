@@ -237,6 +237,30 @@ async def test_updating_configuration_uses_config_update_objects(
 
 
 @pytest.mark.asyncio
+async def test_updating_configuration_without_possible_values(
+	request_with_user: Request,
+	permission_backend: SimpleNamespace,
+	monkeypatch: pytest.MonkeyPatch,
+) -> None:
+	permission_backend.server_write = True
+	config_id = "test.empty-config"
+	config = SimpleNamespace(possibleValues=[])
+	monkeypatch.setattr(config_api.backend, "config_getObjects", lambda **filters: [config] if filters.get("id") == config_id else [])
+	update_objects = MagicMock()
+	monkeypatch.setattr(config_api.backend, "config_updateObjects", update_objects)
+
+	response = await config_api.update_config(
+		request=request_with_user,
+		config_id=config_id,
+		config=config_api.ConfigComplete(configId=config_id, possibleValues=["new"], defaultValues=["new"]),
+	)
+
+	assert response.status_code == 200
+	assert update_objects.call_args.args[0][0]["possibleValues"] == ["new"]
+	assert update_objects.call_args.args[0][0]["defaultValues"] == ["new"]
+
+
+@pytest.mark.asyncio
 async def test_creating_empty_unicode_configuration_does_not_require_value_rows(
 	request_with_user: Request,
 	permission_backend: SimpleNamespace,

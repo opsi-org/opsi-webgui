@@ -347,6 +347,25 @@ def test_update_configuration_definition_and_reset_values_on_type_change(config,
 			f"{config.external_url}{API_ROOT}/config/{config_id}",
 			auth=(ADMIN_USER, ADMIN_PASS),
 			json={
+				"configId": config_id,
+				"type": "UnicodeConfig",
+				"description": "Updated description",
+				"editable": True,
+				"multiValue": False,
+				"possibleValues": ["restored"],
+				"defaultValues": ["restored"],
+			},
+			verify=False,
+		)
+		assert response.status_code == status.HTTP_200_OK, response.text
+		unicode_config = _get_server_config(config, config_id)
+		assert unicode_config["possibleValues"] == ["restored"]
+		assert unicode_config["value"] == "restored"
+
+		response = requests.put(
+			f"{config.external_url}{API_ROOT}/config/{config_id}",
+			auth=(ADMIN_USER, ADMIN_PASS),
+			json={
 				"configId": f"{config_id}.changed",
 				"type": "UnicodeConfig",
 				"description": "Should not update",
