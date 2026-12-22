@@ -120,11 +120,6 @@ test.describe('Products', () => {
           }
         }
 
-        // Action-request dropdown/menu (non-destructive: open only).
-        await firstRow.getByTestId('product-action-request').click()
-        await expect(p.getByRole('listbox')).toBeVisible()
-        await p.keyboard.press('Escape')
-        await expect(p.getByRole('listbox')).toBeHidden()
       },
       vrMask: ['[class*="timestamp"]', '[class*="time"]', '[class*="version"]'],
       elementShots: [

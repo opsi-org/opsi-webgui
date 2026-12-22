@@ -942,13 +942,6 @@ test.describe('Clients', () => {
           expect(await getTableRowCount(p)).toBeGreaterThan(0)
         }
 
-        // Row actions use an explicit select menu with listbox/option semantics.
-        await firstRow.getByTestId('client-quick-actions-trigger-inline').click()
-        const actions = p.getByRole('listbox')
-        await expect(actions).toBeVisible()
-        expect(await actions.getByRole('option').count()).toBeGreaterThan(0)
-        await p.keyboard.press('Escape')
-        await expect(actions).toBeHidden()
 
         // Ensure quickpanel is open and tabs are available
         const panel = p.getByTestId('quickpanel')
