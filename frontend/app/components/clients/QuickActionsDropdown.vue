@@ -10,31 +10,26 @@
   ClientsQuickActionsDropdown - Bulk action dropdown for selected clients (on-demand, reboot, etc).
 -->
 <template>
-  <div v-bind="attrs" class="relative">
+  <div ref="actionMenuContainer" v-bind="attrs" class="relative">
     <!-- Inline mode: just a dropdown trigger icon (for row actions) -->
     <template v-if="inline">
-      <UDropdownMenu
+      <CoreAppSelectMenu
         v-if="clientIds.length > 0"
+        borderless
+        no-caret
+        size="xs"
         :items="actionItems"
-        filter
+        :model-value="null"
         :open="actionMenuOpen"
-        :modal="false"
         :disabled="loading"
+        :aria-label="String($t('clients.actions'))"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
+        data-testid="client-quick-actions-trigger-inline"
         @update:open="actionMenuOpen = $event"
+        @update:model-value="handleActionSelect"
       >
-        <CoreAppButton
-          variant="ghost"
-          color="neutral"
-          size="xs"
-          square
-          :disabled="loading"
-          :aria-label="String($t('clients.actions'))"
-          data-testid="client-quick-actions-trigger-inline"
-        >
-          <CoreAppLoadingSpinner v-if="loading" size="xs" />
-          <CoreAppIcon v-else :name="icons.moreVertical" class="w-4 h-4" />
-        </CoreAppButton>
+        <CoreAppLoadingSpinner v-if="loading" size="xs" />
+        <CoreAppIcon v-else :name="icons.moreVertical" class="w-4 h-4" />
         <template #item-leading="{ item }">
           <CoreAppImage
             v-if="menuItem(item).image"
@@ -45,33 +40,29 @@
           />
           <CoreAppIcon v-else :name="menuItem(item).icon" class="w-5 h-5 shrink-0" />
         </template>
-      </UDropdownMenu>
+      </CoreAppSelectMenu>
     </template>
     <!-- Standard mode: button with badge -->
     <template v-else>
-      <UDropdownMenu
+      <CoreAppSelectMenu
         v-if="clientIds.length > 0"
+        command
+        borderless
+        no-caret
+        size="sm"
         :items="actionItems"
-        filter
+        :model-value="null"
         :open="actionMenuOpen"
-        :modal="false"
+        :class="compact ? '' : 'w-full'"
+        :aria-label="`${clientIds.length} ${$t('clients.actions')}`"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
+        data-testid="client-quick-actions-trigger"
         @update:open="actionMenuOpen = $event"
+        @update:model-value="handleActionSelect"
       >
-        <CoreAppButton
-          intent="command"
-          size="sm"
-          :class="[
-            compact ? '' : 'w-full',
-            'bg-transparent border border-(--color-primary) text-(--color-primary-soft-text) hover:bg-(--color-primary-soft-bg) disabled:opacity-50',
-          ]"
-          :aria-label="`${clientIds.length} ${$t('clients.actions')}`"
-          data-testid="client-quick-actions-trigger"
-        >
-          <CoreAppIcon :name="icons.client" class="w-4 h-4" />
-          <CoreAppBadge size="xs" color="primary">{{ clientIds.length }}</CoreAppBadge>
-          <span v-if="!compact">{{ $t('clients.actions') }}</span>
-        </CoreAppButton>
+        <CoreAppIcon :name="icons.client" class="w-4 h-4" />
+        <CoreAppBadge size="xs" color="primary">{{ clientIds.length }}</CoreAppBadge>
+        <span v-if="!compact">{{ $t('clients.actions') }}</span>
         <template #item-leading="{ item }">
           <CoreAppImage
             v-if="menuItem(item).image"
@@ -82,7 +73,7 @@
           />
           <CoreAppIcon v-else :name="menuItem(item).icon" class="w-5 h-5 shrink-0" />
         </template>
-      </UDropdownMenu>
+      </CoreAppSelectMenu>
       <CoreAppTooltip v-else :text="String($t('clients.selectFirst'))">
         <CoreAppButton
           intent="command"
@@ -321,18 +312,46 @@
   const deploymentStore = useDeploymentStore()
   const { isReadOnly, canCreateClients } = useUserPermissions()
   const { locale } = useI18n()
+  const actionMenuContainer = ref<HTMLElement | null>(null)
   const actionMenuOpen = ref(false)
   const { eligibleClientIds: timerClientIds, disabled: timerDisabled } = useClientTimerEvent(() => props.clientIds, actionMenuOpen)
 
-  type ActionMenuItem = {
-    label: string
-    value: string
-    icon: string
-    image?: string
-    darkImage?: string
-    disabled: boolean
-    onSelect: () => void
+  function getActionMenuContent(): Element | null {
+    const trigger = actionMenuContainer.value?.querySelector('[aria-controls]')
+    const listboxId = trigger?.getAttribute('aria-controls')
+    const listbox = listboxId ? actionMenuContainer.value?.ownerDocument.getElementById(listboxId) : null
+    return listbox?.closest('[data-slot="content"]') ?? listbox ?? null
   }
+
+  function isInsideActionMenu(target: EventTarget | null): boolean {
+    return target instanceof Node && (!!actionMenuContainer.value?.contains(target) || !!getActionMenuContent()?.contains(target))
+  }
+
+  function closeActionMenuOnOutsideFocus(event: FocusEvent) {
+    if (isInsideActionMenu(event.target)) return
+    actionMenuOpen.value = false
+    const target = event.target
+    if (!(target instanceof HTMLElement)) return
+    void nextTick(() => {
+      if (target.isConnected) target.focus({ preventScroll: true })
+    })
+  }
+
+  watch(
+    actionMenuOpen,
+    (open, _, onCleanup) => {
+      if (!open) return
+      const ownerDocument = actionMenuContainer.value?.ownerDocument
+      if (!ownerDocument) return
+      ownerDocument.addEventListener('focusin', closeActionMenuOnOutsideFocus, true)
+      onCleanup(() => {
+        ownerDocument.removeEventListener('focusin', closeActionMenuOnOutsideFocus, true)
+      })
+    },
+    { flush: 'sync' },
+  )
+
+  type ActionMenuItem = { label: string; icon: string; image?: string; darkImage?: string }
   const menuItem = (i: unknown): ActionMenuItem => i as ActionMenuItem
 
   const confirmOpen = ref(false)
@@ -446,31 +465,61 @@
   })
 
   const actionItems = computed(() => {
-    const groups: ActionMenuItem[][] = []
-    const makeMenuItem = (action: (typeof allActions)[number], disabled: boolean): ActionMenuItem => ({
-      label: actionLabel(action.key),
-      value: action.key,
-      icon: action.icon,
-      image: 'image' in action ? action.image : undefined,
-      darkImage: 'darkImage' in action ? action.darkImage : undefined,
-      disabled,
-      onSelect: () => openConfirm(action.key),
-    })
+    const groups: Array<
+      Array<{
+        label: string
+        value: string
+        icon: string
+        image?: string
+        darkImage?: string
+        disabled: boolean
+      }>
+    > = []
     const mainActions = actions.value.filter((a) => a.key !== 'rename' && a.key !== 'delete')
     const renameAction = actions.value.find((a) => a.key === 'rename')
     const deleteAction = actions.value.find((a) => a.key === 'delete')
 
-    groups.push(mainActions.map((action) => makeMenuItem(action, isReadOnly.value || (action.key === 'timer' && timerDisabled.value))))
+    groups.push(
+      mainActions.map((action) => ({
+        label: actionLabel(action.key),
+        value: action.key,
+        icon: action.icon,
+        image: 'image' in action ? action.image : undefined,
+        darkImage: 'darkImage' in action ? action.darkImage : undefined,
+        disabled: isReadOnly.value || (action.key === 'timer' && timerDisabled.value),
+      })),
+    )
 
     if (renameAction || deleteAction) {
       const group: (typeof groups)[0] = []
-      if (renameAction) group.push(makeMenuItem(renameAction, isReadOnly.value))
-      if (deleteAction) group.push(makeMenuItem(deleteAction, isReadOnly.value || !canCreateClients.value))
+      if (renameAction) {
+        group.push({
+          label: actionLabel(renameAction.key),
+          value: renameAction.key,
+          icon: renameAction.icon,
+          disabled: isReadOnly.value,
+        })
+      }
+      if (deleteAction) {
+        group.push({
+          label: actionLabel(deleteAction.key),
+          value: deleteAction.key,
+          icon: deleteAction.icon,
+          disabled: isReadOnly.value || !canCreateClients.value,
+        })
+      }
       groups.push(group)
     }
 
     return groups
   })
+
+  // The select menu's model remains null; selecting an option dispatches its action.
+  function handleActionSelect(value: unknown) {
+    if (typeof value !== 'string') return
+    const action = actionItems.value.flat().find((item) => item.value === value)
+    if (action && !action.disabled) openConfirm(value)
+  }
 
   function openConfirm(action: string) {
     currentAction.value = action
