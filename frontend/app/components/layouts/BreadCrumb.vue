@@ -11,7 +11,7 @@
 -->
 <template>
   <div class="shrink-0 px-3 md:px-4 py-1.5 border-b border-(--color-border) bg-(--color-surface)">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+    <div class="flex items-center">
       <nav class="flex items-center gap-1.5 text-xs overflow-x-auto" :aria-label="$t('nav.breadcrumb')" tabindex="0">
         <template v-for="(crumb, i) in breadcrumbs" :key="i">
           <CoreAppIcon v-if="i > 0" :name="icons.chevronRight" class="w-2.5 h-2.5 text-(--color-text-muted) shrink-0" />
@@ -29,9 +29,6 @@
           </h1>
         </template>
       </nav>
-      <span v-if="pageDescription" class="text-xs hidden sm:inline">
-        {{ pageDescription }}
-      </span>
     </div>
   </div>
 </template>
@@ -104,28 +101,6 @@
 
     return crumbs
   })
-
-  const getPageDescription = (path: string): string => {
-    const normalizedPath = path.replace(/^\//, '')
-    const exactMatches: Record<string, string> = {
-      dashboard: $t('pages.dashboard'),
-      'admin/terminal': $t('pages.admin.terminal'),
-      'admin/diagnostics/healthcheck': $t('pages.admin.diag.health'),
-      'admin/diagnostics/modules': $t('pages.admin.diag.mods'),
-      'admin/diagnostics/system': $t('pages.admin.diag.system'),
-      'admin/maintenance': $t('pages.admin.maintenance'),
-      servers: $t('pages.servers'),
-      clients: $t('pages.clients'),
-      products: $t('pages.products'),
-      groups: $t('pages.groups'),
-      support: $t('pages.support'),
-    }
-    if (exactMatches[normalizedPath]) return exactMatches[normalizedPath]
-
-    return ''
-  }
-
-  const pageDescription = computed(() => getPageDescription($route.path))
 
   const productScopeIcon = computed(() => (selectionStore.selectedClients.length > 0 ? icons.client : icons.server))
   const productScopeCount = computed(() =>

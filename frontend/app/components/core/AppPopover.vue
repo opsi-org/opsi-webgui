@@ -10,12 +10,7 @@
   CoreAppPopover - UI library popover wrapper.
 -->
 <template>
-  <UPopover v-if="openOnHover" v-bind="$attrs" mode="hover" :open-delay="openDelay" :close-delay="closeDelay">
-    <template v-for="(_, name) in $slots" :key="name" #[name]="slotData">
-      <slot :name="name" v-bind="slotData || {}" />
-    </template>
-  </UPopover>
-  <UPopover v-else v-bind="$attrs">
+  <UPopover v-bind="$attrs">
     <template v-for="(_, name) in $slots" :key="name" #[name]="slotData">
       <slot :name="name" v-bind="slotData || {}" />
     </template>
@@ -24,9 +19,4 @@
 
 <script setup lang="ts">
   defineOptions({ inheritAttrs: false })
-
-  withDefaults(defineProps<{ openOnHover?: boolean; openDelay?: number; closeDelay?: number }>(), {
-    openDelay: 120,
-    closeDelay: 280,
-  })
 </script>

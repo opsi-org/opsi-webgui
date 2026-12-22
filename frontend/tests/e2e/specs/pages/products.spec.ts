@@ -119,12 +119,6 @@ test.describe('Products', () => {
             await expect(depContent).toBeVisible({ timeout: 10000 })
           }
         }
-
-        // Action-request dropdown/menu (non-destructive: open only).
-        await firstRow.getByTestId('product-action-request').hover()
-        await expect(p.getByRole('listbox')).toBeVisible()
-        await p.keyboard.press('Escape')
-        await expect(p.getByRole('listbox')).toBeHidden()
       },
       vrMask: ['[class*="timestamp"]', '[class*="time"]', '[class*="version"]'],
       elementShots: [
@@ -137,7 +131,7 @@ test.describe('Products', () => {
           captureSelector: '[role="listbox"]',
           before: async (p) => {
             await p.mouse.move(0, 0)
-            await p.locator('tr[id^="products-localboot-row-"]').first().getByTestId('product-action-request').hover()
+            await p.locator('tr[id^="products-localboot-row-"]').first().getByTestId('product-action-request').click()
             await expect(p.getByRole('listbox')).toBeVisible()
           },
           after: async (p) => {

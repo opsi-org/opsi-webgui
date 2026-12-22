@@ -340,7 +340,7 @@ def update_config(  # pylint: disable=invalid-name, too-many-locals, too-many-st
 				http_status=status.HTTP_400_BAD_REQUEST,
 			)
 
-	configs = backend.config_getObjects(configId=config_id)
+	configs = backend.config_getObjects(id=config_id)
 	if not configs:
 		raise OpsiApiException(
 			message=f"Config '{config_id}' does not exist.",
@@ -551,7 +551,7 @@ def remove_config_value(request: Request, data: ConfigValueRemoval) -> RESTRespo
 	"""
 	Remove a possible value from an editable server configuration.
 	"""
-	configs = backend.config_getObjects(configId=data.configId)
+	configs = backend.config_getObjects(id=data.configId)
 	if not configs:
 		raise OpsiApiException(
 			message=f"Config '{data.configId}' does not exist.",

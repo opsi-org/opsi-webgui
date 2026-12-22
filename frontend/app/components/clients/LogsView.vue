@@ -22,7 +22,6 @@
           value-key="value"
           label-key="label"
           size="xs"
-          open-on-hover
         />
       </div>
       <div v-if="logContent.length > 0" class="flex flex-col gap-1 min-w-30">

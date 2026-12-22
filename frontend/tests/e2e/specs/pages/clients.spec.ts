@@ -942,14 +942,6 @@ test.describe('Clients', () => {
           expect(await getTableRowCount(p)).toBeGreaterThan(0)
         }
 
-        // Row actions use a hover-open select, with listbox/option semantics.
-        await firstRow.getByTestId('client-quick-actions-trigger-inline').hover()
-        const actions = p.getByRole('listbox')
-        await expect(actions).toBeVisible()
-        expect(await actions.getByRole('option').count()).toBeGreaterThan(0)
-        await p.keyboard.press('Escape')
-        await expect(actions).toBeHidden()
-
         // Ensure quickpanel is open and tabs are available
         const panel = p.getByTestId('quickpanel')
         await ensureQuickPanelOpen(p)
@@ -994,7 +986,7 @@ test.describe('Clients', () => {
           captureSelector: '[role="listbox"]',
           before: async (p) => {
             await waitForTable(p)
-            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-quick-actions-trigger-inline').hover()
+            await p.locator('tr[id^="clients-row-"]').first().getByTestId('client-quick-actions-trigger-inline').click()
             await expect(p.getByRole('listbox')).toBeVisible()
           },
           after: async (p) => {

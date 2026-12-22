@@ -31,7 +31,7 @@
       {{ t('message.translationMissing') }}
     </a>
   </div>
-  <CoreAppPopover v-else open-on-hover :content="{ side: direction === 'up' ? 'top' : 'bottom', align: 'end' }">
+  <CoreAppPopover v-else :content="{ side: direction === 'up' ? 'top' : 'bottom', align: 'end' }">
     <CoreAppButton color="primary" size="xs" data-testid="language-dropdown" :title="String(t('common.settings'))">
       <CoreAppIcon :name="icons.language" class="w-3.5 h-3.5" />
       <span class="text-xs font-medium">{{ currentLocale.toUpperCase() }}</span>

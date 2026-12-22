@@ -83,22 +83,27 @@
               :model-value="newConfig.type"
               :items="configTypeOptions"
               size="sm"
-              open-on-hover
               @update:model-value="handleConfigTypeChange"
             />
           </CoreAppFormField>
-          <div class="flex flex-wrap items-center gap-4">
-            <span v-if="newConfig.type === 'UnicodeConfig'" class="flex items-center gap-2 text-sm">
+          <div v-if="newConfig.type === 'UnicodeConfig'" class="flex flex-wrap items-center gap-4">
+            <span class="flex items-center gap-2 text-sm">
               <CoreAppCheckbox
                 :model-value="newConfig.multiValue"
                 size="sm"
                 :label="String($t('config.multiValue'))"
                 :aria-describedby="configurationModeError ? 'config-mode-error' : undefined"
+                :ui="{ root: 'items-center', container: 'h-auto' }"
                 @update:model-value="handleMultiValueChange"
               />
             </span>
             <span class="flex items-center gap-2 text-sm">
-              <CoreAppCheckbox v-model="newConfig.editable" :label="String($t('common.editable'))" size="sm" />
+              <CoreAppCheckbox
+                v-model="newConfig.editable"
+                :label="String($t('common.editable'))"
+                size="sm"
+                :ui="{ root: 'items-center', container: 'h-auto' }"
+              />
             </span>
             <p v-if="configurationModeError" id="config-mode-error" role="alert" class="m-0 w-full text-xs text-error">
               {{ configurationModeError }}
@@ -106,7 +111,7 @@
           </div>
           <div v-if="newConfig.type === 'UnicodeConfig'">
             <div class="mb-1">
-              <div class="flex items-center gap-1">
+              <div class="flex items-start gap-1">
                 <span class="text-sm font-medium">{{ $t('common.values') }}</span>
                 <span class="text-xs text-(--color-text-muted)">({{ $t('common.optional') }})</span>
                 <CoreAppButton

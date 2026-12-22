@@ -558,19 +558,6 @@
       }
     }
   },
-  "pages": {
-    "admin.diag.health": "Systemgesundheit und Probleme überprüfen",
-    "admin.diag.mods": "Übersicht der lizenzierten Module anzeigen",
-    "admin.diag.system": "Systemdiagnose anzeigen",
-    "admin.maintenance": "Wartung: gesperrte Clients, gesperrte Produkte, Anwendungsstatus festlegen, Backups erstellen oder wiederherstellen",
-    "admin.terminal": "Direkter Zugriff auf das Server-Terminal",
-    "clients": "Clients anzeigen und verwalten",
-    "dashboard": "Schnellübersicht erhalten. Klicken Sie auf die Dashboard-Karten, um schnell zu bestimmten Seiten zu navigieren.",
-    "groups": "Organisieren Sie Clients und Produkte in Gruppen.",
-    "products": "Localboot- und Netboot-Produkte sowie deren Eigenschaften und Abhängigkeiten anzeigen und verwalten",
-    "servers": "Server anzeigen und verwalten",
-    "support": "Schnellzugriff auf Support-Ressourcen und Versionshinweise"
-  },
   "products": {
     "advancedFilters": {
       "hasFailedActionResult": "Mit fehlgeschlagenem Aktionsergebnis",

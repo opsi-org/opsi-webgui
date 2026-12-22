@@ -78,7 +78,7 @@ test.describe('User permissions', () => {
       await page.goto('/clients/', { waitUntil: 'domcontentloaded' })
 
       if (collapsed) {
-        await page.locator('aside a[title][href*="/admin/"]').hover()
+        await page.getByTestId('nav-admin-trigger').click()
       } else {
         await page.locator('aside').getByRole('button', { name: /admin/i }).click()
       }

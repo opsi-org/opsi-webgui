@@ -10,17 +10,17 @@
   ClientsQuickActionsDropdown - Bulk action dropdown for selected clients (on-demand, reboot, etc).
 -->
 <template>
-  <div v-bind="attrs" class="relative">
+  <div ref="actionMenuContainer" v-bind="attrs" class="relative">
     <!-- Inline mode: just a dropdown trigger icon (for row actions) -->
     <template v-if="inline">
       <CoreAppSelectMenu
         v-if="clientIds.length > 0"
-        open-on-hover
         borderless
         no-caret
         size="xs"
         :items="actionItems"
         :model-value="null"
+        :open="actionMenuOpen"
         :disabled="loading"
         :aria-label="String($t('clients.actions'))"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
@@ -47,12 +47,12 @@
       <CoreAppSelectMenu
         v-if="clientIds.length > 0"
         command
-        open-on-hover
         borderless
         no-caret
         size="sm"
         :items="actionItems"
         :model-value="null"
+        :open="actionMenuOpen"
         :class="compact ? '' : 'w-full'"
         :aria-label="`${clientIds.length} ${$t('clients.actions')}`"
         :ui="{ content: 'max-h-96 overflow-y-auto' }"
@@ -312,8 +312,44 @@
   const deploymentStore = useDeploymentStore()
   const { isReadOnly, canCreateClients } = useUserPermissions()
   const { locale } = useI18n()
+  const actionMenuContainer = ref<HTMLElement | null>(null)
   const actionMenuOpen = ref(false)
   const { eligibleClientIds: timerClientIds, disabled: timerDisabled } = useClientTimerEvent(() => props.clientIds, actionMenuOpen)
+
+  function getActionMenuContent(): Element | null {
+    const trigger = actionMenuContainer.value?.querySelector('[aria-controls]')
+    const listboxId = trigger?.getAttribute('aria-controls')
+    const listbox = listboxId ? actionMenuContainer.value?.ownerDocument.getElementById(listboxId) : null
+    return listbox?.closest('[data-slot="content"]') ?? listbox ?? null
+  }
+
+  function isInsideActionMenu(target: EventTarget | null): boolean {
+    return target instanceof Node && (!!actionMenuContainer.value?.contains(target) || !!getActionMenuContent()?.contains(target))
+  }
+
+  function closeActionMenuOnOutsideFocus(event: FocusEvent) {
+    if (isInsideActionMenu(event.target)) return
+    actionMenuOpen.value = false
+    const target = event.target
+    if (!(target instanceof HTMLElement)) return
+    void nextTick(() => {
+      if (target.isConnected) target.focus({ preventScroll: true })
+    })
+  }
+
+  watch(
+    actionMenuOpen,
+    (open, _, onCleanup) => {
+      if (!open) return
+      const ownerDocument = actionMenuContainer.value?.ownerDocument
+      if (!ownerDocument) return
+      ownerDocument.addEventListener('focusin', closeActionMenuOnOutsideFocus, true)
+      onCleanup(() => {
+        ownerDocument.removeEventListener('focusin', closeActionMenuOnOutsideFocus, true)
+      })
+    },
+    { flush: 'sync' },
+  )
 
   type ActionMenuItem = { label: string; icon: string; image?: string; darkImage?: string }
   const menuItem = (i: unknown): ActionMenuItem => i as ActionMenuItem
@@ -478,8 +514,7 @@
     return groups
   })
 
-  // CoreAppSelectMenu is a value-picker, not an action menu: the model is never actually
-  // bound (kept null), so picking an item just fires this once instead of "selecting" it.
+  // The select menu's model remains null; selecting an option dispatches its action.
   function handleActionSelect(value: unknown) {
     if (typeof value !== 'string') return
     const action = actionItems.value.flat().find((item) => item.value === value)

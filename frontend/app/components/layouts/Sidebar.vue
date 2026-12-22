@@ -13,16 +13,7 @@
   <nav class="h-full flex flex-col bg-opsi-blue text-white opsi-compact-page">
     <div :class="['flex-1 min-h-0 py-1', collapsed ? 'overflow-visible' : 'overflow-y-auto']">
       <template v-for="(group, groupIdx) in navGroups" :key="groupIdx">
-        <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- hover-popup wrapper; interactive content provided by child links/buttons -->
-        <div
-          v-for="item in group"
-          :key="item.route"
-          class="relative mx-0.5"
-          @mouseenter="onHover(item.route, $event)"
-          @mouseleave="onLeave"
-          @focusin="onHover(item.route, $event)"
-          @focusout="onLeave"
-        >
+        <div v-for="item in group" :key="item.route" class="relative mx-0.5">
           <template v-if="item.submenu">
             <template v-if="!collapsed">
               <CoreAppButton
@@ -71,61 +62,65 @@
             </template>
 
             <template v-else>
-              <NuxtLink
-                :to="item.submenu[0]?.route || item.route"
-                class="flex items-center justify-center py-2 rounded-lg hover:bg-white/15 transition-colors duration-100"
-                :class="{ 'bg-white/10': isActive(item.route) }"
-                :title="t(item.title)"
+              <CoreAppPopover
+                :open="openFlyoutRoute === item.route"
+                :content="{ side: 'right', align: 'start', sideOffset: 4 }"
+                :ui="{ content: 'p-0 bg-transparent border-0 shadow-none ring-0 z-100' }"
+                @update:open="(open: boolean) => setFlyoutOpen(item.route, open)"
               >
-                <CoreAppIcon :name="item.icon" class="w-5 h-5" />
-              </NuxtLink>
-              <Teleport to="body">
-                <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- hover-popup wrapper; interactive content provided by child links -->
-                <div
-                  v-if="hoveredItem === item.route"
-                  :style="getPopupPosition(item.route)"
-                  @mouseenter="keepPopupOpen(item.route)"
-                  @mouseleave="onLeave"
-                  @focusin="keepPopupOpen(item.route)"
-                  @focusout="onLeave"
-                  class="fixed bg-opsi-blue rounded-xl shadow-lg min-w-44 py-1 z-100 border border-white/10"
+                <CoreAppButton
+                  :data-testid="`nav-${item.route.replace(/^\//, '').replace(/\//g, '-')}-trigger`"
+                  class="flex items-center justify-center py-2 rounded-lg text-white hover:bg-white/15 active:bg-white/15! transition-colors duration-100"
+                  :class="[{ 'bg-white/10': isActive(item.route) }, isActive(item.route) ? 'focus:bg-white/10!' : 'focus:bg-transparent!']"
+                  :title="t(item.title)"
+                  :aria-label="t(item.title)"
+                  :aria-expanded="openFlyoutRoute === item.route"
+                  aria-haspopup="menu"
+                  variant="ghost"
+                  color="neutral"
                 >
-                  <div class="px-3 py-2 font-heading text-xs text-white/70 border-b border-white/10">
-                    {{ t(item.title) }}
+                  <CoreAppIcon :name="item.icon" class="w-5 h-5" />
+                </CoreAppButton>
+
+                <template #content>
+                  <div role="menu" class="bg-opsi-blue rounded-xl shadow-lg min-w-44 py-1 border border-white/10">
+                    <div class="px-3 py-2 font-heading text-xs text-white/70 border-b border-white/10">
+                      {{ t(item.title) }}
+                    </div>
+                    <CoreAppTooltip
+                      v-for="sub in item.submenu"
+                      :key="sub.route"
+                      :text="t('auth.permissionDenied')"
+                      :disabled="isPageAccessible(sub.route)"
+                    >
+                      <NuxtLink
+                        v-if="isPageAccessible(sub.route)"
+                        :to="sub.route"
+                        :data-testid="linkTestId(sub.route)"
+                        @click="closeFlyout"
+                        class="flex items-center px-2 py-1 rounded-lg mx-1 my-0.5 text-xs transition-colors duration-100"
+                        :class="
+                          isSubActive(sub, item.submenu)
+                            ? 'bg-(--ui-color-primary-200) text-(--color-opsi-deep-blue) font-medium'
+                            : 'text-white/80 hover:text-white hover:bg-white/15'
+                        "
+                      >
+                        {{ t(sub.title) }}
+                      </NuxtLink>
+                      <span
+                        v-else
+                        role="link"
+                        aria-disabled="true"
+                        tabindex="0"
+                        :data-testid="linkTestId(sub.route)"
+                        class="flex items-center px-2 py-1 rounded-lg mx-1 my-0.5 text-xs text-white/50 cursor-not-allowed"
+                      >
+                        {{ t(sub.title) }}
+                      </span>
+                    </CoreAppTooltip>
                   </div>
-                  <CoreAppTooltip
-                    v-for="sub in item.submenu"
-                    :key="sub.route"
-                    :text="t('auth.permissionDenied')"
-                    :disabled="isPageAccessible(sub.route)"
-                  >
-                    <NuxtLink
-                      v-if="isPageAccessible(sub.route)"
-                      :to="sub.route"
-                      :data-testid="linkTestId(sub.route)"
-                      @click="hoveredItem = null"
-                      class="flex items-center px-2 py-1 rounded-lg mx-1 my-0.5 text-xs transition-colors duration-100"
-                      :class="
-                        isSubActive(sub, item.submenu)
-                          ? 'bg-(--ui-color-primary-200) text-(--color-opsi-deep-blue) font-medium'
-                          : 'text-white/80 hover:text-white hover:bg-white/15'
-                      "
-                    >
-                      {{ t(sub.title) }}
-                    </NuxtLink>
-                    <span
-                      v-else
-                      role="link"
-                      aria-disabled="true"
-                      tabindex="0"
-                      :data-testid="linkTestId(sub.route)"
-                      class="flex items-center px-2 py-1 rounded-lg mx-1 my-0.5 text-xs text-white/50 cursor-not-allowed"
-                    >
-                      {{ t(sub.title) }}
-                    </span>
-                  </CoreAppTooltip>
-                </div>
-              </Teleport>
+                </template>
+              </CoreAppPopover>
             </template>
           </template>
 
@@ -185,25 +180,13 @@
   const { filterNavItems, isPageAccessible } = useUserPermissions()
 
   const expanded = ref<Record<string, boolean>>({})
-  const hoveredItem = ref<string | null>(null)
-  const itemPositions = ref<Record<string, { top: number; left: number }>>({})
-  let hoverTimeout: ReturnType<typeof setTimeout> | null = null
-
+  const openFlyoutRoute = ref<string | null>(null)
   const t = (key: string) => {
     return String($t(key))
   }
 
   /** Stable, locale-independent test id for a nav link, e.g. /admin/terminal -> nav-admin-terminal. */
   const linkTestId = (route: string) => `nav-${route.replace(/^\//, '').replace(/\//g, '-') || 'root'}`
-
-  function getPopupPosition(route: string) {
-    const pos = itemPositions.value[route]
-    if (!pos) return { top: '0px', left: '0px' }
-    return {
-      top: `${pos.top}px`,
-      left: `${pos.left}px`,
-    }
-  }
 
   interface NavSubItem {
     title: string
@@ -282,6 +265,7 @@
   watch(
     () => $route.path,
     () => {
+      closeFlyout()
       navGroups.value.flat().forEach((item) => {
         if (item.submenu && isActive(item.route)) {
           expanded.value[item.route] = true
@@ -310,27 +294,15 @@
     expanded.value[route] = !expanded.value[route]
   }
 
-  function onHover(route: string, event?: MouseEvent | FocusEvent) {
-    if (hoverTimeout) clearTimeout(hoverTimeout)
-    hoveredItem.value = route
-    if (event) {
-      const target = event.currentTarget as HTMLElement
-      const rect = target.getBoundingClientRect()
-      itemPositions.value[route] = {
-        top: rect.top,
-        left: rect.right + 4,
-      }
+  function setFlyoutOpen(route: string, open: boolean) {
+    if (open) {
+      openFlyoutRoute.value = route
+    } else if (openFlyoutRoute.value === route) {
+      closeFlyout()
     }
   }
 
-  function keepPopupOpen(route: string) {
-    if (hoverTimeout) clearTimeout(hoverTimeout)
-    hoveredItem.value = route
-  }
-
-  function onLeave() {
-    hoverTimeout = setTimeout(() => {
-      hoveredItem.value = null
-    }, 200)
+  function closeFlyout() {
+    openFlyoutRoute.value = null
   }
 </script>
