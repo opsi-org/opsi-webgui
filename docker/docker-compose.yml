@@ -15,6 +15,7 @@ services:
         - ADDON_ID
     volumes:
       - ${LOCAL_WORKSPACE_DIR:-..}:/workspace
+      - ${LOCAL_WORKSPACE_DIR:-..}/../.git:${LOCAL_WORKSPACE_DIR:-..}/../.git
     ports:
       - "${OPSICONFD_PORT:-4447}:${OPSICONFD_PORT:-4447}" # opsiconfd
       - "${ADDON_DEV_PORT:-3000}:${ADDON_DEV_PORT:-3000}" # webgui
