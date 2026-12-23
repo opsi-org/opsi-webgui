@@ -12,7 +12,7 @@
 <template>
   <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- conditionally interactive: role/tabindex/keyboard handlers are bound only when `clickable` is true -->
   <div
-    :class="['opsi-card transition-all duration-200', clickable ? 'cursor-pointer opsi-card-hover group' : '']"
+    :class="['opsi-card transition-all duration-200', clickable ? 'cursor-pointer opsi-card-hover' : '']"
     :role="clickable ? 'button' : 'region'"
     :tabindex="0"
     :aria-label="clickable ? label : label + ': ' + (value ?? '-')"
@@ -27,18 +27,13 @@
         <p class="truncate text-sm font-semibold" :title="String(value)">{{ value || '-' }}</p>
       </div>
       <slot name="trailing" />
-      <CoreAppIcon
-        v-if="clickable"
-        :name="arrowIcon"
-        class="w-3 h-3 text-(--color-text-muted) shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-      />
     </div>
     <slot />
   </div>
 </template>
 
 <script setup lang="ts">
-  const props = withDefaults(
+  withDefaults(
     defineProps<{
       icon?: string
       label: string
@@ -51,7 +46,4 @@
   )
 
   defineEmits<{ click: [] }>()
-
-  const icons = useIcons()
-  const arrowIcon = icons.chevronRight
 </script>

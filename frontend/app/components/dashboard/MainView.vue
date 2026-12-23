@@ -15,7 +15,7 @@
       <div class="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4 gap-2 lg:gap-3 shrink-0">
         <DashboardInfoCard :icon="icons.serverStack" :label="$t('servers.config')" :value="serverHostname" />
         <div
-          class="group opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
+          class="opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
           role="button"
           tabindex="0"
           @click="navigateTo('/admin/diagnostics/healthcheck')"
@@ -25,11 +25,6 @@
           <div class="flex items-center gap-2 mb-3 mt-2">
             <CoreAppIcon :name="icons.health" class="w-5 h-5" aria-hidden="true" />
             <CoreAppHeading size="xs">{{ $t('diag.health') }}</CoreAppHeading>
-            <CoreAppIcon
-              :name="icons.chevronRight"
-              class="ml-auto w-3 h-3 text-(--color-text-muted) opacity-0 group-hover:opacity-100 transition-opacity"
-              aria-hidden="true"
-            />
           </div>
           <div v-if="healthCounts" class="flex items-center gap-2 flex-wrap mt-4">
             <CoreAppStatusBadge v-if="healthCounts.error > 0" status="error" :value="healthCounts.error" :label="$t('common.errors')" />
@@ -99,7 +94,7 @@
 
       <div class="shrink-0">
         <div
-          class="group opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
+          class="opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
           role="button"
           tabindex="0"
           @click="navigateTo('/admin/diagnostics/system')"
@@ -109,10 +104,6 @@
           <div class="flex items-center gap-2 mb-2">
             <CoreAppIcon :name="icons.server" class="w-5 h-5" />
             <CoreAppHeading size="xs">{{ $t('diag.systemInfo') }}</CoreAppHeading>
-            <CoreAppIcon
-              :name="icons.chevronRight"
-              class="ml-auto w-3 h-3 text-(--color-text-muted) opacity-0 group-hover:opacity-100 transition-opacity"
-            />
           </div>
           <div v-if="diagnosticData" class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0.5 text-sm">
             <template v-for="item in systemInfoItems" :key="item.label">
@@ -138,43 +129,45 @@
           @click="navigateTo('/servers')"
         />
 
-        <div
-          class="group opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
-          role="button"
-          tabindex="0"
-          @click="navigateTo('/clients')"
-          @keydown.enter="navigateTo('/clients')"
-          @keydown.space.prevent="navigateTo('/clients')"
-        >
+        <div class="relative opsi-card opsi-card-hover transition-all duration-200">
+          <NuxtLink
+            to="/clients"
+            class="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+            aria-labelledby="dashboard-client-count dashboard-client-label dashboard-client-breakdown"
+          />
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-1.5">
               <CoreAppIcon :name="icons.client" class="w-5 h-5" />
               <CoreAppTooltipTable v-if="depotClientTooltipRows.length > 0" :rows="depotClientTooltipRows">
-                <span class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity" aria-hidden="true">
+                <button
+                  type="button"
+                  class="relative inline-flex items-center justify-center rounded text-(--color-text-muted) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                  :aria-label="`${$t('common.info')}: ${$t('dashboard.totalClients')}`"
+                >
                   <CoreAppIcon :name="icons.info" class="w-4 h-4" />
-                </span>
+                </button>
               </CoreAppTooltipTable>
             </div>
-            <CoreAppIcon
-              :name="icons.chevronRight"
-              class="w-3 h-3 text-(--color-text-muted) opacity-0 group-hover:opacity-100 transition-opacity"
-            />
           </div>
-          <div class="min-h-8 mb-0.5 flex items-center">
+          <div id="dashboard-client-count" class="min-h-8 mb-0.5 flex items-center">
             <CoreAppLoadingSpinner v-if="loading && clientCount === null" size="sm" />
             <p v-else class="text-2xl font-bold">{{ clientCount ?? '-' }}</p>
           </div>
-          <p class="text-sm mb-2">{{ $t('dashboard.totalClients') }}</p>
-          <div v-if="sharedClientNumbers" class="space-y-1.5 pt-1.5 border-t border-(--color-border)/30">
+          <p id="dashboard-client-label" class="text-sm mb-2">{{ $t('dashboard.totalClients') }}</p>
+          <div v-if="sharedClientNumbers" id="dashboard-client-breakdown" class="space-y-1.5 pt-1.5 border-t border-(--color-border)/30">
             <div class="flex items-center gap-4">
               <span class="flex items-center gap-1.5">
                 <CoreAppIcon :name="icons.checkCircle" class="w-4 h-4 shrink-0 text-(--color-success)" />
                 <span class="font-medium">{{ sharedClientNumbers?.all ?? '-' }}</span>
                 {{ $t('clients.active') }}
                 <CoreAppTooltipTable :rows="activeClientsTooltipRows">
-                  <span class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity" aria-hidden="true">
+                  <button
+                    type="button"
+                    class="relative inline-flex items-center justify-center rounded text-(--color-text-muted) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                    :aria-label="`${$t('common.info')}: ${$t('clients.active')}`"
+                  >
                     <CoreAppIcon :name="icons.info" class="w-4 h-4" />
-                  </span>
+                  </button>
                 </CoreAppTooltipTable>
               </span>
               <span class="flex items-center gap-1.5">
@@ -182,9 +175,13 @@
                 <span class="font-medium">{{ sharedClientNumbers?.inactive ?? '-' }}</span>
                 {{ $t('clients.inactive') }}
                 <CoreAppTooltipTable :rows="inactiveClientsTooltipRows">
-                  <span class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity" aria-hidden="true">
+                  <button
+                    type="button"
+                    class="relative inline-flex items-center justify-center rounded text-(--color-text-muted) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                    :aria-label="`${$t('common.info')}: ${$t('clients.inactive')}`"
+                  >
                     <CoreAppIcon :name="icons.info" class="w-4 h-4" />
-                  </span>
+                  </button>
                 </CoreAppTooltipTable>
               </span>
             </div>
@@ -205,34 +202,32 @@
           </div>
         </div>
 
-        <div
-          class="group opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
-          role="button"
-          tabindex="0"
-          @click="navigateTo('/products')"
-          @keydown.enter="navigateTo('/products')"
-          @keydown.space.prevent="navigateTo('/products')"
-        >
+        <div class="relative opsi-card opsi-card-hover transition-all duration-200">
+          <NuxtLink
+            to="/products"
+            class="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+            aria-labelledby="dashboard-product-count dashboard-product-label dashboard-product-breakdown"
+          />
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-1.5">
               <CoreAppIcon :name="icons.product" class="w-5 h-5" />
               <CoreAppTooltipTable v-if="depotProductTooltipRows.length > 0" :rows="depotProductTooltipRows">
-                <span class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity" aria-hidden="true">
+                <button
+                  type="button"
+                  class="relative inline-flex items-center justify-center rounded text-(--color-text-muted) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                  :aria-label="`${$t('common.info')}: ${$t('dashboard.totalProducts')}`"
+                >
                   <CoreAppIcon :name="icons.info" class="w-4 h-4" />
-                </span>
+                </button>
               </CoreAppTooltipTable>
             </div>
-            <CoreAppIcon
-              :name="icons.chevronRight"
-              class="w-3 h-3 text-(--color-text-muted) opacity-0 group-hover:opacity-100 transition-opacity"
-            />
           </div>
-          <div class="min-h-8 mb-1 flex items-center">
+          <div id="dashboard-product-count" class="min-h-8 mb-1 flex items-center">
             <CoreAppLoadingSpinner v-if="loading && totalProductCount === null" size="sm" />
             <p v-else class="text-2xl font-bold">{{ totalProductCount ?? '-' }}</p>
           </div>
-          <p>{{ $t('dashboard.totalProducts') }}</p>
-          <div class="mt-2 pt-2 border-t border-(--color-border)/30 flex gap-2">
+          <p id="dashboard-product-label">{{ $t('dashboard.totalProducts') }}</p>
+          <div id="dashboard-product-breakdown" class="mt-2 pt-2 border-t border-(--color-border)/30 flex gap-2">
             <span>
               <span class="font-medium text-(--color-text)">{{ localbootProductCount }}</span>
               {{ $t('products.localboot') }}
@@ -245,7 +240,7 @@
         </div>
 
         <div
-          class="group opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
+          class="opsi-card opsi-card-hover cursor-pointer transition-all duration-200"
           role="button"
           tabindex="0"
           @click="navigateTo('/admin/diagnostics/modules')"
@@ -259,10 +254,6 @@
               alt="opsi modules"
               image-class="w-5 h-5"
             />
-            <CoreAppIcon
-              :name="icons.chevronRight"
-              class="w-3 h-3 text-(--color-text-muted) opacity-0 group-hover:opacity-100 transition-opacity"
-            />
           </div>
           <div class="min-h-8 mb-1 flex items-center">
             <CoreAppLoadingSpinner v-if="loading && modulesAvailableCount === null" size="sm" />
@@ -272,7 +263,7 @@
         </div>
       </div>
 
-      <div class="group opsi-card shrink-0 min-h-[104px] flex flex-col">
+      <div class="opsi-card shrink-0 min-h-[104px] flex flex-col">
         <div class="flex items-center gap-2 mb-1.5">
           <CoreAppIcon :name="icons.warning" class="w-5 h-5" />
           <CoreAppHeading size="xs">{{ $t('actions.failedClients') }}</CoreAppHeading>
@@ -283,7 +274,6 @@
             :title="$t('actions.failedClientsHelp')"
             :icon="icons.info"
             :aria-label="String($t('common.info'))"
-            class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
             @click.stop
           />
 
