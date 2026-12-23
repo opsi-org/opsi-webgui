@@ -220,7 +220,7 @@
               </div>
             </CoreAppFormField>
           </div>
-          <CoreAppFormField v-if="newConfig.type === 'BoolConfig'" :label="$t('products.defaultValues')">
+          <CoreAppFormField v-if="newConfig.type === 'BoolConfig'" :label="$t('config.defaultValue')">
             <CoreAppSelectMenu
               v-model="newConfig.boolDefault"
               :items="[

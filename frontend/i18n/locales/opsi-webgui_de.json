@@ -306,6 +306,7 @@
     "createSuccess": "Konfiguration erfolgreich erstellt.",
     "edit": "Konfiguration bearbeiten",
     "updateSuccess": "Konfiguration erfolgreich aktualisiert.",
+    "defaultValue": "Standardwert",
     "defaultValueFor": "Als Standard festlegen: {value}",
     "defaultSelectionHint": "Wählen Sie einen Wert aus, um ihn als Standard festzulegen. Im Mehrfachwertmodus können mehrere Werte ausgewählt werden.",
     "deselectAllValues": "Alle ausgewählten Werte abwählen",

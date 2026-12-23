@@ -306,6 +306,7 @@
     "createSuccess": "Configuration créée avec succès.",
     "edit": "Modifier la configuration",
     "updateSuccess": "Configuration mise à jour avec succès.",
+    "defaultValue": "Valeur par défaut",
     "defaultValueFor": "Définir comme valeur par défaut : {value}",
     "defaultSelectionHint": "Sélectionnez une valeur pour en faire une valeur par défaut. En mode multivaleur, vous pouvez en sélectionner plusieurs.",
     "deselectAllValues": "Désélectionner toutes les valeurs",
