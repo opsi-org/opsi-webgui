@@ -29,7 +29,7 @@
             :class="changedPropertyIds.has(prop.propertyId) ? 'bg-(--color-changed-bg)' : 'hover:bg-(--color-surface-hover)'"
           >
             <div
-              class="min-w-0 w-full flex items-center gap-1 px-1.5 py-0.5 rounded bg-(--color-surface-hover) md:bg-transparent md:px-0 md:py-0 group/paramrow"
+              class="min-w-0 w-full flex items-center gap-1 px-1.5 py-0.5 rounded bg-(--color-surface-hover) md:bg-transparent md:px-0 md:py-0"
             >
               <span
                 class="min-w-0 text-sm break-all select-text"
@@ -44,9 +44,7 @@
               <span v-if="changedPropertyIds.has(prop.propertyId)" class="inline-flex items-center text-(--color-changed-text)">
                 <CoreAppIcon :name="icons.pencilSquare" class="w-3 h-3" />
               </span>
-              <span
-                class="flex items-center shrink-0 w-14 opacity-0 group-hover/paramrow:opacity-100 group-focus-within/paramrow:opacity-100 transition-opacity"
-              >
+              <span class="flex items-center shrink-0 w-14">
                 <CoreAppButton
                   size="xs"
                   :icon="clipboard.isCopied(prop.propertyId) ? icons.check : icons.copy"

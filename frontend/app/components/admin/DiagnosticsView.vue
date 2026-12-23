@@ -347,8 +347,8 @@
     return String(value)
   }
 
-  async function copyToClipboard(text: string) {
-    await clipboard.copy(text)
+  async function copyToClipboard(text: string, key?: string) {
+    await clipboard.copy(text, key)
   }
 
   function toggleExpand(key: string) {

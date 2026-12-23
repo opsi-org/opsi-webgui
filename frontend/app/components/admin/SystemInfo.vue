@@ -54,7 +54,7 @@
           <div v-if="expanded['_system']" class="children-container">
             <div v-for="(value, key) in filteredSystemInfo" :key="key" class="tree-node">
               <div
-                class="flex items-start gap-1.5 px-1.5 py-1 rounded transition-colors hover:bg-(--color-surface-hover) group/leaf"
+                class="flex items-start gap-1.5 px-1.5 py-1 rounded transition-colors hover:bg-(--color-surface-hover)"
                 style="padding-left: 24px"
               >
                 <span class="tree-guide-line" style="left: 8px" />
@@ -69,10 +69,8 @@
                       variant="ghost"
                       size="xs"
                       :icon="isCopied(String(key)) ? icons.check : icons.copy"
-                      :class="[
-                        'opacity-0 group-hover/leaf:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0',
-                        { 'opacity-100! text-(--color-success)': isCopied(String(key)) },
-                      ]"
+                      class="shrink-0"
+                      :class="{ 'text-(--color-success)': isCopied(String(key)) }"
                       :title="String(isCopied(String(key)) ? $t('common.copied') : $t('common.copy'))"
                       :aria-label="`${String($t('common.copy'))} ${String(key)}`"
                       @click.stop="$emit('copyToClipboard', String(key))"
@@ -90,12 +88,11 @@
                       variant="ghost"
                       size="xs"
                       :icon="isCopied(`${String(key)}::value`) ? icons.check : icons.copy"
-                      :class="[
-                        'opacity-0 group-hover/leaf:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0',
-                        { 'opacity-100!': isCopied(`${String(key)}::value`) },
-                      ]"
-                      :title="String(isCopied(`${String(key)}::value`) ? $t('common.copied') : $t('common.copy'))"
-                      @click.stop="$emit('copyToClipboard', String(value))"
+                      class="shrink-0"
+                      :class="{ 'text-(--color-success)': isCopied(`${String(key)}::value`) }"
+                      :title="String(isCopied(`${String(key)}::value`) ? $t('common.copied') : $t('common.copyValue', { id: key }))"
+                      :aria-label="String($t('common.copyValue', { id: key }))"
+                      @click.stop="$emit('copyToClipboard', String(value), `${String(key)}::value`)"
                     />
                   </div>
                 </div>
@@ -182,7 +179,7 @@
                     <template v-else-if="typeof v === 'object' && v !== null">
                       <div v-for="(sv, sk) in v as Record<string, unknown>" :key="sk" class="tree-node">
                         <div
-                          class="flex items-start gap-1.5 px-1.5 py-0.5 rounded transition-colors hover:bg-(--color-surface-hover) group/deep"
+                          class="flex items-start gap-1.5 px-1.5 py-0.5 rounded transition-colors hover:bg-(--color-surface-hover)"
                           style="padding-left: 40px"
                         >
                           <span class="tree-guide-line" style="left: 8px" />
@@ -198,10 +195,8 @@
                                 variant="ghost"
                                 size="xs"
                                 :icon="isCopied(String(sk)) ? icons.check : icons.copy"
-                                :class="[
-                                  'opacity-0 group-hover/deep:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0',
-                                  { 'opacity-100! text-(--color-success)': isCopied(String(sk)) },
-                                ]"
+                                class="shrink-0"
+                                :class="{ 'text-(--color-success)': isCopied(String(sk)) }"
                                 :title="String(isCopied(String(sk)) ? $t('common.copied') : $t('common.copy'))"
                                 :aria-label="`${String($t('common.copy'))} ${String(sk)}`"
                                 @click.stop="$emit('copyToClipboard', String(sk))"
@@ -226,12 +221,17 @@
                                 variant="ghost"
                                 size="xs"
                                 :icon="isCopied(`${String(sk)}::value`) ? icons.check : icons.copy"
-                                :class="[
-                                  'opacity-0 group-hover/deep:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0',
-                                  { 'opacity-100!': isCopied(`${String(sk)}::value`) },
-                                ]"
-                                :title="String(isCopied(`${String(sk)}::value`) ? $t('common.copied') : $t('common.copy'))"
-                                @click.stop="$emit('copyToClipboard', typeof sv === 'object' ? JSON.stringify(sv, null, 2) : String(sv))"
+                                class="shrink-0"
+                                :class="{ 'text-(--color-success)': isCopied(`${String(sk)}::value`) }"
+                                :title="String(isCopied(`${String(sk)}::value`) ? $t('common.copied') : $t('common.copyValue', { id: sk }))"
+                                :aria-label="String($t('common.copyValue', { id: sk }))"
+                                @click.stop="
+                                  $emit(
+                                    'copyToClipboard',
+                                    typeof sv === 'object' ? JSON.stringify(sv, null, 2) : String(sv),
+                                    `${String(sk)}::value`,
+                                  )
+                                "
                               />
                             </div>
                           </div>
@@ -243,7 +243,7 @@
                 <!-- Simple leaf child -->
                 <div v-else class="tree-node">
                   <div
-                    class="flex items-start gap-1.5 px-1.5 py-0.5 rounded transition-colors hover:bg-(--color-surface-hover) group/leaf"
+                    class="flex items-start gap-1.5 px-1.5 py-0.5 rounded transition-colors hover:bg-(--color-surface-hover)"
                     style="padding-left: 24px"
                   >
                     <span class="tree-guide-line" style="left: 8px" />
@@ -258,10 +258,8 @@
                           variant="ghost"
                           size="xs"
                           :icon="isCopied(String(k)) ? icons.check : icons.copy"
-                          :class="[
-                            'opacity-0 group-hover/leaf:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0',
-                            { 'opacity-100! text-(--color-success)': isCopied(String(k)) },
-                          ]"
+                          class="shrink-0"
+                          :class="{ 'text-(--color-success)': isCopied(String(k)) }"
                           :title="String(isCopied(String(k)) ? $t('common.copied') : $t('common.copy'))"
                           :aria-label="`${String($t('common.copy'))} ${String(k)}`"
                           @click.stop="$emit('copyToClipboard', String(k))"
@@ -279,12 +277,13 @@
                           variant="ghost"
                           size="xs"
                           :icon="isCopied(`${String(k)}::value`) ? icons.check : icons.copy"
-                          :class="[
-                            'opacity-0 group-hover/leaf:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0',
-                            { 'opacity-100!': isCopied(`${String(k)}::value`) },
-                          ]"
-                          :title="String(isCopied(`${String(k)}::value`) ? $t('common.copied') : $t('common.copy'))"
-                          @click.stop="$emit('copyToClipboard', typeof v === 'object' ? JSON.stringify(v, null, 2) : String(v))"
+                          class="shrink-0"
+                          :class="{ 'text-(--color-success)': isCopied(`${String(k)}::value`) }"
+                          :title="String(isCopied(`${String(k)}::value`) ? $t('common.copied') : $t('common.copyValue', { id: k }))"
+                          :aria-label="String($t('common.copyValue', { id: k }))"
+                          @click.stop="
+                            $emit('copyToClipboard', typeof v === 'object' ? JSON.stringify(v, null, 2) : String(v), `${String(k)}::value`)
+                          "
                         />
                       </div>
                     </div>
