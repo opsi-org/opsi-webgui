@@ -571,7 +571,6 @@
     "clientDiffNote": "Client differs from depot (italic)",
     "changelog.none": "Changelog not available",
     "conditions": "Conditions",
-    "defaultValues": "Default Values",
     "depotDiffNote": "Depot differs from default (bold)",
     "dependencies": "Dependencies",
     "id": "Product ID",

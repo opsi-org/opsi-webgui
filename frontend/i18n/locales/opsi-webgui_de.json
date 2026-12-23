@@ -571,7 +571,6 @@
     "clientDiffNote": "Client weicht vom Depot ab (kursiv)",
     "changelog.none": "Änderungsprotokoll nicht verfügbar",
     "conditions": "Bedingungen",
-    "defaultValues": "Standardwerte",
     "depotDiffNote": "Depot weicht vom Standard ab (fett)",
     "dependencies": "Abhängigkeiten",
     "id": "Produkt-ID",

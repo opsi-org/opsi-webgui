@@ -571,7 +571,6 @@
     "clientDiffNote": "Le client diffère du dépôt (italique)",
     "changelog.none": "Journal des modifications non disponible",
     "conditions": "Conditions",
-    "defaultValues": "Valeurs par défaut",
     "depotDiffNote": "Le dépôt diffère de la valeur par défaut (gras)",
     "dependencies": "Dépendances",
     "id": "ID produit",
