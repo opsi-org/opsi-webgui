@@ -33,7 +33,7 @@
           <div
             v-for="(item, idx) in section.items"
             :key="`${section.name}-${idx}`"
-            class="changelog-item flex items-start gap-1.5 text-xs leading-snug py-0.5 px-1"
+            class="flex items-start gap-1.5 text-xs leading-snug py-0.5 px-1"
           >
             <CoreAppIcon :name="icons.minus" class="h-3.5 w-2 mt-0.5 shrink-0" />
             <span>{{ item }}</span>
@@ -125,11 +125,3 @@
     fetchChangelog()
   })
 </script>
-
-<style scoped>
-  .changelog-item:hover {
-    background-color: var(--color-surface-hover);
-    border-radius: 4px;
-    cursor: pointer;
-  }
-</style>
